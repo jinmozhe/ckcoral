@@ -14,7 +14,7 @@ B 端管理后台，基于官方 Ant Design Pro v6 的 Umi Max 应用架构。
 
 ```powershell
 pnpm install
-pnpm --filter @ckcoral/admin dev   # http://localhost:3001
+pnpm --filter @ckcoral/admin dev   # http://127.0.0.1:3001
 ```
 
 开发服务器会把同域 `/api/v1` 请求代理到 Backend。生产构建输出 `dist`，静态容器使用 Nginx 维持相同代理路径。

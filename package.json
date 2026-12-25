@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "generate-api": "cd packages/api-client && pnpm run generate",
-    "dev": "turbo run dev --filter=@ckcoral/admin",
-    "dev:backend": "powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/start-local.ps1",
+    "dev": "node scripts/start-local.mjs all",
+    "dev:backend": "node scripts/start-local.mjs backend",
+    "dev:admin": "node scripts/start-local.mjs admin",
+    "dev:web": "node scripts/start-local.mjs web",
     "build": "turbo run build --filter=@ckcoral/admin",
     "check:boundaries": "powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File scripts/ci/check-module-boundaries.ps1 && node scripts/ci/check-typescript-boundaries.mjs",
     "check:governance": "pnpm check:text && pnpm lint:md && pnpm check:documents && pnpm check:workspace && pnpm check:dependencies && pnpm check:boundaries && pnpm check:production-config && pnpm check:openapi-exceptions && pnpm check:guards",

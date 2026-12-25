@@ -8,7 +8,7 @@ import { fetchSiteProfile } from "@/lib/api/server";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const publicOrigin = process.env.WEB_PUBLIC_ORIGIN ?? "http://localhost:3000";
+  const publicOrigin = process.env.WEB_PUBLIC_ORIGIN ?? "http://127.0.0.1:3000";
   const site = await fetchSiteProfile();
   return {
     metadataBase: new URL(publicOrigin),

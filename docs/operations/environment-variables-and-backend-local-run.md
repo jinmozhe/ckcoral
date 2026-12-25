@@ -21,12 +21,12 @@
 ```dotenv
 PROJECT_NAME="ckcoral Backend"
 ENVIRONMENT=local
-DATABASE_URL=postgresql+asyncpg://ckcoral:your_password@localhost:5432/ckcoral_dev
-TEST_DATABASE_URL=postgresql+asyncpg://ckcoral_test:your_password@localhost:5432/ckcoral_test
+DATABASE_URL=postgresql+asyncpg://ckcoral:your_password@127.0.0.1:5432/ckcoral_dev
+TEST_DATABASE_URL=postgresql+asyncpg://ckcoral_test:your_password@127.0.0.1:5432/ckcoral_test
 REDIS_MODE=required
-REDIS_URL=redis://localhost:6379/0
-WEB_ORIGINS=["http://localhost:3000"]
-ADMIN_ORIGINS=["http://localhost:3001"]
+REDIS_URL=redis://127.0.0.1:6383/0
+WEB_ORIGINS=["http://127.0.0.1:3000"]
+ADMIN_ORIGINS=["http://127.0.0.1:3001"]
 WEB_JWT_SECRET=<至少32字节且独立的密钥>
 ADMIN_JWT_SECRET=<至少32字节且独立的密钥>
 WEB_TOKEN_HMAC_KEY=<至少32字节且独立的密钥>
