@@ -1169,6 +1169,46 @@ export type AdminCreateIn = {
 };
 
 /**
+ * AdminDirectOrderPage
+ */
+export type AdminDirectOrderPage = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<DirectOrderRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+    /**
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    summary: DirectOrderSummaryRead;
+};
+
+/**
  * AdminLoginIn
  */
 export type AdminLoginIn = {
@@ -2353,6 +2393,30 @@ export type BatchCompleted = {
 };
 
 /**
+ * BatchSealIn
+ */
+export type BatchSealIn = {
+    /**
+     * Batch Code
+     *
+     * 可选仅封存指定批次；为空则封存全部未封存直购商品
+     */
+    batch_code?: string | null;
+};
+
+/**
+ * BatchSealOut
+ */
+export type BatchSealOut = {
+    /**
+     * Sealed Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sealed_count: number;
+};
+
+/**
  * Body_avatar_upload_api_v1_users_me_avatar_assets_post
  */
 export type BodyAvatarUploadApiV1UsersMeAvatarAssetsPost = {
@@ -2738,6 +2802,66 @@ export type CategoryInput = {
      * 分类是否启用
      */
     is_active?: boolean;
+};
+
+/**
+ * CategoryPointsRatioRead
+ */
+export type CategoryPointsRatioRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Name
+     *
+     * 资源名称
+     */
+    name: string;
+    /**
+     * Slug
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    slug: string | null;
+    /**
+     * Points Earn Ratio
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_earn_ratio: string;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+};
+
+/**
+ * CategoryPointsRatioUpdateIn
+ */
+export type CategoryPointsRatioUpdateIn = {
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Slug
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    slug?: string | null;
+    /**
+     * Points Earn Ratio
+     *
+     * 成交现金换积分比率，如 0.1000
+     */
+    points_earn_ratio: number | string;
 };
 
 /**
@@ -5628,6 +5752,984 @@ export type DescriptionUpdate = {
 };
 
 /**
+ * DirectOrderActionIn
+ */
+export type DirectOrderActionIn = {
+    /**
+     * Reason
+     *
+     * 申请原因
+     */
+    reason?: string;
+};
+
+/**
+ * DirectOrderBatchActionIn
+ */
+export type DirectOrderBatchActionIn = {
+    /**
+     * Order Ids
+     *
+     * 1 至 100 个唯一订单 ID
+     */
+    order_ids: Array<string>;
+    /**
+     * Reason
+     *
+     * 申请原因
+     */
+    reason?: string;
+};
+
+/**
+ * DirectOrderBatchItemResult
+ */
+export type DirectOrderBatchItemResult = {
+    /**
+     * Order Id
+     *
+     * 订单标识
+     */
+    order_id: string;
+    /**
+     * Order No
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    order_no: string | null;
+    /**
+     * Outcome
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    outcome: 'succeeded' | 'skipped' | 'failed';
+    /**
+     * New Status
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    new_status: string | null;
+    /**
+     * Points Changed
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_changed?: number;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+};
+
+/**
+ * DirectOrderBatchResult
+ */
+export type DirectOrderBatchResult = {
+    /**
+     * Batch Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_id: string;
+    /**
+     * Succeeded Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    succeeded_count: number;
+    /**
+     * Skipped Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_count: number;
+    /**
+     * Failed Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    failed_count: number;
+    /**
+     * Results
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    results: Array<DirectOrderBatchItemResult>;
+};
+
+/**
+ * DirectOrderCreateIn
+ */
+export type DirectOrderCreateIn = {
+    /**
+     * Product Id
+     *
+     * 直购单件商品 ID
+     */
+    product_id: string;
+    /**
+     * Request Id
+     *
+     * 客户端生成的幂等请求 UUID
+     */
+    request_id: string;
+};
+
+/**
+ * DirectOrderDetailRead
+ */
+export type DirectOrderDetailRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Order No
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    order_no: string | null;
+    /**
+     * User Id
+     *
+     * 用户标识
+     */
+    user_id: string;
+    /**
+     * Username
+     *
+     * 登录用户名
+     */
+    username: string;
+    /**
+     * Phone Masked
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    phone_masked: string | null;
+    /**
+     * Member Level Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    member_level_name: string | null;
+    /**
+     * Status
+     *
+     * 当前状态代码
+     */
+    status: 'pending_meetup' | 'completed' | 'cancelled';
+    /**
+     * Currency
+     *
+     * 货币代码
+     */
+    currency: 'HKD' | 'CNY';
+    /**
+     * Original Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    original_amount: string;
+    /**
+     * Rank Discount Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rank_discount_amount: string;
+    /**
+     * Items Amount
+     *
+     * 商品合计金额，单位人民币元
+     */
+    items_amount: string;
+    /**
+     * Points Used
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_used: number;
+    /**
+     * Points Discount Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_discount_amount: string;
+    /**
+     * Freight Amount
+     *
+     * 订单运费，单位人民币元
+     */
+    freight_amount: string;
+    /**
+     * Total Amount
+     *
+     * 订单应付总金额，单位人民币元
+     */
+    total_amount: string;
+    /**
+     * Product Id
+     *
+     * 商品标识
+     */
+    product_id: string | null;
+    /**
+     * Goods Sn
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    goods_sn: string | null;
+    /**
+     * Product Name
+     *
+     * 商品名称快照
+     */
+    product_name: string | null;
+    /**
+     * Goods Image Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    goods_image_url: string | null;
+    /**
+     * Points Earn Ratio
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_earn_ratio: string;
+    /**
+     * Admin Remark
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    admin_remark: string;
+    /**
+     * Completed At
+     *
+     * 操作完成时间
+     */
+    completed_at: string | null;
+    /**
+     * Completed By Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_by_id: string | null;
+    /**
+     * Cancelled At
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancelled_at: string | null;
+    /**
+     * Cancelled By Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancelled_by_id: string | null;
+    /**
+     * Cancel Reason
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancel_reason: string | null;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+    /**
+     * Events
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    events: Array<DirectOrderEventRead>;
+};
+
+/**
+ * DirectOrderEventRead
+ */
+export type DirectOrderEventRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * From Status
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    from_status: string | null;
+    /**
+     * To Status
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    to_status: string;
+    /**
+     * Event Type
+     *
+     * 安全事件类型代码
+     */
+    event_type: string;
+    /**
+     * Actor Type
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    actor_type: string;
+    /**
+     * Actor Id
+     *
+     * 操作管理员唯一标识
+     */
+    actor_id: string | null;
+    /**
+     * Operation Source
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    operation_source: string;
+    /**
+     * Batch Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_id: string | null;
+    /**
+     * Reason
+     *
+     * 申请原因
+     */
+    reason: string;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+};
+
+/**
+ * DirectOrderRead
+ */
+export type DirectOrderRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Order No
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    order_no: string | null;
+    /**
+     * User Id
+     *
+     * 用户标识
+     */
+    user_id: string;
+    /**
+     * Username
+     *
+     * 登录用户名
+     */
+    username: string;
+    /**
+     * Phone Masked
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    phone_masked: string | null;
+    /**
+     * Member Level Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    member_level_name: string | null;
+    /**
+     * Status
+     *
+     * 当前状态代码
+     */
+    status: 'pending_meetup' | 'completed' | 'cancelled';
+    /**
+     * Currency
+     *
+     * 货币代码
+     */
+    currency: 'HKD' | 'CNY';
+    /**
+     * Original Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    original_amount: string;
+    /**
+     * Rank Discount Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rank_discount_amount: string;
+    /**
+     * Items Amount
+     *
+     * 商品合计金额，单位人民币元
+     */
+    items_amount: string;
+    /**
+     * Points Used
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_used: number;
+    /**
+     * Points Discount Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_discount_amount: string;
+    /**
+     * Freight Amount
+     *
+     * 订单运费，单位人民币元
+     */
+    freight_amount: string;
+    /**
+     * Total Amount
+     *
+     * 订单应付总金额，单位人民币元
+     */
+    total_amount: string;
+    /**
+     * Product Id
+     *
+     * 商品标识
+     */
+    product_id: string | null;
+    /**
+     * Goods Sn
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    goods_sn: string | null;
+    /**
+     * Product Name
+     *
+     * 商品名称快照
+     */
+    product_name: string | null;
+    /**
+     * Goods Image Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    goods_image_url: string | null;
+    /**
+     * Points Earn Ratio
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_earn_ratio: string;
+    /**
+     * Admin Remark
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    admin_remark: string;
+    /**
+     * Completed At
+     *
+     * 操作完成时间
+     */
+    completed_at: string | null;
+    /**
+     * Completed By Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_by_id: string | null;
+    /**
+     * Cancelled At
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancelled_at: string | null;
+    /**
+     * Cancelled By Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancelled_by_id: string | null;
+    /**
+     * Cancel Reason
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancel_reason: string | null;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
+ * DirectOrderRemarkIn
+ */
+export type DirectOrderRemarkIn = {
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Admin Remark
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    admin_remark: string;
+};
+
+/**
+ * DirectOrderSummaryRead
+ */
+export type DirectOrderSummaryRead = {
+    /**
+     * Total Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    total_count: number;
+    /**
+     * Pending Meetup Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_meetup_count: number;
+    /**
+     * Completed Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_count: number;
+    /**
+     * Cancelled Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancelled_count: number;
+    /**
+     * Original Amount Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    original_amount_sum: string;
+    /**
+     * Rank Discount Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rank_discount_sum: string;
+    /**
+     * Points Used Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_used_sum: number;
+    /**
+     * Payable Amount Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    payable_amount_sum: string;
+    /**
+     * Completed Amount Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_amount_sum: string;
+};
+
+/**
+ * DirectProductCardRead
+ */
+export type DirectProductCardRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Sn
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sn: string | null;
+    /**
+     * Name
+     *
+     * 资源名称
+     */
+    name: string;
+    /**
+     * Category Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_id: string;
+    /**
+     * Category Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_name: string;
+    /**
+     * Price
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    price: string;
+    /**
+     * Market Price
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    market_price: string | null;
+    /**
+     * Currency
+     *
+     * 货币代码
+     */
+    currency?: 'HKD' | 'CNY';
+    /**
+     * Thumb Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    thumb_url: string | null;
+    /**
+     * Original Image Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    original_image_url: string | null;
+    /**
+     * Has Video
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    has_video: boolean;
+    /**
+     * Video Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    video_url: string | null;
+    /**
+     * Status
+     *
+     * 当前状态代码
+     */
+    status: string;
+    /**
+     * Is Batch Sealed
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    is_batch_sealed: boolean;
+    /**
+     * Is Sold Out
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    is_sold_out: boolean;
+    /**
+     * Batch Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_code: string | null;
+    /**
+     * Available Stock
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    available_stock: number;
+    /**
+     * Can Buy
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    can_buy: boolean;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+};
+
+/**
+ * DirectProductDetailRead
+ */
+export type DirectProductDetailRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Sn
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sn: string | null;
+    /**
+     * Name
+     *
+     * 资源名称
+     */
+    name: string;
+    /**
+     * Category Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_id: string;
+    /**
+     * Category Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_name: string;
+    /**
+     * Price
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    price: string;
+    /**
+     * Market Price
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    market_price: string | null;
+    /**
+     * Currency
+     *
+     * 货币代码
+     */
+    currency?: 'HKD' | 'CNY';
+    /**
+     * Thumb Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    thumb_url: string | null;
+    /**
+     * Original Image Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    original_image_url: string | null;
+    /**
+     * Has Video
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    has_video: boolean;
+    /**
+     * Video Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    video_url: string | null;
+    /**
+     * Status
+     *
+     * 当前状态代码
+     */
+    status: string;
+    /**
+     * Is Batch Sealed
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    is_batch_sealed: boolean;
+    /**
+     * Is Sold Out
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    is_sold_out: boolean;
+    /**
+     * Batch Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_code: string | null;
+    /**
+     * Available Stock
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    available_stock: number;
+    /**
+     * Can Buy
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    can_buy: boolean;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Description
+     *
+     * 资源说明文本
+     */
+    description: string;
+    /**
+     * Extra Category Ids
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    extra_category_ids: Array<string>;
+    /**
+     * Gallery
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    gallery: Array<DirectProductGalleryItem>;
+    /**
+     * Points Earn Ratio
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    points_earn_ratio: string;
+};
+
+/**
+ * DirectProductGalleryItem
+ */
+export type DirectProductGalleryItem = {
+    /**
+     * Asset Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    asset_id: string;
+    /**
+     * Url
+     *
+     * 文件的公开访问 URL 或站内路径
+     */
+    url: string;
+    /**
+     * Thumb Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    thumb_url: string | null;
+};
+
+/**
+ * DirectProductMetaUpdateIn
+ */
+export type DirectProductMetaUpdateIn = {
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Sn
+     *
+     * 商品货号
+     */
+    sn?: string | null;
+    /**
+     * Video Asset Id
+     *
+     * 商品视频资产 ID（须为 product_video 场景）
+     */
+    video_asset_id?: string | null;
+    /**
+     * Extra Category Ids
+     *
+     * 扩展分类 ID 列表
+     */
+    extra_category_ids?: Array<string>;
+    /**
+     * Sale Mode
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sale_mode?: 'direct_meetup' | 'standard_commerce';
+    /**
+     * Is Batch Sealed
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    is_batch_sealed?: boolean;
+    /**
+     * Batch Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_code?: string | null;
+};
+
+/**
  * DurableTaskRead
  */
 export type DurableTaskRead = {
@@ -7022,6 +8124,90 @@ export type NewSkuInput = {
 };
 
 /**
+ * OpenSaleExecuteIn
+ */
+export type OpenSaleExecuteIn = {
+    /**
+     * Batch Code
+     *
+     * 可选仅开售指定批次编号
+     */
+    batch_code?: string | null;
+};
+
+/**
+ * OpenSaleExecuteOut
+ */
+export type OpenSaleExecuteOut = {
+    /**
+     * Published Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    published_count: number;
+    /**
+     * Skipped Sealed Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_sealed_count: number;
+    /**
+     * Skipped Reserved Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_reserved_count: number;
+    /**
+     * Skipped Sold Out Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_sold_out_count: number;
+};
+
+/**
+ * OpenSalePreviewRead
+ */
+export type OpenSalePreviewRead = {
+    /**
+     * Eligible Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    eligible_count: number;
+    /**
+     * Already On Sale Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    already_on_sale_count: number;
+    /**
+     * Skipped Sealed Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_sealed_count: number;
+    /**
+     * Skipped Reserved Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_reserved_count: number;
+    /**
+     * Skipped Sold Out Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_sold_out_count: number;
+    /**
+     * Skipped No Stock Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_no_stock_count: number;
+};
+
+/**
  * OperationIntentRead
  */
 export type OperationIntentRead = {
@@ -8021,6 +9207,78 @@ export type PageResultContentPageListItem = {
      * 当前分页中的资源列表
      */
     items: Array<ContentPageListItem>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
+ * PageResult[DirectOrderRead]
+ */
+export type PageResultDirectOrderRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<DirectOrderRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
+ * PageResult[DirectProductCardRead]
+ */
+export type PageResultDirectProductCardRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<DirectProductCardRead>;
     /**
      * Page
      *
@@ -11396,6 +12654,34 @@ export type ResponseModelAdminConfirmOut = {
 };
 
 /**
+ * ResponseModel[AdminDirectOrderPage]
+ */
+export type ResponseModelAdminDirectOrderPage = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: AdminDirectOrderPage;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[AdminRead]
  */
 export type ResponseModelAdminRead = {
@@ -11648,6 +12934,34 @@ export type ResponseModelBatchCompleted = {
 };
 
 /**
+ * ResponseModel[BatchSealOut]
+ */
+export type ResponseModelBatchSealOut = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: BatchSealOut;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[BrandRead]
  */
 export type ResponseModelBrandRead = {
@@ -11695,6 +13009,34 @@ export type ResponseModelCartItemRead = {
      * 响应业务数据
      */
     data: CartItemRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[CategoryPointsRatioRead]
+ */
+export type ResponseModelCategoryPointsRatioRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: CategoryPointsRatioRead;
     /**
      * Request Id
      *
@@ -12404,6 +13746,146 @@ export type ResponseModelCustomerOverviewRead = {
 };
 
 /**
+ * ResponseModel[DirectOrderBatchItemResult]
+ */
+export type ResponseModelDirectOrderBatchItemResult = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: DirectOrderBatchItemResult;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[DirectOrderBatchResult]
+ */
+export type ResponseModelDirectOrderBatchResult = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: DirectOrderBatchResult;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[DirectOrderDetailRead]
+ */
+export type ResponseModelDirectOrderDetailRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: DirectOrderDetailRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[DirectOrderRead]
+ */
+export type ResponseModelDirectOrderRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: DirectOrderRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[DirectProductDetailRead]
+ */
+export type ResponseModelDirectProductDetailRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: DirectProductDetailRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[FreightQuote]
  */
 export type ResponseModelFreightQuote = {
@@ -12649,6 +14131,62 @@ export type ResponseModelNoneType = {
      * 响应业务数据
      */
     data: null;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[OpenSaleExecuteOut]
+ */
+export type ResponseModelOpenSaleExecuteOut = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: OpenSaleExecuteOut;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[OpenSalePreviewRead]
+ */
+export type ResponseModelOpenSalePreviewRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: OpenSalePreviewRead;
     /**
      * Request Id
      *
@@ -13321,6 +14859,62 @@ export type ResponseModelPageResultContentPageListItem = {
      * 响应业务数据
      */
     data: PageResultContentPageListItem;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[DirectOrderRead]]
+ */
+export type ResponseModelPageResultDirectOrderRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultDirectOrderRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[DirectProductCardRead]]
+ */
+export type ResponseModelPageResultDirectProductCardRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultDirectProductCardRead;
     /**
      * Request Id
      *
@@ -16594,7 +18188,7 @@ export type TemplateUpdate = {
 /**
  * UploadScene
  */
-export type UploadScene = 'avatar' | 'article' | 'product' | 'document' | 'attachment' | 'temp';
+export type UploadScene = 'avatar' | 'article' | 'product' | 'product_video' | 'feedback' | 'document' | 'attachment' | 'temp';
 
 /**
  * UploaderType
@@ -18286,6 +19880,583 @@ export type ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostResponses = {
 };
 
 export type ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostResponse = ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostResponses[keyof ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostResponses];
+
+export type ListPublicDirectProductsApiV1DirectProductsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+        /**
+         * Category Id
+         *
+         * 分类 ID，自动展开后代并合并扩展分类
+         */
+        category_id?: string | null;
+        /**
+         * Search
+         *
+         * 按商品名称或货号模糊搜索
+         */
+        search?: string | null;
+    };
+    url: '/api/v1/direct/products';
+};
+
+export type ListPublicDirectProductsApiV1DirectProductsGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ListPublicDirectProductsApiV1DirectProductsGetError = ListPublicDirectProductsApiV1DirectProductsGetErrors[keyof ListPublicDirectProductsApiV1DirectProductsGetErrors];
+
+export type ListPublicDirectProductsApiV1DirectProductsGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultDirectProductCardRead;
+};
+
+export type ListPublicDirectProductsApiV1DirectProductsGetResponse = ListPublicDirectProductsApiV1DirectProductsGetResponses[keyof ListPublicDirectProductsApiV1DirectProductsGetResponses];
+
+export type PublicDirectProductDetailApiV1DirectProductsProductIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/api/v1/direct/products/{product_id}';
+};
+
+export type PublicDirectProductDetailApiV1DirectProductsProductIdGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PublicDirectProductDetailApiV1DirectProductsProductIdGetError = PublicDirectProductDetailApiV1DirectProductsProductIdGetErrors[keyof PublicDirectProductDetailApiV1DirectProductsProductIdGetErrors];
+
+export type PublicDirectProductDetailApiV1DirectProductsProductIdGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectProductDetailRead;
+};
+
+export type PublicDirectProductDetailApiV1DirectProductsProductIdGetResponse = PublicDirectProductDetailApiV1DirectProductsProductIdGetResponses[keyof PublicDirectProductDetailApiV1DirectProductsProductIdGetResponses];
+
+export type CreateDirectOrderApiV1DirectOrdersPostData = {
+    body: DirectOrderCreateIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/direct/orders';
+};
+
+export type CreateDirectOrderApiV1DirectOrdersPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type CreateDirectOrderApiV1DirectOrdersPostError = CreateDirectOrderApiV1DirectOrdersPostErrors[keyof CreateDirectOrderApiV1DirectOrdersPostErrors];
+
+export type CreateDirectOrderApiV1DirectOrdersPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelDirectOrderRead;
+};
+
+export type CreateDirectOrderApiV1DirectOrdersPostResponse = CreateDirectOrderApiV1DirectOrdersPostResponses[keyof CreateDirectOrderApiV1DirectOrdersPostResponses];
+
+export type MyDirectOrdersApiV1DirectOrdersMeGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+        /**
+         * Status
+         *
+         * 按订单状态筛选
+         */
+        status?: 'pending_meetup' | 'completed' | 'cancelled' | null;
+    };
+    url: '/api/v1/direct/orders/me';
+};
+
+export type MyDirectOrdersApiV1DirectOrdersMeGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type MyDirectOrdersApiV1DirectOrdersMeGetError = MyDirectOrdersApiV1DirectOrdersMeGetErrors[keyof MyDirectOrdersApiV1DirectOrdersMeGetErrors];
+
+export type MyDirectOrdersApiV1DirectOrdersMeGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultDirectOrderRead;
+};
+
+export type MyDirectOrdersApiV1DirectOrdersMeGetResponse = MyDirectOrdersApiV1DirectOrdersMeGetResponses[keyof MyDirectOrdersApiV1DirectOrdersMeGetResponses];
+
+export type MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/direct/orders/me/{order_id}';
+};
+
+export type MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetError = MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetErrors[keyof MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetErrors];
+
+export type MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderDetailRead;
+};
+
+export type MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetResponse = MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetResponses[keyof MyDirectOrderDetailApiV1DirectOrdersMeOrderIdGetResponses];
+
+export type AdminListDirectProductsApiV1AdminDirectProductsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+        /**
+         * Category Id
+         */
+        category_id?: string | null;
+        /**
+         * Search
+         */
+        search?: string | null;
+    };
+    url: '/api/v1/admin/direct/products';
+};
+
+export type AdminListDirectProductsApiV1AdminDirectProductsGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminListDirectProductsApiV1AdminDirectProductsGetError = AdminListDirectProductsApiV1AdminDirectProductsGetErrors[keyof AdminListDirectProductsApiV1AdminDirectProductsGetErrors];
+
+export type AdminListDirectProductsApiV1AdminDirectProductsGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultDirectProductCardRead;
+};
+
+export type AdminListDirectProductsApiV1AdminDirectProductsGetResponse = AdminListDirectProductsApiV1AdminDirectProductsGetResponses[keyof AdminListDirectProductsApiV1AdminDirectProductsGetResponses];
+
+export type AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutData = {
+    body: DirectProductMetaUpdateIn;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/direct/products/{product_id}/meta';
+};
+
+export type AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutError = AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutErrors[keyof AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutErrors];
+
+export type AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectProductDetailRead;
+};
+
+export type AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutResponse = AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutResponses[keyof AdminUpdateProductDirectMetaApiV1AdminDirectProductsProductIdMetaPutResponses];
+
+export type AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutData = {
+    body: CategoryPointsRatioUpdateIn;
+    path: {
+        /**
+         * Category Id
+         */
+        category_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/direct/categories/{category_id}/points-ratio';
+};
+
+export type AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutError = AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutErrors[keyof AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutErrors];
+
+export type AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelCategoryPointsRatioRead;
+};
+
+export type AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutResponse = AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutResponses[keyof AdminUpdateCategoryPointsRatioApiV1AdminDirectCategoriesCategoryIdPointsRatioPutResponses];
+
+export type AdminSealBatchApiV1AdminDirectProductsSealBatchPostData = {
+    body: BatchSealIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/products/seal-batch';
+};
+
+export type AdminSealBatchApiV1AdminDirectProductsSealBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminSealBatchApiV1AdminDirectProductsSealBatchPostError = AdminSealBatchApiV1AdminDirectProductsSealBatchPostErrors[keyof AdminSealBatchApiV1AdminDirectProductsSealBatchPostErrors];
+
+export type AdminSealBatchApiV1AdminDirectProductsSealBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchSealOut;
+};
+
+export type AdminSealBatchApiV1AdminDirectProductsSealBatchPostResponse = AdminSealBatchApiV1AdminDirectProductsSealBatchPostResponses[keyof AdminSealBatchApiV1AdminDirectProductsSealBatchPostResponses];
+
+export type AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Batch Code
+         */
+        batch_code?: string | null;
+    };
+    url: '/api/v1/admin/direct/products/open-sale-preview';
+};
+
+export type AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetError = AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetErrors[keyof AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetErrors];
+
+export type AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelOpenSalePreviewRead;
+};
+
+export type AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetResponse = AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetResponses[keyof AdminOpenSalePreviewApiV1AdminDirectProductsOpenSalePreviewGetResponses];
+
+export type AdminOpenSaleApiV1AdminDirectProductsOpenSalePostData = {
+    body: OpenSaleExecuteIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/products/open-sale';
+};
+
+export type AdminOpenSaleApiV1AdminDirectProductsOpenSalePostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminOpenSaleApiV1AdminDirectProductsOpenSalePostError = AdminOpenSaleApiV1AdminDirectProductsOpenSalePostErrors[keyof AdminOpenSaleApiV1AdminDirectProductsOpenSalePostErrors];
+
+export type AdminOpenSaleApiV1AdminDirectProductsOpenSalePostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelOpenSaleExecuteOut;
+};
+
+export type AdminOpenSaleApiV1AdminDirectProductsOpenSalePostResponse = AdminOpenSaleApiV1AdminDirectProductsOpenSalePostResponses[keyof AdminOpenSaleApiV1AdminDirectProductsOpenSalePostResponses];
+
+export type AdminDirectOrdersApiV1AdminDirectOrdersGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+        /**
+         * Status
+         */
+        status?: 'pending_meetup' | 'completed' | 'cancelled' | null;
+        /**
+         * Keyword
+         */
+        keyword?: string | null;
+        /**
+         * Start Date
+         */
+        start_date?: string | null;
+        /**
+         * End Date
+         */
+        end_date?: string | null;
+        /**
+         * Tz Offset Minutes
+         */
+        tz_offset_minutes?: number;
+    };
+    url: '/api/v1/admin/direct/orders';
+};
+
+export type AdminDirectOrdersApiV1AdminDirectOrdersGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminDirectOrdersApiV1AdminDirectOrdersGetError = AdminDirectOrdersApiV1AdminDirectOrdersGetErrors[keyof AdminDirectOrdersApiV1AdminDirectOrdersGetErrors];
+
+export type AdminDirectOrdersApiV1AdminDirectOrdersGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelAdminDirectOrderPage;
+};
+
+export type AdminDirectOrdersApiV1AdminDirectOrdersGetResponse = AdminDirectOrdersApiV1AdminDirectOrdersGetResponses[keyof AdminDirectOrdersApiV1AdminDirectOrdersGetResponses];
+
+export type AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/direct/orders/{order_id}';
+};
+
+export type AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetError = AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetErrors[keyof AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetErrors];
+
+export type AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderDetailRead;
+};
+
+export type AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetResponse = AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetResponses[keyof AdminDirectOrderDetailApiV1AdminDirectOrdersOrderIdGetResponses];
+
+export type AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchData = {
+    body: DirectOrderRemarkIn;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/direct/orders/{order_id}/remark';
+};
+
+export type AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchError = AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchErrors[keyof AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchErrors];
+
+export type AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderRead;
+};
+
+export type AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchResponse = AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchResponses[keyof AdminDirectOrderRemarkApiV1AdminDirectOrdersOrderIdRemarkPatchResponses];
+
+export type AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostData = {
+    body: DirectOrderActionIn;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/direct/orders/{order_id}/complete';
+};
+
+export type AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostError = AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostErrors[keyof AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostErrors];
+
+export type AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderBatchItemResult;
+};
+
+export type AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostResponse = AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostResponses[keyof AdminCompleteDirectOrderApiV1AdminDirectOrdersOrderIdCompletePostResponses];
+
+export type AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostData = {
+    body: DirectOrderBatchActionIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/orders/complete/batch';
+};
+
+export type AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostError = AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostErrors[keyof AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostErrors];
+
+export type AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderBatchResult;
+};
+
+export type AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostResponse = AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostResponses[keyof AdminCompleteDirectOrdersBatchApiV1AdminDirectOrdersCompleteBatchPostResponses];
+
+export type AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostData = {
+    body: DirectOrderActionIn;
+    path: {
+        /**
+         * Order Id
+         */
+        order_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/direct/orders/{order_id}/cancel';
+};
+
+export type AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostError = AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostErrors[keyof AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostErrors];
+
+export type AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderBatchItemResult;
+};
+
+export type AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostResponse = AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostResponses[keyof AdminCancelDirectOrderApiV1AdminDirectOrdersOrderIdCancelPostResponses];
+
+export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostData = {
+    body: DirectOrderBatchActionIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/orders/cancel/batch';
+};
+
+export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostError = AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostErrors[keyof AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostErrors];
+
+export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderBatchResult;
+};
+
+export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponse = AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponses[keyof AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponses];
 
 export type OverviewApiV1AdminUsersUserIdOverviewGetData = {
     body?: never;

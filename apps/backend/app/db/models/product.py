@@ -27,11 +27,14 @@ class Category(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="ck_product_category_parent"),
         CheckConstraint("revision > 0", name="ck_product_category_revision"),
         CheckConstraint("sort_order >= 0", name="ck_product_category_sort"),
+        CheckConstraint("points_earn_ratio >= 0 AND points_earn_ratio <= 10", name="ck_product_category_points_ratio"),
         Index("ix_product_category_parent_sort", "parent_id", "sort_order", "id"),
         Index("ix_product_categories_icon", "icon_asset_id", postgresql_where=text("icon_asset_id IS NOT NULL")),
+        Index("uq_product_categories_slug", "slug", unique=True, postgresql_where=text("slug IS NOT NULL")),
         {"comment": "商品三级分类"},
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False, comment="分类名称")
+    slug: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None, comment="可选分类路径别名")
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("product_categories.id", ondelete="RESTRICT"), nullable=True, index=True, comment="父分类 ID"
     )
@@ -39,6 +42,12 @@ class Category(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("assets.id", ondelete="RESTRICT"), nullable=True, comment="分类图标资产 ID"
     )
     description: Mapped[str] = mapped_column(Text, nullable=False, default="", comment="分类简述，HTML 字符串")
+    points_earn_ratio: Mapped[Decimal] = mapped_column(
+        Numeric(5, 4),
+        nullable=False,
+        default=Decimal("0.0000"),
+        comment="成交现金换积分比率，如 0.1000 表示每元赠 0.1 分",
+    )
     sort_order: Mapped[int | None] = mapped_column(
         Integer, nullable=True, default=None, comment="排序权重，值越小越靠前，NULL 表示未人工设置自动排最后"
     )
@@ -50,12 +59,15 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
         CheckConstraint("product_type IN ('physical', 'virtual')", name="ck_products_type"),
+        CheckConstraint("sale_mode IN ('direct_meetup', 'standard_commerce')", name="ck_products_sale_mode"),
         CheckConstraint("status IN ('draft', 'on_sale', 'off_sale')", name="ck_products_status"),
         CheckConstraint("revision > 0", name="ck_products_revision"),
         CheckConstraint("description_version IN (0, 1)", name="ck_products_description_version"),
         CheckConstraint("purchase_limit_quantity >= 0", name="ck_products_purchase_limit"),
         CheckConstraint("home_recommend_sort >= 0", name="ck_products_home_recommend_sort"),
         Index("ix_products_category_status", "category_id", "status", "id"),
+        Index("ix_products_sn", "sn"),
+        Index("ix_products_sale_batch", "sale_mode", "is_batch_sealed", "is_sold_out", "status"),
         Index(
             "ix_products_home_recommend",
             text("home_recommend_sort ASC NULLS LAST"),
@@ -63,6 +75,9 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             postgresql_where=text("is_home_recommended IS TRUE"),
         ),
         {"comment": "商品 SPU 资料，不保存库存"},
+    )
+    sn: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, default=None, comment="业务货号，用于直购展示与搜索"
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False, comment="商品名称")
     description: Mapped[str] = mapped_column(
@@ -72,6 +87,12 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         Integer, nullable=False, default=1, comment="0 未审计 legacy；1 受限 HTML v1"
     )
     product_type: Mapped[str] = mapped_column(String(16), nullable=False, comment="实物或虚拟商品")
+    sale_mode: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="direct_meetup",
+        comment="销售模式：direct_meetup 单件直购 / standard_commerce 标准电商",
+    )
     category_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("product_categories.id", ondelete="RESTRICT"), nullable=False, index=True, comment="商品分类 ID"
     )
@@ -81,10 +102,20 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         index=True,
         comment="可选品牌",
     )
+    video_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("assets.id", ondelete="RESTRICT"), nullable=True, default=None, comment="可选商品展示视频资产 ID"
+    )
     purchase_limit_quantity: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, comment="每用户跨 SKU 累计限购，零为不限"
     )
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft", comment="草稿、上架或下架")
+    is_batch_sealed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, comment="批次封存锁：封存后不随整批开售或取消自动重新上架"
+    )
+    batch_code: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None, comment="所属备货批次编号")
+    is_sold_out: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, comment="单件直购已成交终态标记，成交后永不重新上架"
+    )
     is_home_recommended: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, comment="是否由管理员指定为首页推荐"
     )
@@ -178,3 +209,17 @@ class ProductImage(Base):
         ForeignKey("assets.id", ondelete="RESTRICT"), primary_key=True, comment="引用图片资产"
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False, comment="图片排序")
+
+
+class ProductExtraCategory(Base):
+    __tablename__ = "product_extra_categories"
+    __table_args__ = (
+        Index("ix_product_extra_categories_category", "category_id"),
+        {"comment": "商品扩展分类多对多关联，主分类仍位于 products.category_id"},
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), primary_key=True, comment="商品 ID"
+    )
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("product_categories.id", ondelete="RESTRICT"), primary_key=True, comment="扩展分类 ID"
+    )

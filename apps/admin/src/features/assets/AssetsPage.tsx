@@ -24,6 +24,8 @@ const sceneLabels: Record<UploadScene, string> = {
   avatar: "头像",
   article: "文章",
   product: "商品",
+  product_video: "商品视频",
+  feedback: "客户反馈",
   document: "文档",
   attachment: "附件",
   temp: "临时文件",

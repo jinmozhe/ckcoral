@@ -27,6 +27,10 @@ def _detected_mime(header: bytes, path: Path, extension: str) -> str | None:
         return "image/gif"
     if header.startswith(b"RIFF") and header[8:12] == b"WEBP" and extension == "webp":
         return "image/webp"
+    if len(header) >= 12 and header[4:8] == b"ftyp" and extension == "mp4":
+        return "video/mp4"
+    if header.startswith(b"\x1a\x45\xdf\xa3") and extension == "webm":
+        return "video/webm"
     if header.startswith(b"%PDF-") and extension == "pdf":
         return "application/pdf"
     if header.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1") and extension in {"doc", "xls"}:
