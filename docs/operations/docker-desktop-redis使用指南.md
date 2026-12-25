@@ -18,7 +18,7 @@ Windows 本机开发拓扑
 ├── Web：pnpm + Next.js 15（端口 3000）
 ├── PostgreSQL：Windows 本机服务（端口 5432）
 └── Docker Desktop
-    └── Redis 8.10.0-alpine：单容器 + 命名数据卷持久化（端口 6379）
+    └── Redis 8.10.0-alpine：单容器 + 命名数据卷持久化（宿主机 127.0.0.1:6383 -> 6379）
 ```
 
 ### 1. 为什么本地 Redis 选择 Docker 容器化
@@ -94,7 +94,7 @@ docker compose down -v
 
 除命令行外，也可以在 Docker Desktop 图形界面中完成全生命周期管理：
 
-- **查看容器**：在左侧 **Containers** 菜单中，可直接查看名为 `ckcoral-redis-1` 的容器状态、端口映射（`0.0.0.0:6379->6379/tcp`）、实时 CPU/内存占用。
+- **查看容器**：在左侧 **Containers** 菜单中，可直接查看名为 `ckcoral_com-redis-1` 的容器状态、端口映射（`127.0.0.1:6383->6379/tcp`）、实时 CPU/内存占用。
 - **一键启停**：点击容器列表右侧的 **Start / Stop / Restart** 按钮。
 - **查看日志与终端**：点击容器名称进入详情页，切换 **Logs** 查看 Redis 实时日志，切换 **Exec** 可直接在网页端输入 `redis-cli` 交互执行命令。
 - **管理数据卷**：在左侧 **Volumes** 菜单中，可查看 `redis_data` 卷的大小与挂载状态。
@@ -122,11 +122,11 @@ Backend 安全子系统对 Redis 的依赖矩阵
 ```dotenv
 # Redis 安全模式：required 表示启动时强依赖，探活失败则拒绝启动
 REDIS_MODE=required
-REDIS_URL=redis://localhost:6379/0
+REDIS_URL=redis://127.0.0.1:6383/0
 ```
 
 - `REDIS_MODE=required`：在 local、test 和 production 环境下，后端启动阶段会主动执行 `redis.ping()`。若无法连接，后端会立即拒绝启动并报错，防止在无会话保护的裸奔状态下对外提供服务。
-- `REDIS_URL=redis://localhost:6379/0`：指定连接本地 6379 端口的 **0 号数据库**。
+- `REDIS_URL=redis://127.0.0.1:6383/0`：指定连接本地 `127.0.0.1:6383` 端口的 **0 号数据库**。
 
 ---
 
@@ -140,12 +140,12 @@ Redis 默认内置 16 个独立的数据库（编号为 `0` 到 `15`），各数
 
 | 数据库编号 | 建议用途 | 配置示例（`.env`） |
 | --- | --- | --- |
-| `0` | **当前商城项目（ckcoral）** | `REDIS_URL=redis://localhost:6379/0` |
-| `1` | 派生业务项目 A（如 Commerce 电商系统） | `REDIS_URL=redis://localhost:6379/1` |
-| `2` | 派生业务项目 B（如 CMS 内容系统） | `REDIS_URL=redis://localhost:6379/2` |
-| `3 ~ 8` | 其他后续扩展业务系统 | `REDIS_URL=redis://localhost:6379/3` |
-| `9` | 后端 Pytest 自动化集成测试库 | `REDIS_URL=redis://localhost:6379/9` |
-| `10 ~ 15` | 临时性能压测或调试库 | `REDIS_URL=redis://localhost:6379/10` |
+| `0` | **当前商城项目（ckcoral）** | `REDIS_URL=redis://127.0.0.1:6383/0` |
+| `1` | 派生业务项目 A（如 Commerce 电商系统） | `REDIS_URL=redis://127.0.0.1:6383/1` |
+| `2` | 派生业务项目 B（如 CMS 内容系统） | `REDIS_URL=redis://127.0.0.1:6383/2` |
+| `3 ~ 8` | 其他后续扩展业务系统 | `REDIS_URL=redis://127.0.0.1:6383/3` |
+| `9` | 后端 Pytest 自动化集成测试库 | `REDIS_URL=redis://127.0.0.1:6383/9` |
+| `10 ~ 15` | 临时性能压测或调试库 | `REDIS_URL=redis://127.0.0.1:6383/10` |
 
 > [!TIP]
 > 自动化测试建议统一指向 `9` 号及以后的高编号数据库，测试套件运行前后即使执行 `FLUSHDB` 清空，也绝不会误伤开发库（`0` 号库）中的管理员登录会话。
@@ -205,7 +205,7 @@ Redis 默认内置 16 个独立的数据库（编号为 `0` 到 `15`），各数
 - **排查步骤**：
   1. 运行 `docker compose ps`，确认 redis 容器处于 `Up` 状态。
   2. 运行 `docker compose exec redis redis-cli ping`，确认能收到 `PONG`。
-  3. 打开 `apps/backend/.env`，核对 `REDIS_URL` 是否拼写为 `redis://localhost:6379/0`，不要写成容器内部域名 `redis://redis:6379/0`（后者仅在容器网络互联时有效）。
+  3. 打开 `apps/backend/.env`，核对 `REDIS_URL` 是否拼写为 `redis://127.0.0.1:6383/0`（不要写成 `localhost`，避免 Windows 下 IPv6 `::1` 解析超时；也不要写成容器内部域名 `redis://redis:6379/0`，后者仅在容器网络互联时有效）。
 
 ### 4. 磁盘与构建缓存清理（节省磁盘空间）
 
@@ -230,8 +230,8 @@ docker system df
 
 | 关注维度 | 本地开发（Docker Desktop） | 生产部署（1Panel / OpenResty / Docker Compose） |
 | --- | --- | --- |
-| **网络隔离** | 映射到宿主机 `localhost:6379` | 容器专有内部网络，**严禁向公网开放 6379 端口** |
-| **容器互联地址** | `redis://localhost:6379/0` | `redis://:生产强密码@redis:6379/0`（使用容器服务名 `redis`） |
+| **网络隔离** | 映射到宿主机 `127.0.0.1:6383` | 容器专有内部网络，**严禁向公网开放 6379 端口** |
+| **容器互联地址** | `redis://127.0.0.1:6383/0` | `redis://:生产强密码@redis:6379/0`（使用容器服务名 `redis`） |
 | **访问凭据** | 免密访问（快速开发） | 强制配置 `requirepass` 强密码认证 |
 | **持久化机制** | RDB 快照 | RDB 快照 + AOF（`appendonly yes`）持久化双保险 |
 | **高危命令禁用** | 开放所有命令 | 生产通过 `rename-command` 禁用 `FLUSHALL`、`FLUSHDB`、`KEYS`、`CONFIG` |

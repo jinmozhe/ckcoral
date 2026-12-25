@@ -20,7 +20,7 @@ Windows 本机
 消费者 Web 已恢复本地工程，使用 3000 端口；短信和网页支付配置见[消费者 Web 手册](consumer-web.md)。
 
 Docker Desktop
-└── Redis 8.10.0：根目录 compose.yml，端口 6379
+└── Redis 8.10.0：根目录 compose.yml，宿主机映射 127.0.0.1:6383 -> 6379
 ```
 
 Anaconda 或 Miniconda 不属于本项目的前置依赖。日常后端命令统一使用 `uv sync` 和 `uv run`，不要在主流程中混用 Conda 环境。
@@ -42,9 +42,9 @@ Anaconda 或 Miniconda 不属于本项目的前置依赖。日常后端命令统
 | 维度 | 本地开发 | 生产环境 |
 | --- | --- | --- |
 | 应用运行方式 | Windows 本机进程 | Docker 应用容器 |
-| PostgreSQL | 本机安装，`localhost:5432` | 1Panel 共享 PostgreSQL 18.4，通过外部网络访问 |
-| Redis | Docker Desktop，`localhost:6379` | 1Panel 共享 Redis 8.10.0，通过外部网络访问 |
-| HTTP 入口 | 直接访问 localhost | OpenResty 域名反向代理 |
+| PostgreSQL | 本机安装，`127.0.0.1:5432` | 1Panel 共享 PostgreSQL 18.4，通过外部网络访问 |
+| Redis | Docker Desktop，`127.0.0.1:6383` | 1Panel 共享 Redis 8.10.0，通过外部网络访问 |
+| HTTP 入口 | 直接访问 `127.0.0.1` | OpenResty 域名反向代理 |
 | TLS | 不启用 | 1Panel 自动管理证书 |
 | 环境变量 | 应用目录内本地文件 | 1Panel 或 Compose 注入 |
 | 数据用途 | 开发和自动化测试 | 真实业务数据 |
@@ -177,10 +177,10 @@ Copy-Item apps/admin/.env.example apps/admin/.env.local
 后端 `apps/backend/.env` 至少确认：
 
 ```dotenv
-DATABASE_URL=postgresql+asyncpg://ckcoral:your_local_password@localhost:5432/ckcoral_dev
-TEST_DATABASE_URL=postgresql+asyncpg://ckcoral_test:your_test_password@localhost:5432/ckcoral_test
-REDIS_URL=redis://localhost:6379/0
-TEST_REDIS_URL=redis://localhost:6379/15
+DATABASE_URL=postgresql+asyncpg://ckcoral:your_local_password@127.0.0.1:5432/ckcoral_dev
+TEST_DATABASE_URL=postgresql+asyncpg://ckcoral_test:your_test_password@127.0.0.1:5432/ckcoral_test
+REDIS_URL=redis://127.0.0.1:6383/0
+TEST_REDIS_URL=redis://127.0.0.1:6383/15
 ```
 
 前端公开变量会进入浏览器构建产物，禁止在 `NEXT_PUBLIC_` 或 `VITE_` 变量中保存密钥。
@@ -201,29 +201,39 @@ PONG
 
 ## 六、日常启动
 
-Backend 与 Admin 使用两个独立 PowerShell 终端；小程序开发按需增加 Taro watch 终端，消费者 Web 按需从根目录运行 `pnpm --filter @ckcoral/web dev`，绑定本机 3000。Redis 由 Docker Desktop 后台运行。验证用途服务结束后核对 PID、命令行和监听端口并清理。
+本地开发已统一由根目录 [scripts/start-local.mjs](../../scripts/start-local.mjs)（及 PowerShell 入口 [scripts/start-local.ps1](../../scripts/start-local.ps1)）编排，聚焦 Backend（18168）、Admin（3001）与消费者 Web（3000）三端。验证用途服务结束后核对 PID、命令行和监听端口并清理。
 
-### 终端一：Backend
-
-```powershell
-Set-Location apps/backend
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 18168
-```
-
-访问地址：`http://localhost:18168`
-
-也可从仓库根目录运行 `pnpm dev:backend`，自动等待 Docker、启动 Redis、执行迁移、检查权限目录并以前台方式启动 Backend。权限有差异时默认停止；明确需要同步本机开发库权限时，运行 `powershell -NoProfile -File scripts/start-local.ps1 -ApplyPermissions`，顺序为迁移、权限 apply、权限 check、启动服务。apply 或 check 失败均停止，不跳过检查。
-
-### 终端二：Admin
+### 方式一：单终端一键启动全栈三端（推荐）
 
 ```powershell
-pnpm --filter @ckcoral/admin dev
+pnpm dev
 ```
 
-访问地址：`http://localhost:3001`
+执行流程：
 
-也可以在根目录运行 `pnpm dev`，仅启动 Admin 管理端开发服务。后端仍在独立终端中运行。
+1. 预检 `127.0.0.1:18168`、`127.0.0.1:3001`、`127.0.0.1:3000` 端口可用性与本机 PostgreSQL（5432）连通性。
+2. 检查并拉起 Docker Desktop 与项目 Redis 容器（`127.0.0.1:6383`），通过 `redis-cli ping` 探活。
+3. 在 `apps/backend` 执行 `alembic upgrade head` 与 `scripts.sync_permissions --check --confirm-database ckcoral_dev`。
+4. 启动 Backend 并轮询 `/health/ready` 返回 `200` 后，并行启动 Admin 与消费者 Web，终端按 `[backend]`、`[admin]`、`[web]` 前缀汇聚日志；按 `Ctrl+C` 一键精准停止三端托管子进程树。
+
+常用可选参数（通过 `pnpm dev -- <参数>` 或 `pnpm dev:backend -- <参数>` 透传）：
+
+- `--apply-permissions`：同步权限目录并复核一致性后再启动服务。
+- `--skip-migrate` / `--skip-check-permissions`：跳过启动前迁移或权限检查（显式指定 `--apply-permissions` 时不可跳过复核）。
+- `--skip-redis` / `--skip-pg-check`：跳过 Redis 或 PostgreSQL 端口预检。
+- `--stop-redis`：按 `Ctrl+C` 停止开发服务时同步停止项目 Redis 容器（保留数据卷）。
+
+### 方式二：按需组合启动或仅启动后端
+
+```powershell
+pnpm dev:backend   # 仅启动 Backend（http://127.0.0.1:18168/docs）
+pnpm dev:admin     # 自动启动 Backend（若未运行）+ Admin 管理后台（http://127.0.0.1:3001/）
+pnpm dev:web       # 自动启动 Backend（若未运行）+ 消费者 Web（http://127.0.0.1:3000/）
+```
+
+说明：运行 `pnpm dev:admin` 或 `pnpm dev:web` 时会自动检查 `127.0.0.1:18168/health/ready`；若后端尚未启动，会自动完成 PostgreSQL/Redis 预检、迁移、权限核对并拉起后端等待就绪后再启动前端；若外部终端已有健康后端在运行，则自动复用且退出时不关闭外部后端。
+
+也可在根目录运行 `powershell -NoProfile -File scripts/start-local.ps1 -Target all -ApplyPermissions` 调用同等能力。
 
 ### 终端三：小程序 watch 与微信开发者工具
 
