@@ -10,7 +10,7 @@ vi.mock('./query', () => ({ queryClient: { cancelQueries: mocks.cancel, removeQu
 vi.mock('./api', async () => { const actual = await vi.importActual<typeof ApiModule>('./api'); return { ...actual, request: mocks.request } })
 
 function credentials(name = 'a'): ConsumerSessionRead {
-  return { user: { id: name, display_name: null, avatar: null, phone_bound: false, phone_masked: null }, session_id: name, access_token: `access-${name}`, refresh_token: `refresh-${name}`, access_expires_at: new Date(Date.now() + 600_000).toISOString(), idle_expires_at: '2030-01-01T00:00:00Z', absolute_expires_at: '2030-01-01T00:00:00Z' }
+  return { user: { id: name, username: `user_${name}`, display_name: null, avatar: null, phone_bound: false, phone_masked: null }, session_id: name, access_token: `access-${name}`, refresh_token: `refresh-${name}`, access_expires_at: new Date(Date.now() + 600_000).toISOString(), idle_expires_at: '2030-01-01T00:00:00Z', absolute_expires_at: '2030-01-01T00:00:00Z' }
 }
 describe('private session isolation', () => {
   beforeEach(() => { vi.resetModules(); vi.resetAllMocks(); mocks.storage.clear(); mocks.login.mockResolvedValue({ code: 'one-use' }); mocks.cancel.mockResolvedValue(undefined); mocks.invalidate.mockResolvedValue(undefined) })
