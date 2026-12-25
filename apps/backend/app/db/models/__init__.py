@@ -20,6 +20,9 @@ from .ckcoral_ops import (
     CustomerFeedback,
     ExcelImportBatch,
     ExcelImportRow,
+    LegacyIdMapping,
+    LegacyMediaReference,
+    LegacyOrderArchive,
     PointsRule,
 )
 from .commerce_lifecycle import (
@@ -99,6 +102,9 @@ __all__ = [
     "CustomerFeedback",
     "ExcelImportBatch",
     "ExcelImportRow",
+    "LegacyIdMapping",
+    "LegacyMediaReference",
+    "LegacyOrderArchive",
     "PointsRule",
     "CommissionAmountRule",
     "CommissionDistributionRule",
