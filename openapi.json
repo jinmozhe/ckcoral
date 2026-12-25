@@ -1602,6 +1602,604 @@
         }
       }
     },
+    "/api/v1/pages/{slug}": {
+      "get": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "按路径别名获取公开独立单页",
+        "operationId": "public_content_page_api_v1_pages__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 64,
+              "description": "独立单页唯一路径别名，如 term",
+              "title": "Slug"
+            },
+            "description": "独立单页唯一路径别名，如 term"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PublicContentPageRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pages": {
+      "get": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "列出全部已启用的公开独立单页摘要",
+        "operationId": "public_content_pages_api_v1_pages_get",
+        "parameters": [
+          {
+            "name": "category_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "legal",
+                    "membership",
+                    "help",
+                    "general"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按单页分类筛选",
+              "title": "Category Code"
+            },
+            "description": "按单页分类筛选"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_list_PublicContentPageSummary__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pages": {
+      "get": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "分页查看独立单页列表",
+        "operationId": "admin_content_pages_api_v1_admin_pages_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "页码，从一开始",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "页码，从一开始"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "每页数量",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "每页数量"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按路径别名、标题或备注模糊搜索",
+              "title": "Search"
+            },
+            "description": "按路径别名、标题或备注模糊搜索"
+          },
+          {
+            "name": "category_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "legal",
+                    "membership",
+                    "help",
+                    "general"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按分类筛选",
+              "title": "Category Code"
+            },
+            "description": "按分类筛选"
+          },
+          {
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按启用状态筛选",
+              "title": "Is Active"
+            },
+            "description": "按启用状态筛选"
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_ContentPageListItem__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "创建独立单页",
+        "operationId": "create_content_page_api_v1_admin_pages_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentPageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ContentPageRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pages/{page_id}": {
+      "get": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "查看独立单页详情",
+        "operationId": "admin_content_page_detail_api_v1_admin_pages__page_id__get",
+        "parameters": [
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Page Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ContentPageRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "修改独立单页",
+        "operationId": "update_content_page_api_v1_admin_pages__page_id__put",
+        "parameters": [
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Page Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContentPageUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ContentPageRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "删除单条独立单页",
+        "operationId": "delete_content_page_api_v1_admin_pages__page_id__delete",
+        "parameters": [
+          {
+            "name": "page_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Page Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pages/status/batch": {
+      "patch": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "原子批量启停独立单页",
+        "operationId": "content_pages_status_batch_api_v1_admin_pages_status_batch_patch",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActiveStatusBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pages/delete/batch": {
+      "post": {
+        "tags": [
+          "独立单页"
+        ],
+        "summary": "原子批量删除独立单页",
+        "operationId": "content_pages_delete_batch_api_v1_admin_pages_delete_batch_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionedBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users/{user_id}/overview": {
       "get": {
         "tags": [
@@ -13810,7 +14408,7 @@
         "tags": [
           "消费者网页认证"
         ],
-        "summary": "查询网页短信登录开放状态",
+        "summary": "查询网页登录与注册开放状态",
         "operationId": "capabilities_api_v1_auth_web_capabilities_get",
         "responses": {
           "200": {
@@ -13831,7 +14429,7 @@
         "tags": [
           "消费者网页认证"
         ],
-        "summary": "发送网页登录短信验证码",
+        "summary": "发送网页短信验证码（区分登录、注册与找回密码用途）",
         "operationId": "send_sms_api_v1_auth_web_sms_post",
         "requestBody": {
           "content": {
@@ -13865,6 +14463,175 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/auth/web/register": {
+      "post": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "手机号短信验证码注册消费者账号并自动登录",
+        "operationId": "register_api_v1_auth_web_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebRegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_WebSessionRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/password-login": {
+      "post": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "用户名或手机号密码登录消费者网页",
+        "operationId": "password_login_api_v1_auth_web_password_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebPasswordLoginIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_WebSessionRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/password-reset": {
+      "post": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "通过短信验证码找回并重设消费者登录密码",
+        "operationId": "password_reset_api_v1_auth_web_password_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebPasswordResetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_NoneType_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/web/password-change": {
+      "post": {
+        "tags": [
+          "消费者网页认证"
+        ],
+        "summary": "已登录消费者修改登录密码并撤销其他会话",
+        "operationId": "password_change_api_v1_auth_web_password_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_RefreshSessionOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
       }
     },
     "/api/v1/auth/web/login": {
@@ -14539,7 +15306,7 @@
         "tags": [
           "用户账户"
         ],
-        "summary": "修改本人昵称",
+        "summary": "修改本人用户名或昵称",
         "operationId": "profile_update_api_v1_users_me_patch",
         "requestBody": {
           "content": {
@@ -24508,19 +25275,37 @@
       },
       "ConsumerProfileUpdate": {
         "properties": {
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username",
+            "description": "新用户名（3 至 30 位字母、数字或下划线）"
+          },
           "display_name": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Display Name",
-            "description": "展示名称"
+            "description": "展示昵称"
           }
         },
         "additionalProperties": false,
         "type": "object",
-        "required": [
-          "display_name"
-        ],
         "title": "ConsumerProfileUpdate"
       },
       "ConsumerReferralRead": {
@@ -25112,6 +25897,11 @@
             "title": "Id",
             "description": "资源唯一标识"
           },
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "description": "登录用户名"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -25157,6 +25947,7 @@
         "type": "object",
         "required": [
           "id",
+          "username",
           "display_name",
           "avatar",
           "phone_bound",
@@ -25832,6 +26623,354 @@
           "revision"
         ],
         "title": "ContentBlockUpdate"
+      },
+      "ContentPageCreate": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 2,
+            "pattern": "^[a-z][a-z0-9_-]{1,63}$",
+            "title": "Slug",
+            "description": "全站唯一单页路径别名（如 term），创建后不可修改"
+          },
+          "category_code": {
+            "type": "string",
+            "enum": [
+              "legal",
+              "membership",
+              "help",
+              "general"
+            ],
+            "title": "Category Code",
+            "description": "单页分类编码",
+            "default": "general"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Title",
+            "description": "单页标题"
+          },
+          "content_html": {
+            "type": "string",
+            "maxLength": 50000,
+            "title": "Content Html",
+            "description": "受限 HTML 正文",
+            "default": ""
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，空则自动排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "启用状态",
+            "default": true
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Remark",
+            "description": "运营内部备注",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "title"
+        ],
+        "title": "ContentPageCreate"
+      },
+      "ContentPageListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "category_code": {
+            "type": "string",
+            "enum": [
+              "legal",
+              "membership",
+              "help",
+              "general"
+            ],
+            "title": "Category Code",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "content_format": {
+            "type": "string",
+            "const": "page_html_v1",
+            "title": "Content Format",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "plain_text_preview": {
+            "type": "string",
+            "title": "Plain Text Preview",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "资源当前是否启用"
+          },
+          "remark": {
+            "type": "string",
+            "title": "Remark",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "资源并发控制版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "category_code",
+          "title",
+          "content_format",
+          "plain_text_preview",
+          "version",
+          "sort_order",
+          "is_active",
+          "remark",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ContentPageListItem"
+      },
+      "ContentPageRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "category_code": {
+            "type": "string",
+            "enum": [
+              "legal",
+              "membership",
+              "help",
+              "general"
+            ],
+            "title": "Category Code",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "content_format": {
+            "type": "string",
+            "const": "page_html_v1",
+            "title": "Content Format",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "content_html": {
+            "type": "string",
+            "title": "Content Html",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "资源当前是否启用"
+          },
+          "remark": {
+            "type": "string",
+            "title": "Remark",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "资源并发控制版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "category_code",
+          "title",
+          "content_format",
+          "content_html",
+          "version",
+          "sort_order",
+          "is_active",
+          "remark",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ContentPageRead"
+      },
+      "ContentPageUpdate": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "编辑乐观锁版本号"
+          },
+          "category_code": {
+            "type": "string",
+            "enum": [
+              "legal",
+              "membership",
+              "help",
+              "general"
+            ],
+            "title": "Category Code",
+            "description": "单页分类编码"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Title",
+            "description": "单页标题"
+          },
+          "content_html": {
+            "type": "string",
+            "maxLength": 50000,
+            "title": "Content Html",
+            "description": "受限 HTML 正文",
+            "default": ""
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "排序权重，值越小越靠前，空则自动排最后"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "启用状态"
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Remark",
+            "description": "运营内部备注",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "category_code",
+          "title",
+          "is_active"
+        ],
+        "title": "ContentPageUpdate"
       },
       "CustomerOrderSummary": {
         "properties": {
@@ -29466,6 +30605,53 @@
         ],
         "title": "PageResult[ContentBlockListItem]"
       },
+      "PageResult_ContentPageListItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ContentPageListItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[ContentPageListItem]"
+      },
       "PageResult_DurableTaskRead_": {
         "properties": {
           "items": {
@@ -32295,6 +33481,138 @@
         ],
         "title": "PublicContentBlockRead"
       },
+      "PublicContentPageRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "category_code": {
+            "type": "string",
+            "enum": [
+              "legal",
+              "membership",
+              "help",
+              "general"
+            ],
+            "title": "Category Code",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "content_format": {
+            "type": "string",
+            "const": "page_html_v1",
+            "title": "Content Format",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "content_html": {
+            "type": "string",
+            "title": "Content Html",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "category_code",
+          "title",
+          "content_format",
+          "content_html",
+          "version",
+          "updated_at"
+        ],
+        "title": "PublicContentPageRead"
+      },
+      "PublicContentPageSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "category_code": {
+            "type": "string",
+            "enum": [
+              "legal",
+              "membership",
+              "help",
+              "general"
+            ],
+            "title": "Category Code",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "category_code",
+          "title",
+          "version",
+          "sort_order",
+          "updated_at"
+        ],
+        "title": "PublicContentPageSummary"
+      },
       "PublicDetailImageRead": {
         "properties": {
           "url": {
@@ -34998,6 +36316,38 @@
         ],
         "title": "ResponseModel[ContentBlockRead]"
       },
+      "ResponseModel_ContentPageRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ContentPageRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[ContentPageRead]"
+      },
       "ResponseModel_CustomerOverviewRead_": {
         "properties": {
           "code": {
@@ -36055,6 +37405,38 @@
         ],
         "title": "ResponseModel[PageResult[ContentBlockListItem]]"
       },
+      "ResponseModel_PageResult_ContentPageListItem__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_ContentPageListItem_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[ContentPageListItem]]"
+      },
       "ResponseModel_PageResult_DurableTaskRead__": {
         "properties": {
           "code": {
@@ -37111,6 +38493,38 @@
         ],
         "title": "ResponseModel[PublicContentBlockRead]"
       },
+      "ResponseModel_PublicContentPageRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PublicContentPageRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PublicContentPageRead]"
+      },
       "ResponseModel_PublicProductDetailRead_": {
         "properties": {
           "code": {
@@ -38083,6 +39497,42 @@
           "request_id"
         ],
         "title": "ResponseModel[list[PublicContentBlockRead]]"
+      },
+      "ResponseModel_list_PublicContentPageSummary__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/PublicContentPageSummary"
+            },
+            "type": "array",
+            "title": "Data",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[list[PublicContentPageSummary]]"
       },
       "ResponseModel_list_PublicProductRead__": {
         "properties": {
@@ -39639,9 +41089,9 @@
         "properties": {
           "phone": {
             "type": "string",
-            "pattern": "^\\+861[3-9][0-9]{9}$",
+            "pattern": "^(?:\\+852[0-9]{8}|\\+861[3-9][0-9]{9})$",
             "title": "Phone",
-            "description": "中国大陆手机号，使用 +86 前缀"
+            "description": "支持香港 8 位手机号（+852）或中国大陆手机号（+86）"
           },
           "challenge_id": {
             "type": "string",
@@ -39669,9 +41119,20 @@
         "properties": {
           "phone": {
             "type": "string",
-            "pattern": "^\\+861[3-9][0-9]{9}$",
+            "pattern": "^(?:\\+852[0-9]{8}|\\+861[3-9][0-9]{9})$",
             "title": "Phone",
-            "description": "中国大陆手机号，使用 +86 前缀"
+            "description": "支持香港 8 位手机号（+852）或中国大陆手机号（+86）"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "login",
+              "register",
+              "reset_password"
+            ],
+            "title": "Purpose",
+            "description": "短信验证码业务用途：login/register/reset_password",
+            "default": "login"
           }
         },
         "additionalProperties": false,
@@ -40430,6 +41891,20 @@
       },
       "UserUpdateIn": {
         "properties": {
+          "username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username",
+            "description": "登录用户名"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -40666,6 +42141,18 @@
             "type": "boolean",
             "title": "Registration Enabled",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "password_login_enabled": {
+            "type": "boolean",
+            "title": "Password Login Enabled",
+            "default": true,
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "guest_browse_enabled": {
+            "type": "boolean",
+            "title": "Guest Browse Enabled",
+            "default": true,
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           }
         },
         "type": "object",
@@ -40674,6 +42161,134 @@
           "registration_enabled"
         ],
         "title": "WebCapabilitiesRead"
+      },
+      "WebPasswordLoginIn": {
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 3,
+            "title": "Identifier",
+            "description": "用户名、8 位香港手机号或完整 E.164 手机号"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Password",
+            "description": "登录密码"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identifier",
+          "password"
+        ],
+        "title": "WebPasswordLoginIn"
+      },
+      "WebPasswordResetIn": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^(?:\\+852[0-9]{8}|\\+861[3-9][0-9]{9})$",
+            "title": "Phone",
+            "description": "已登记手机号（支持 +852 与 +86）"
+          },
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Challenge Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "new_password": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 6,
+            "title": "New Password",
+            "description": "新登录密码（6 至 64 位）"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phone",
+          "challenge_id",
+          "code",
+          "new_password"
+        ],
+        "title": "WebPasswordResetIn"
+      },
+      "WebRegisterIn": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^(?:\\+852[0-9]{8}|\\+861[3-9][0-9]{9})$",
+            "title": "Phone",
+            "description": "已接收短信验证码的手机号（支持 +852 与 +86）"
+          },
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Challenge Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 30,
+            "minLength": 3,
+            "title": "Username",
+            "description": "会员用户名（3 至 30 位字母、数字或下划线）"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 6,
+            "title": "Password",
+            "description": "登录密码（6 至 64 位）"
+          },
+          "agreed_terms": {
+            "type": "boolean",
+            "title": "Agreed Terms",
+            "description": "是否已阅读并同意注册服务协议"
+          },
+          "agreed_terms_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreed Terms Version",
+            "description": "客户端展示的注册协议版本号，用于一致性校验"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phone",
+          "challenge_id",
+          "code",
+          "username",
+          "password",
+          "agreed_terms"
+        ],
+        "title": "WebRegisterIn"
       },
       "WebSessionRead": {
         "properties": {

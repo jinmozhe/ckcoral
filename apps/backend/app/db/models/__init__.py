@@ -29,6 +29,7 @@ from .commerce_lifecycle import (
     WechatPayNotification,
 )
 from .content_block import ContentBlock, ContentBlockAsset
+from .content_page import ContentPage
 from .distribution import (
     CommissionAmountRule,
     CommissionDistributionRule,
@@ -77,6 +78,7 @@ __all__ = [
     "AdCategory",
     "ContentBlock",
     "ContentBlockAsset",
+    "ContentPage",
     "Brand",
     "CategorySpecAttribute",
     "ProductAttributeValue",

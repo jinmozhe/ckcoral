@@ -2604,3 +2604,21 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 6. 生产变更独立授权，具备数据备份、不可变版本追溯及前向修复方案；已经产生新业务事实后禁止用破坏性降级删除新事件或财务表。
 
 长期维护规则：每次变更同步“模块表数、表条目、约束、JSON、状态、事务、用例、当前差异”八个位置中受影响项；未变项不机械复制。表名/字段机械盘点可证明登记，运行 schema diff 与行为测试分别证明物理一致和业务正确，三类证据分别记录。
+
+---
+
+## 14. CK Coral 直购演进目标表与扩展规划（自 2026-12-25 起）
+
+本节仅记录依据 [ADR 0022](../adr/0022-CKCoral直购当面交收双模隔离与消费者认证决策.md) 与活动计划规划的新增/扩展标准数据库结构，均须严格按本项目 PostgreSQL、UUID v7、UTC 时间戳、公共列序与不可变 Alembic revision 标准在对应阶段分批实施；未落地迁移前不计入第 13.1 节的当前 73 张源码表计数。
+
+| 规划阶段 | 目标表或扩展对象 | 类型 | 核心字段与不变量 |
+| --- | --- | --- | --- |
+| 阶段 1 | `content_pages` | 新增标准表 | 独立单页与协议表：`slug` 唯一（含 `term`）、`category_code`、`title`、`content_html`、`version`、`is_active`、`sort_order`（可空）、`revision` |
+| 阶段 1 | `users` 扩展 | 现有表增量列 | 新增 `agreed_terms_version`、`agreed_terms_at`、`phone_e164` 兼容香港 `+852` 与 E.164；沿用 `password_hash`（Argon2id）与 `credential_version` |
+| 阶段 2 | `product_categories` 扩展与 `product_extra_categories` | 增量列 + 新关联表 | 分类新增 `slug`、`points_earn_ratio NUMERIC(5,4)`；商品扩展分类复合主键 `(product_id, category_id)` 防止重复 |
+| 阶段 2 | `products` 扩展 | 现有表增量列 | 新增 `video_asset_id`（外键 `assets.id`）、`is_batch_sealed`（批次封存锁）、`batch_code`、`sale_mode`（`direct_meetup`/`standard_commerce`）、`is_sold_out` |
+| 阶段 2 | `orders` / `order_items` / `order_events` 扩展 | 现有表增量列与约束 | `currency` 放开为 `IN ('HKD', 'CNY')`；新增 `order_mode`、`status` 扩充 `pending_meetup`/`completed`、金额拆分列（`original_amount`、`rank_discount_amount`、`points_used`、`points_discount_amount`）、`admin_remark`、`completed_at`、`completed_by_id`、`operation_source`、`batch_id`；`direct_meetup` 允许 `address_snapshot IS NULL` |
+| 阶段 3 | `points_rules` 与 `points_ledgers` 扩展 | 新增标准表 + 增量列 | `points_rules` 配置事件码（`register`/`direct_buy_deduct`/`direct_complete_earn`/`direct_cancel_refund`/`manual_add`/`manual_reduce`）、方向与默认分值；`points_ledgers` 增补 `rule_code`、`order_id`、`balance_after`、`operator_id` |
+| 阶段 3 | `customer_feedbacks` | 新增标准表 | 成交后公开反馈：`user_id`、`author_name_snapshot`、`content`、`image_asset_ids`、`is_visible`、`admin_reply`、`replied_at`、`replied_by_id`、`revision` |
+| 阶段 4 | `excel_import_batches` 与 `excel_import_rows` | 新增标准表 | 两阶段预检与提交的导入批次与逐行明细：`batch_type`（`goods_import`/`order_writeback`）、`template_version`、`status`（`previewed`/`committed`/`rejected`）、`operator_id`、行号、目标标识、原值/新值与结果原因 |
+| 阶段 5 | `legacy_id_mappings` 与 `legacy_media_references` | 新增标准表 | 历史迁移映射表 `(legacy_table, legacy_id) -> (target_table, target_id)`；遗留媒体待补录台账 `(entity_type, entity_id, media_role, position, legacy_path, sync_status, bound_asset_id)`，不向 `assets` 表伪造无物理文件记录 |

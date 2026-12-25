@@ -34,6 +34,7 @@ export default [
       { path: "/content/ads", name: "广告管理", component: "../features/advertising/AdsPage", access: "canAds" },
       { path: "/content/ad-categories", name: "广告分类", component: "../features/advertising/AdCategoriesPage", access: "canAds" },
       { path: "/content/blocks", name: "内容碎片", component: "../features/content-blocks/ContentBlocksPage", access: "canBlocks" },
+      { path: "/content/pages", name: "独立单页", component: "../features/content-pages/ContentPagesPage", access: "canPages" },
     ],
   },
   {

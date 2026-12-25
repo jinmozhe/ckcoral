@@ -42,6 +42,14 @@ class UserProfileService:
                 raise AppException(status_code=404, code=ErrorCode.USER_NOT_FOUND, message="用户不存在")
             if not user.is_active:
                 raise AppException(status_code=403, code=ErrorCode.AUTH_ACCOUNT_DISABLED, message="账户已停用")
+            if "username" in payload.model_fields_set and payload.username is not None:
+                if payload.username != user.username:
+                    existing_name = await self.users.get_by_username(payload.username)
+                    if existing_name is not None and existing_name.id != user.id:
+                        raise AppException(
+                            status_code=409, code=ErrorCode.USER_USERNAME_CONFLICT, message="该用户名已被使用"
+                        )
+                    user.username = payload.username
             if "email" in payload.model_fields_set and payload.email:
                 existing = await self.users.get_by_email(payload.email)
                 if existing is not None and existing.id != user.id:

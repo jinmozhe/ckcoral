@@ -2,7 +2,13 @@ import {
   getSiteProfileApiV1SystemSiteProfileGet,
   getSystemStatusApiV1SystemStatusGet,
 } from "@ckcoral/api-client";
-import type { SiteProfileRead, SystemStatus, ConsumerUserRead, WebCapabilitiesRead } from "@ckcoral/api-client";
+import type {
+  ConsumerUserRead,
+  PublicContentPageRead,
+  SiteProfileRead,
+  SystemStatus,
+  WebCapabilitiesRead,
+} from "@ckcoral/api-client";
 import { createClient } from "@ckcoral/api-client/client";
 import { cookies } from "next/headers";
 import { cache } from "react";
@@ -88,5 +94,28 @@ export async function fetchAuthenticationState(): Promise<ServerAuthenticationSt
   } catch (error) {
     if (error instanceof ServerAuthError && error.status === 401) return "anonymous";
     return "unavailable";
+  }
+}
+
+export type ContentPageFetchResult =
+  | { status: "ok"; page: PublicContentPageRead }
+  | { status: "not_found" }
+  | { status: "unavailable" };
+
+export async function fetchContentPage(slug: string): Promise<ContentPageFetchResult> {
+  const baseURL = process.env.BACKEND_INTERNAL_URL;
+  if (!baseURL) return { status: "unavailable" };
+  try {
+    const response = await fetch(new URL(`/api/v1/pages/${encodeURIComponent(slug)}`, baseURL), {
+      cache: "no-store",
+      signal: globalThis.AbortSignal.timeout(10000),
+      headers: { accept: "application/json" },
+    });
+    if (response.status === 404) return { status: "not_found" };
+    if (!response.ok) return { status: "unavailable" };
+    const payload = (await response.json()) as { data: PublicContentPageRead };
+    return { status: "ok", page: payload.data };
+  } catch {
+    return { status: "unavailable" };
   }
 }

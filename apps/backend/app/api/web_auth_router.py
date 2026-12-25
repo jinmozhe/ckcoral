@@ -23,8 +23,12 @@ from app.domains.auth.schemas import (
     SmsLoginIn,
     SmsSendIn,
     WebCapabilitiesRead,
+    WebPasswordLoginIn,
+    WebPasswordResetIn,
+    WebRegisterIn,
     WebSessionRead,
 )
+from app.domains.users.schemas import PasswordChangeIn
 from app.services.authentication import SessionArtifacts
 from app.services.web_auth import WebAuthService, web_auth_error
 
@@ -39,6 +43,7 @@ def service(request: Request, session: DatabaseSession) -> WebAuthService:
         settings=get_request_settings(request),
         redis=resources.redis,
         metadata=request_metadata(request),
+        password_manager=resources.password_manager,
         sms_http=resources.sms_http,
     )
 
@@ -69,13 +74,15 @@ def _session(artifacts: SessionArtifacts) -> RefreshSessionOut:
     )
 
 
-@router.get("/capabilities", response_model=ResponseModel[WebCapabilitiesRead], summary="查询网页短信登录开放状态")
+@router.get("/capabilities", response_model=ResponseModel[WebCapabilitiesRead], summary="查询网页登录与注册开放状态")
 async def capabilities(request: Request) -> ResponseModel[WebCapabilitiesRead]:
     settings = get_request_settings(request)
     return success_response(
         data=WebCapabilitiesRead(
             login_enabled=settings.web_login_enabled,
             registration_enabled=settings.web_login_enabled and settings.web_registration_enabled,
+            password_login_enabled=settings.web_password_login_enabled,
+            guest_browse_enabled=not settings.web_require_login_for_catalog,
         ),
         request_id=current_request_id(),
     )
@@ -85,11 +92,80 @@ async def capabilities(request: Request) -> ResponseModel[WebCapabilitiesRead]:
     "/sms",
     response_model=ResponseModel[SmsChallengeRead],
     dependencies=[Depends(require_web_origin)],
-    summary="发送网页登录短信验证码",
+    summary="发送网页短信验证码（区分登录、注册与找回密码用途）",
 )
 async def send_sms(payload: SmsSendIn, auth: WebAuth) -> ResponseModel[SmsChallengeRead]:
-    challenge = await auth.send_sms(payload.phone)
+    challenge = await auth.send_sms(payload.phone, purpose=payload.purpose)
     return success_response(data=SmsChallengeRead(challenge_id=challenge), request_id=current_request_id())
+
+
+@router.post(
+    "/register",
+    response_model=ResponseModel[WebSessionRead],
+    status_code=201,
+    dependencies=[Depends(require_web_origin)],
+    summary="手机号短信验证码注册消费者账号并自动登录",
+)
+async def register(
+    payload: WebRegisterIn, request: Request, response: Response, auth: WebAuth
+) -> ResponseModel[WebSessionRead]:
+    user, artifacts = await auth.register(payload)
+    _cookies(response, request, artifacts)
+    return success_response(
+        data=WebSessionRead(**_session(artifacts).model_dump(), user=ConsumerUserRead.model_validate(user)),
+        request_id=current_request_id(),
+    )
+
+
+@router.post(
+    "/password-login",
+    response_model=ResponseModel[WebSessionRead],
+    dependencies=[Depends(require_web_origin)],
+    summary="用户名或手机号密码登录消费者网页",
+)
+async def password_login(
+    payload: WebPasswordLoginIn, request: Request, response: Response, auth: WebAuth
+) -> ResponseModel[WebSessionRead]:
+    user, artifacts = await auth.login_with_password(payload.identifier, payload.password)
+    _cookies(response, request, artifacts)
+    return success_response(
+        data=WebSessionRead(**_session(artifacts).model_dump(), user=ConsumerUserRead.model_validate(user)),
+        request_id=current_request_id(),
+    )
+
+
+@router.post(
+    "/password-reset",
+    response_model=ResponseModel[None],
+    dependencies=[Depends(require_web_origin)],
+    summary="通过短信验证码找回并重设消费者登录密码",
+)
+async def password_reset(payload: WebPasswordResetIn, auth: WebAuth) -> ResponseModel[None]:
+    await auth.reset_password(payload)
+    return success_response(data=None, request_id=current_request_id(), message="密码已重设，请使用新密码登录")
+
+
+@router.post(
+    "/password-change",
+    response_model=ResponseModel[RefreshSessionOut],
+    dependencies=[Depends(require_web_origin), Depends(require_web_csrf_pair)],
+    summary="已登录消费者修改登录密码并撤销其他会话",
+)
+async def password_change(
+    payload: PasswordChangeIn,
+    request: Request,
+    response: Response,
+    auth: WebAuth,
+    current: UserPrincipal,
+) -> ResponseModel[RefreshSessionOut]:
+    artifacts = await auth.change_password(
+        user_id=current.user.id,
+        session_id=current.login_session.id,
+        current_password=payload.current_password,
+        new_password=payload.new_password,
+    )
+    _cookies(response, request, artifacts)
+    return success_response(data=_session(artifacts), request_id=current_request_id(), message="密码修改成功")
 
 
 @router.post(

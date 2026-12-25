@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { AuthForm } from "@/features/auth/AuthForm";
+import { fetchRegistrationState, fetchSiteProfile } from "@/lib/api/server";
 
-export const metadata: Metadata = { title: "注册", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "會員注冊", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default function RegisterPage() {
-  redirect("/login");
+export default async function RegisterPage() {
+  const [registrationState, siteProfile] = await Promise.all([fetchRegistrationState(), fetchSiteProfile()]);
+  return <AuthForm mode="register" registrationEnabled={registrationState === "enabled"} siteProfile={siteProfile} />;
 }

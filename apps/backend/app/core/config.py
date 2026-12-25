@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     miniapp_login_enabled: bool = Field(default=False, validation_alias="MINIAPP_LOGIN_ENABLED")
     web_login_enabled: bool = Field(default=False, validation_alias="WEB_LOGIN_ENABLED")
     web_registration_enabled: bool = Field(default=False, validation_alias="WEB_REGISTRATION_ENABLED")
+    web_password_login_enabled: bool = Field(default=True, validation_alias="WEB_PASSWORD_LOGIN_ENABLED")
+    web_require_login_for_catalog: bool = Field(default=False, validation_alias="WEB_REQUIRE_LOGIN_FOR_CATALOG")
     tencent_sms_secret_id: str = Field(default="", validation_alias="TENCENT_SMS_SECRET_ID", repr=False)
     tencent_sms_secret_key: str = Field(default="", validation_alias="TENCENT_SMS_SECRET_KEY", repr=False)
     tencent_sms_app_id: str = Field(default="", validation_alias="TENCENT_SMS_APP_ID")
@@ -418,6 +420,16 @@ class Settings(BaseSettings):
             self.admin_token_hmac_key,
         )
 
+    def validate_web_session_secrets(self) -> tuple[str, str]:
+        if (
+            not self.web_jwt_secret
+            or len(self.web_jwt_secret) < 32
+            or not self.web_token_hmac_key
+            or len(self.web_token_hmac_key) < 32
+        ):
+            raise ValueError("Enabled Web login requires independent Web authentication secrets")
+        return self.web_jwt_secret, self.web_token_hmac_key
+
     def validate_web_login(self) -> tuple[str, str]:
         values = (
             self.tencent_sms_secret_id,
@@ -429,14 +441,7 @@ class Settings(BaseSettings):
         )
         if not all(values):
             raise ValueError("Enabled Web login requires complete Tencent SMS configuration")
-        if (
-            not self.web_jwt_secret
-            or len(self.web_jwt_secret) < 32
-            or not self.web_token_hmac_key
-            or len(self.web_token_hmac_key) < 32
-        ):
-            raise ValueError("Enabled Web login requires independent Web authentication secrets")
-        return self.web_jwt_secret, self.web_token_hmac_key
+        return self.validate_web_session_secrets()
 
     def miniapp_secrets(self) -> tuple[str, str]:
         values = (self.miniapp_jwt_secret, self.miniapp_token_hmac_key)

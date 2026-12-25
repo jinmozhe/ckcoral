@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import datetime
 
@@ -6,12 +7,25 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.core.pagination import PageResult
 from app.core.password_policy import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 
+_CONSUMER_USERNAME_PATTERN = re.compile(r"^[a-z0-9_]{3,30}$")
+
 
 class UserUpdateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    username: str | None = Field(default=None, min_length=3, max_length=30)
     display_name: str | None = Field(default=None, max_length=100)
     email: str | None = Field(default=None, max_length=320)
+
+    @field_validator("username")
+    @classmethod
+    def normalize_username(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip().lower()
+        if not _CONSUMER_USERNAME_PATTERN.fullmatch(normalized):
+            raise ValueError("用户名须为 3 至 30 位英文字母、数字或下划线")
+        return normalized
 
     @field_validator("email")
     @classmethod
@@ -96,4 +110,23 @@ class ConsumerAvatarUpdate(BaseModel):
 
 class ConsumerProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    display_name: str = Field(min_length=1, max_length=100)
+    username: str | None = Field(
+        default=None, min_length=3, max_length=30, description="新用户名（3 至 30 位字母、数字或下划线）"
+    )
+    display_name: str | None = Field(default=None, min_length=1, max_length=100, description="展示昵称")
+
+    @field_validator("username")
+    @classmethod
+    def validate_username(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip().lower()
+        if not _CONSUMER_USERNAME_PATTERN.fullmatch(normalized):
+            raise ValueError("用户名须为 3 至 30 位英文字母、数字或下划线")
+        return normalized
+
+    @model_validator(mode="after")
+    def require_any_field(self) -> "ConsumerProfileUpdate":
+        if not self.model_fields_set:
+            raise ValueError("请至少提交用户名或昵称中的一项")
+        return self

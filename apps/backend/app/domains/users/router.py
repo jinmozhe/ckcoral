@@ -106,11 +106,16 @@ async def account_closure_precheck(
     return success_response(data=await service.closure_precheck(current.user.id), request_id=current_request_id())
 
 
-@router.patch("", response_model=ResponseModel[ConsumerUserRead], summary="修改本人昵称")
+@router.patch("", response_model=ResponseModel[ConsumerUserRead], summary="修改本人用户名或昵称")
 async def profile_update(
     payload: ConsumerProfileUpdate, service: ConsumerProfile, current: UserPrincipal
 ) -> ResponseModel[ConsumerUserRead]:
-    user = await service.update_profile(current.user.id, UserUpdateIn(display_name=payload.display_name))
+    update_fields: dict[str, object] = {}
+    if "username" in payload.model_fields_set:
+        update_fields["username"] = payload.username
+    if "display_name" in payload.model_fields_set:
+        update_fields["display_name"] = payload.display_name
+    user = await service.update_profile(current.user.id, UserUpdateIn.model_validate(update_fields))
     return success_response(data=ConsumerUserRead.model_validate(user), request_id=current_request_id())
 
 
