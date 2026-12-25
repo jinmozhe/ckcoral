@@ -15,6 +15,7 @@ export default [
     routes: [
       { path: "/catalog", redirect: "/catalog/products" },
       { path: "/catalog/products", name: "商品管理", component: "../features/catalog/ProductsPage", access: "canProducts" },
+      { path: "/catalog/direct-batches", name: "直购批次管理", component: "../features/catalog/DirectBatchesPage", access: "canProducts" },
       { path: "/catalog/products/create", component: "../features/catalog/ProductCreatePage", access: "canProducts", hideInMenu: true },
       { path: "/catalog/products/:id/edit", component: "../features/catalog/ProductEditPage", access: "canProducts", hideInMenu: true },
       { path: "/catalog/categories", name: "商品分类", component: "../features/catalog/CategoriesPage", access: "canCategories" },
@@ -45,6 +46,7 @@ export default [
     routes: [
       { path: "/trade", redirect: "/trade/orders" },
       { path: "/trade/orders", name: "订单履约", component: "../features/trade/OrdersPage", access: "canOrders" },
+      { path: "/trade/direct-orders", name: "直购订单工作台", component: "../features/trade/DirectOrdersPage", access: "canOrders" },
       { path: "/trade/refunds", name: "售后退款", component: "../features/trade/RefundsPage", access: "canRefunds" },
     ],
   },

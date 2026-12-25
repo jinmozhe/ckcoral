@@ -32,13 +32,21 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="fk_orders_accepted_payment_same_order",
             use_alter=True,
         ),
-        CheckConstraint("status IN ('pending_payment', 'paid', 'cancelled')", name="ck_order_status"),
+        CheckConstraint(
+            "status IN ('pending_payment', 'pending_meetup', 'paid', 'completed', 'cancelled')",
+            name="ck_order_status",
+        ),
+        CheckConstraint("order_mode IN ('standard_commerce', 'direct_meetup')", name="ck_order_mode"),
         CheckConstraint("product_type IN ('physical', 'virtual')", name="ck_order_product_type"),
         CheckConstraint(
-            "items_amount >= 0 AND freight_amount >= 0 AND total_amount = items_amount + freight_amount",
+            "items_amount >= 0 AND freight_amount >= 0 AND points_discount_amount >= 0 AND rank_discount_amount >= 0 "
+            "AND points_used >= 0 AND total_amount >= 0 AND ("
+            "(order_mode = 'standard_commerce' AND total_amount = items_amount + freight_amount) OR "
+            "(order_mode = 'direct_meetup' AND total_amount = items_amount - points_discount_amount + freight_amount)"
+            ")",
             name="ck_order_amounts",
         ),
-        CheckConstraint("currency = 'CNY'", name="ck_order_currency"),
+        CheckConstraint("currency IN ('HKD', 'CNY')", name="ck_order_currency"),
         CheckConstraint("revision > 0", name="ck_order_revision"),
         CheckConstraint("jsonb_typeof(shipping_snapshot) = 'object'", name="ck_order_shipping_snapshot"),
         CheckConstraint("jsonb_typeof(buyer_level_snapshot) = 'object'", name="ck_order_buyer_level_snapshot"),
@@ -47,8 +55,14 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="ck_order_commission_result_snapshot",
         ),
         CheckConstraint(
-            "(product_type = 'physical' AND address_snapshot IS NOT NULL AND jsonb_typeof(address_snapshot) = 'object') OR (product_type = 'virtual' AND address_snapshot IS NULL)",
+            "(order_mode = 'direct_meetup' AND (address_snapshot IS NULL OR jsonb_typeof(address_snapshot) = 'object')) OR "
+            "(order_mode = 'standard_commerce' AND product_type = 'physical' AND address_snapshot IS NOT NULL AND jsonb_typeof(address_snapshot) = 'object') OR "
+            "(order_mode = 'standard_commerce' AND product_type = 'virtual' AND address_snapshot IS NULL)",
             name="ck_order_address_snapshot",
+        ),
+        CheckConstraint(
+            "(status = 'completed' AND completed_at IS NOT NULL) OR (status <> 'completed' AND completed_at IS NULL)",
+            name="ck_order_completed_fact",
         ),
         CheckConstraint(
             "(status = 'paid' AND paid_at IS NOT NULL AND settlement_kind IS NOT NULL) OR (status <> 'paid' AND paid_at IS NULL AND settlement_kind IS NULL)",
@@ -70,6 +84,7 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="ck_order_cancel_fact",
         ),
         Index("ix_orders_user_created", "user_id", "created_at", "id"),
+        Index("ix_orders_mode_status", "order_mode", "status", "id"),
         Index("ix_orders_expiry", "expires_at", "id", postgresql_where="status = 'pending_payment'"),
         {"comment": "交易订单与不可变计价快照"},
     )
@@ -77,12 +92,28 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     request_id: Mapped[UUID] = mapped_column(comment="用户范围幂等请求号")
     request_hash: Mapped[str] = mapped_column(String(64), comment="规范化请求摘要")
     quote_fingerprint: Mapped[str] = mapped_column(String(64), comment="成交报价指纹")
+    order_no: Mapped[str | None] = mapped_column(String(40), nullable=True, unique=True, comment="业务可读订单号")
+    order_mode: Mapped[str] = mapped_column(
+        String(24),
+        default="standard_commerce",
+        comment="订单模式：standard_commerce 标准电商 / direct_meetup 单件直购当面交收",
+    )
     product_type: Mapped[str] = mapped_column(String(16), comment="实物或虚拟，禁止混单")
     status: Mapped[str] = mapped_column(String(24), default="pending_payment", comment="订单状态")
-    currency: Mapped[str] = mapped_column(String(3), default="CNY", comment="币种")
-    items_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), comment="商品金额")
+    currency: Mapped[str] = mapped_column(String(3), default="CNY", comment="币种：HKD 或 CNY")
+    original_amount: Mapped[Decimal | None] = mapped_column(
+        Numeric(15, 2), nullable=True, default=None, comment="商品原价总额（折前）"
+    )
+    rank_discount_amount: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), default=Decimal("0.00"), comment="会员等级优惠金额"
+    )
+    points_used: Mapped[int] = mapped_column(Integer, default=0, comment="下单自动抵扣积分数")
+    points_discount_amount: Mapped[Decimal] = mapped_column(
+        Numeric(15, 2), default=Decimal("0.00"), comment="积分抵扣金额"
+    )
+    items_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), comment="商品折后金额")
     freight_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), comment="运费")
-    total_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), comment="应付金额")
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), comment="待交易或应付金额")
     address_snapshot: Mapped[dict[str, object] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True, comment="收货地址快照"
     )
@@ -108,6 +139,16 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     accepted_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("admins.id", ondelete="RESTRICT"), nullable=True)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, comment="取消时间")
     cancel_reason: Mapped[str | None] = mapped_column(String(200), nullable=True, comment="取消原因")
+    cancelled_by_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("admins.id", ondelete="RESTRICT"), nullable=True, default=None, comment="客服取消经办管理员"
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None, comment="线下当面交收完成时间（UTC）"
+    )
+    completed_by_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("admins.id", ondelete="RESTRICT"), nullable=True, default=None, comment="当面成交确认经办管理员"
+    )
+    admin_remark: Mapped[str] = mapped_column(String(500), default="", comment="运营内部备注，修改不影响金额状态")
     revision: Mapped[int] = mapped_column(Integer, default=1, comment="状态版本")
 
 
@@ -132,7 +173,14 @@ class OrderItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     product_id: Mapped[UUID] = mapped_column(comment="原商品标识，不用于读取历史价格")
     sku_id: Mapped[UUID] = mapped_column(comment="原稳定 SKU 标识")
     product_name: Mapped[str] = mapped_column(String(200), comment="成交商品名称")
+    goods_sn: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None, comment="成交商品货号快照")
+    goods_image_url: Mapped[str | None] = mapped_column(
+        String(1000), nullable=True, default=None, comment="成交商品缩略图或原图快照路径"
+    )
     sku_code: Mapped[str] = mapped_column(String(100), comment="成交 SKU 编码")
+    points_earn_ratio_snapshot: Mapped[Decimal] = mapped_column(
+        Numeric(5, 4), default=Decimal("0.0000"), comment="下单冻结的分类成交赠分比率"
+    )
     specifications: Mapped[dict[str, str]] = mapped_column(JSONB, comment="成交规格")
     quantity: Mapped[int] = mapped_column(Integer, comment="成交数量")
     unit_price: Mapped[Decimal] = mapped_column(Numeric(15, 2), comment="成交单价")
@@ -152,7 +200,10 @@ class OrderEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         UniqueConstraint("order_id", "revision", name="uq_order_event_revision"),
         CheckConstraint("actor_type IN ('user', 'system', 'payment', 'admin')", name="ck_order_event_actor"),
-        CheckConstraint("to_status IN ('pending_payment', 'paid', 'cancelled')", name="ck_order_event_status"),
+        CheckConstraint(
+            "to_status IN ('pending_payment', 'pending_meetup', 'paid', 'completed', 'cancelled')",
+            name="ck_order_event_status",
+        ),
         {"comment": "订单状态变更事实，与订单和库存同事务写入"},
     )
     order_id: Mapped[UUID] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"), comment="订单标识")
@@ -162,4 +213,8 @@ class OrderEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     event_type: Mapped[str] = mapped_column(String(32), comment="订单状态事件类型")
     actor_type: Mapped[str] = mapped_column(String(16), comment="操作者类型")
     actor_id: Mapped[UUID | None] = mapped_column(nullable=True, comment="操作者用户 ID")
+    operation_source: Mapped[str] = mapped_column(
+        String(24), default="api", comment="触发来源：single/batch/excel_import/customer/system/api"
+    )
+    batch_id: Mapped[UUID | None] = mapped_column(nullable=True, default=None, comment="批量操作或导入批次 ID")
     reason: Mapped[str] = mapped_column(String(200), comment="状态变更原因")

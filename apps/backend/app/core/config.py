@@ -149,7 +149,7 @@ class Settings(BaseSettings):
         le=100,
     )
     upload_allowed_extensions: str = Field(
-        default="jpg,jpeg,png,webp,gif,pdf,doc,docx,xls,xlsx,zip",
+        default="jpg,jpeg,png,webp,gif,mp4,webm,pdf,doc,docx,xls,xlsx,zip",
         validation_alias="UPLOAD_ALLOWED_EXTENSIONS",
     )
     upload_io_concurrency: int = Field(

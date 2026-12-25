@@ -69,6 +69,12 @@ _SCENE_POLICIES = {
         _IMAGE_MIMES | {"image/gif"},
     ),
     UploadScene.PRODUCT: ScenePolicy(10 * 1024 * 1024, frozenset({"jpg", "jpeg", "png", "webp"}), _IMAGE_MIMES),
+    UploadScene.PRODUCT_VIDEO: ScenePolicy(
+        50 * 1024 * 1024,
+        frozenset({"mp4", "webm"}),
+        frozenset({"video/mp4", "video/webm"}),
+    ),
+    UploadScene.FEEDBACK: ScenePolicy(5 * 1024 * 1024, frozenset({"jpg", "jpeg", "png", "webp"}), _IMAGE_MIMES),
     UploadScene.DOCUMENT: ScenePolicy(
         30 * 1024 * 1024,
         frozenset({"pdf", "doc", "docx", "xls", "xlsx"}),
@@ -83,7 +89,7 @@ _SCENE_POLICIES = {
         ),
     ),
 }
-_USER_SCENES = frozenset({UploadScene.AVATAR, UploadScene.ATTACHMENT, UploadScene.TEMP})
+_USER_SCENES = frozenset({UploadScene.AVATAR, UploadScene.FEEDBACK, UploadScene.ATTACHMENT, UploadScene.TEMP})
 
 
 class AssetService:

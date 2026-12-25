@@ -18,7 +18,10 @@ function isAllowedRoute(method: string, path: string[]): boolean {
   if (method === "POST" && route === "distribution/me/referrer") return true;
   if (method === "POST" && path.length === 3 && path[0] === "order-items" && SESSION_ID.test(path[1] ?? "") && path[2] === "review") return true;
   if (method === "GET" && path.length === 5 && path[0] === "orders" && SESSION_ID.test(path[1] ?? "") && path[2] === "payment-attempts" && path[3] === "by-request" && SESSION_ID.test(path[4] ?? "")) return true;
-  if (method === "GET" && /^(system\/(site-profile|support)|auth\/web\/capabilities|product-categories|products(\/recommended)?|addresses|cart-items|checkout\/intent|refunds(\/intent)?|orders|users\/me\/(sessions|closure-precheck))$/.test(route)) return true;
+  if (method === "GET" && /^(system\/(site-profile|support)|auth\/web\/capabilities|product-categories|products(\/recommended)?|direct\/products|direct\/orders\/me|addresses|cart-items|checkout\/intent|refunds(\/intent)?|orders|users\/me\/(sessions|closure-precheck))$/.test(route)) return true;
+  if (method === "GET" && path.length === 3 && path[0] === "direct" && path[1] === "products" && SESSION_ID.test(path[2] ?? "")) return true;
+  if (method === "GET" && path.length === 4 && path[0] === "direct" && path[1] === "orders" && path[2] === "me" && SESSION_ID.test(path[3] ?? "")) return true;
+  if (method === "POST" && route === "direct/orders") return true;
   if (method === "POST" && /^auth\/web\/(sms|login|register|password-login|password-reset|password-change|refresh|logout)$/.test(route)) return true;
   if (method === "POST" && /^(users\/me\/(avatar-assets|sessions\/(revoke|revocation-status))|addresses|cart-items|orders|checkout\/preview)$/.test(route)) return true;
   if (["GET", "PATCH"].includes(method) && route === "users/me") return true;

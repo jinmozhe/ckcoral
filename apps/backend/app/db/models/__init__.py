@@ -67,7 +67,7 @@ from .identity import (
 )
 from .inventory import InventoryAccount, InventoryMovement
 from .order import Order, OrderEvent, OrderItem
-from .product import Category, Product, ProductDetailImage, ProductImage, ProductSku
+from .product import Category, Product, ProductDetailImage, ProductExtraCategory, ProductImage, ProductSku
 from .purchase import ProductPurchaseLimit, ProductPurchaseRecord
 from .reservation import InventoryReservation, InventoryReservationEvent
 from .shipping import ShippingTemplate
@@ -127,6 +127,7 @@ __all__ = [
     "Product",
     "ProductImage",
     "ProductDetailImage",
+    "ProductExtraCategory",
     "ProductSku",
     "ProductPurchaseLimit",
     "ProductPurchaseRecord",

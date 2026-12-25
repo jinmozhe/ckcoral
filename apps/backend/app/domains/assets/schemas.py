@@ -14,6 +14,8 @@ class UploadScene(StrEnum):
     AVATAR = "avatar"
     ARTICLE = "article"
     PRODUCT = "product"
+    PRODUCT_VIDEO = "product_video"
+    FEEDBACK = "feedback"
     DOCUMENT = "document"
     ATTACHMENT = "attachment"
     TEMP = "temp"

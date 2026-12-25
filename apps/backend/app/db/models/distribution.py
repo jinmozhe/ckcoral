@@ -196,10 +196,12 @@ class PointsLedger(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "entry_type IN ('grant', 'spend', 'freeze', 'release', 'reverse', 'expire')", name="ck_points_ledger_type"
         ),
         CheckConstraint(
-            "source_type IN ('invite', 'order', 'refund', 'redemption', 'manual')", name="ck_points_ledger_source"
+            "source_type IN ('invite', 'order', 'refund', 'redemption', 'manual', 'register')",
+            name="ck_points_ledger_source",
         ),
         CheckConstraint("available_delta <> 0 OR frozen_delta <> 0 OR debt_delta <> 0", name="ck_points_ledger_delta"),
         Index("ix_points_ledger_account", "account_id", "id"),
+        Index("ix_points_ledger_order", "order_id", postgresql_where=text("order_id IS NOT NULL")),
         {"comment": "不可变积分收支与冲销流水"},
     )
 
@@ -210,6 +212,19 @@ class PointsLedger(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     debt_delta: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     source_type: Mapped[str] = mapped_column(String(24), nullable=False)
     source_id: Mapped[UUID] = mapped_column(nullable=False)
+    rule_code: Mapped[str | None] = mapped_column(String(48), nullable=True, default=None, comment="积分规则业务编码")
+    order_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("orders.id", ondelete="RESTRICT"), nullable=True, default=None, comment="关联订单 ID"
+    )
+    balance_after: Mapped[int | None] = mapped_column(
+        BigInteger, nullable=True, default=None, comment="本笔变动后可用积分结余"
+    )
+    operator_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("admins.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+        comment="后台人工调分或成交经办管理员",
+    )
     reverses_ledger_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("points_ledgers.id", ondelete="RESTRICT"), nullable=True
     )
