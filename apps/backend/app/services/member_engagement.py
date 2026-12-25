@@ -137,6 +137,10 @@ class MemberEngagementService:
                 if order.original_amount is not None
                 else order.items_amount + order.rank_discount_amount
             )
+            raw_mode = first_item.category_snapshot.get("purchase_mode") if first_item else None
+            order_purchase_mode: Literal["single_direct", "normal_goods"] = (
+                "normal_goods" if raw_mode == "normal_goods" else "single_direct"
+            )
             results.append(
                 DirectOrderRead(
                     id=order.id,
@@ -158,6 +162,9 @@ class MemberEngagementService:
                     goods_sn=(first_item.goods_sn or first_item.sku_code) if first_item else None,
                     product_name=first_item.product_name if first_item else None,
                     goods_image_url=first_item.goods_image_url if first_item else None,
+                    purchase_mode=order_purchase_mode,
+                    quantity=first_item.quantity if first_item else 1,
+                    unit_price=first_item.unit_price if first_item else order.items_amount,
                     points_earn_ratio=first_item.points_earn_ratio_snapshot if first_item else Decimal("0.0000"),
                     admin_remark=order.admin_remark,
                     completed_at=order.completed_at,

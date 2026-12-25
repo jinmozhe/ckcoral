@@ -1,4 +1,5 @@
 import type {
+  CategoryRead,
   DirectOrderCreateIn,
   DirectOrderDetailRead,
   DirectOrderRead,
@@ -10,6 +11,7 @@ import type {
 import { webRequest } from "@/lib/api/http";
 
 export const directApi = {
+  listCategories: () => webRequest<CategoryRead[]>("/api/v1/product-categories", {}, false),
   listProducts: (params: { page?: number; page_size?: number; category_id?: string; search?: string }) => {
     const query = new globalThis.URLSearchParams();
     if (params.page) query.set("page", String(params.page));

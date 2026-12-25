@@ -17,6 +17,8 @@ from app.domains.membership.schemas import (
     MemberLevelConditionCreate,
     MemberLevelConditionRead,
     MemberLevelConditionUpdate,
+    MemberLevelConfigureCreate,
+    MemberLevelConfigureUpdate,
     MemberLevelCreate,
     MemberLevelEventRead,
     MemberLevelRead,
@@ -74,6 +76,40 @@ async def update_member_level(
     level_id: UUID, payload: MemberLevelUpdate, service: AdminMembership
 ) -> ResponseModel[MemberLevelRead]:
     return success_response(data=await service.save_level(payload, level_id), request_id=current_request_id())
+
+
+@router.post(
+    "/admin/member-levels/configure",
+    response_model=ResponseModel[MemberLevelRead],
+    status_code=201,
+    dependencies=[
+        Depends(require_admin_csrf),
+        Depends(require_permission(PermissionCode.MEMBER_LEVELS_CREATE)),
+        Depends(require_permission(PermissionCode.MEMBER_LEVEL_CONDITIONS_CREATE)),
+    ],
+    summary="一站式创建会员等级及核心晋升条件",
+)
+async def configure_new_member_level(
+    payload: MemberLevelConfigureCreate, service: AdminMembership
+) -> ResponseModel[MemberLevelRead]:
+    return success_response(data=await service.configure_level(payload), request_id=current_request_id())
+
+
+@router.put(
+    "/admin/member-levels/{level_id}/configure",
+    response_model=ResponseModel[MemberLevelRead],
+    dependencies=[
+        Depends(require_admin_csrf),
+        Depends(require_permission(PermissionCode.MEMBER_LEVELS_UPDATE)),
+        Depends(require_permission(PermissionCode.MEMBER_LEVEL_CONDITIONS_CREATE)),
+        Depends(require_permission(PermissionCode.MEMBER_LEVEL_CONDITIONS_UPDATE)),
+    ],
+    summary="一站式更新会员等级及核心晋升条件",
+)
+async def configure_member_level(
+    level_id: UUID, payload: MemberLevelConfigureUpdate, service: AdminMembership
+) -> ResponseModel[MemberLevelRead]:
+    return success_response(data=await service.configure_level(payload, level_id), request_id=current_request_id())
 
 
 @router.get(

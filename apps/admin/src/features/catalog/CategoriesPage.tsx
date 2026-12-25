@@ -16,6 +16,19 @@ import { errorMessage } from "@/lib/api/http";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { plainTextPreview } from "@/lib/text";
 
+type CategoryPurchaseMode = NonNullable<CategoryInput["purchase_mode"]>;
+
+const PURCHASE_MODE_OPTIONS: { label: string; value: CategoryPurchaseMode }[] = [
+  { label: "单件直购（一物一拍，拍下自动下架）", value: "single_direct" },
+  { label: "正常物品（多件库存，售罄显示 0 不下架，补货自动可买）", value: "normal_goods" },
+];
+
+function formatPointsEarnRatio(value: string | number | undefined): string {
+  const parsed = Number(value ?? 0);
+  if (!Number.isFinite(parsed) || parsed <= 0) return "不赠分";
+  return `${Number(parsed.toFixed(4))}`;
+}
+
 function CategoryEditor({
   target,
   rows,
@@ -38,11 +51,14 @@ function CategoryEditor({
       onClose={close}
       onSave={async () => {
         const values = await form.validateFields();
+        const ratio = Number(values.points_earn_ratio ?? 0);
         const input: CategoryInput = {
           ...values,
           parent_id: values.parent_id ?? null,
           icon_asset_id: values.icon_asset_id ?? null,
           description: values.description ?? "",
+          purchase_mode: values.purchase_mode ?? "single_direct",
+          points_earn_ratio: Number.isFinite(ratio) ? ratio.toFixed(4) : "0.0000",
         };
         if (target) await commerceApi.updateCategory(target.id, { ...input, revision: target.revision });
         else await commerceApi.createCategory(input);
@@ -59,6 +75,8 @@ function CategoryEditor({
           parent_id: target?.parent_id ?? null,
           icon_asset_id: target?.icon_asset_id ?? null,
           description: target?.description ?? "",
+          purchase_mode: target?.purchase_mode ?? "single_direct",
+          points_earn_ratio: target?.points_earn_ratio ? Number(target.points_earn_ratio) : 0,
           sort_order: target?.sort_order ?? null,
           is_active: target?.is_active ?? true,
         }}
@@ -73,7 +91,35 @@ function CategoryEditor({
             options={rows
               .filter((row) => row.id !== target?.id)
               .map((row) => ({ value: row.id, label: row.name }))}
+            onChange={(parentId: string | undefined) => {
+              // 新建子分类时默认带出父分类销售类型与积分比率，允许管理员独立调整
+              if (!target && parentId) {
+                const parent = rows.find((item) => item.id === parentId);
+                if (parent) {
+                  form.setFieldsValue({
+                    purchase_mode: parent.purchase_mode ?? "single_direct",
+                    points_earn_ratio: parent.points_earn_ratio ? Number(parent.points_earn_ratio) : 0,
+                  });
+                }
+              }
+            }}
           />
+        </Form.Item>
+        <Form.Item
+          name="purchase_mode"
+          label="商品类型"
+          rules={[{ required: true, message: "请选择分类商品类型" }]}
+          extra="以商品主分类设置为准，子分类可独立配置；从正常物品切回单件直购前需先清理多件库存与多件待交易单。"
+        >
+          <Select options={PURCHASE_MODE_OPTIONS} />
+        </Form.Item>
+        <Form.Item
+          name="points_earn_ratio"
+          label="积分兑换比率"
+          rules={[{ required: true, message: "请填写积分兑换比率" }]}
+          extra="成交实付每 1 HKD 赠送的积分数（如 0.1 表示实付 100 HKD 赠 10 积分，0 表示不赠分）。"
+        >
+          <InputNumber min={0} max={10} step={0.01} precision={4} style={{ width: "100%" }} />
         </Form.Item>
         {/* 分类图标 */}
         <Form.Item name="icon_asset_id" label="分类图标" extra="建议上传正方形图标，推荐尺寸 80×80px">
@@ -121,7 +167,7 @@ export function CategoriesPage() {
   });
 
   return (
-    <PageFrame title="商品分类" description="维护分类层级、图标、简述、排序与可售状态。">
+    <PageFrame title="商品分类" description="维护分类层级、商品类型（单件直购/正常物品）、积分兑换比率、图标、简述、排序与可售状态。">
       {!allowed ? (
         <Alert type="warning" title="无权查看商品分类" />
       ) : (
@@ -162,6 +208,21 @@ export function CategoriesPage() {
             },
             { title: "名称", dataIndex: "name", ellipsis: true },
             { title: "上级分类", render: (_, row) => query.data?.find((item) => item.id === row.parent_id)?.name ?? "顶级分类" },
+            {
+              title: "商品类型",
+              dataIndex: "purchase_mode",
+              render: (_, row) =>
+                row.purchase_mode === "normal_goods" ? (
+                  <Tag color="cyan">正常物品</Tag>
+                ) : (
+                  <Tag color="blue">单件直购</Tag>
+                ),
+            },
+            {
+              title: "积分兑换比率",
+              dataIndex: "points_earn_ratio",
+              render: (_, row) => formatPointsEarnRatio(row.points_earn_ratio),
+            },
             {
               title: "简述",
               dataIndex: "description",

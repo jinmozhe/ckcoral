@@ -37,6 +37,7 @@ from app.services.direct_commerce_schemas import (
     BatchSealOut,
     CategoryPointsRatioRead,
     CategoryPointsRatioUpdateIn,
+    CategoryPurchaseMode,
     DirectOrderActionIn,
     DirectOrderBatchActionIn,
     DirectOrderBatchItemResult,
@@ -191,10 +192,17 @@ class DirectCommerceService:
             )
             video_asset = assets_by_id.get(product.video_asset_id) if product.video_asset_id else None
             cat = categories.get(product.category_id)
+            purchase_mode = cast(
+                CategoryPurchaseMode,
+                cat.purchase_mode
+                if cat and cat.purchase_mode in ("single_direct", "normal_goods")
+                else "single_direct",
+            )
             can_buy = (
                 product.status == "on_sale"
                 and not product.is_batch_sealed
                 and not product.is_sold_out
+                and (cat is None or cat.is_active)
                 and primary_sku is not None
                 and primary_sku.is_active
                 and available > 0
@@ -206,6 +214,7 @@ class DirectCommerceService:
                     name=product.name,
                     category_id=product.category_id,
                     category_name=cat.name if cat else "",
+                    purchase_mode=purchase_mode,
                     price=primary_sku.price if primary_sku else Decimal("0.00"),
                     market_price=primary_sku.market_price if primary_sku else None,
                     currency="HKD",
@@ -333,6 +342,8 @@ class DirectCommerceService:
             if order.original_amount is not None
             else order.items_amount + order.rank_discount_amount
         )
+        raw_mode = item.category_snapshot.get("purchase_mode") if item else None
+        order_purchase_mode: CategoryPurchaseMode = "normal_goods" if raw_mode == "normal_goods" else "single_direct"
         return DirectOrderRead(
             id=order.id,
             order_no=order.order_no,
@@ -353,6 +364,9 @@ class DirectCommerceService:
             goods_sn=(item.goods_sn or item.sku_code) if item else None,
             product_name=item.product_name if item else None,
             goods_image_url=item.goods_image_url if item else None,
+            purchase_mode=order_purchase_mode,
+            quantity=item.quantity if item else 1,
+            unit_price=item.unit_price if item else order.items_amount,
             points_earn_ratio=item.points_earn_ratio_snapshot if item else Decimal("0.0000"),
             admin_remark=order.admin_remark,
             completed_at=order.completed_at,
@@ -366,7 +380,8 @@ class DirectCommerceService:
         )
 
     async def create_direct_order(self, *, user_id: UUID, payload: DirectOrderCreateIn) -> DirectOrderRead:
-        request_hash = hashlib.sha256(f"direct-buy:{payload.product_id}".encode()).hexdigest()
+        quantity = payload.quantity
+        request_hash = hashlib.sha256(f"direct-buy:{payload.product_id}:{quantity}".encode()).hexdigest()
         async with transaction_scope(self.session):
             existing = (
                 await self.session.scalars(
@@ -433,6 +448,48 @@ class DirectCommerceService:
             if category is None or not category.is_active:
                 raise AppException(status_code=409, code=ErrorCode.CATEGORY_UNAVAILABLE, message="商品所属分类已停用")
 
+            purchase_mode = cast(
+                CategoryPurchaseMode,
+                category.purchase_mode
+                if category.purchase_mode in ("single_direct", "normal_goods")
+                else "single_direct",
+            )
+            if purchase_mode == "single_direct" and quantity != 1:
+                raise AppException(
+                    status_code=422,
+                    code=ErrorCode.VALIDATION_ERROR,
+                    message="单件直购分类下的商品每次仅限购买 1 件",
+                )
+            if (
+                purchase_mode == "normal_goods"
+                and product.purchase_limit_quantity > 0
+                and quantity > product.purchase_limit_quantity
+            ):
+                raise AppException(
+                    status_code=409,
+                    code=ErrorCode.ORDER_STOCK_REJECTED,
+                    message=f"单次购买数量不能超过限购上限 {product.purchase_limit_quantity} 件",
+                )
+
+            inv_account = (
+                await self.session.scalars(
+                    select(InventoryAccount).where(InventoryAccount.sku_id == sku.id).with_for_update()
+                )
+            ).one_or_none()
+            available_stock = inv_account.available if inv_account is not None else 0
+            if available_stock < quantity:
+                if purchase_mode == "normal_goods":
+                    raise AppException(
+                        status_code=409,
+                        code=ErrorCode.ORDER_STOCK_REJECTED,
+                        message=f"库存不足，当前剩余 {available_stock} 件，请刷新后重选数量",
+                    )
+                raise AppException(
+                    status_code=409,
+                    code=ErrorCode.ORDER_STOCK_REJECTED,
+                    message="产品已被抢购或暂不可售，请选择其他产品",
+                )
+
             profile = (
                 await self.session.scalars(
                     select(MemberProfile).where(MemberProfile.user_id == user_id).with_for_update()
@@ -463,8 +520,10 @@ class DirectCommerceService:
                 )
             ).one()
 
-            original_amount = _quantize_money(sku.price)
-            discounted_amount = _quantize_money(original_amount * discount_factor)
+            unit_original = _quantize_money(sku.price)
+            original_amount = _quantize_money(unit_original * quantity)
+            unit_discounted = _quantize_money(unit_original * discount_factor)
+            discounted_amount = _quantize_money(unit_discounted * quantity)
             rank_discount_amount = original_amount - discounted_amount
             max_deduct_points = int(discounted_amount)
             points_used = (
@@ -493,7 +552,7 @@ class DirectCommerceService:
                 request_id=payload.request_id,
                 request_hash=request_hash,
                 quote_fingerprint=hashlib.sha256(
-                    f"{product.id}:{sku.id}:{original_amount}:{discount_factor}:{points_used}".encode()
+                    f"{product.id}:{sku.id}:{quantity}:{original_amount}:{discount_factor}:{points_used}".encode()
                 ).hexdigest(),
                 order_no=order_no,
                 order_mode="direct_meetup",
@@ -526,8 +585,8 @@ class DirectCommerceService:
             self.session.add(order)
             await self.session.flush()
 
-            # 原子预占默认 SKU 单件库存
-            await InventoryService.for_session(self.session).reserve(order_id, {sku.id: 1})
+            # 原子预占对应数量库存
+            await InventoryService.for_session(self.session).reserve(order_id, {sku.id: quantity})
 
             # 原子扣减积分并写入不可变积分账本
             if points_used > 0:
@@ -563,10 +622,13 @@ class DirectCommerceService:
                 sku_code=sku.code,
                 points_earn_ratio_snapshot=category.points_earn_ratio,
                 specifications=sku.specifications,
-                quantity=1,
-                unit_price=discounted_amount,
+                quantity=quantity,
+                unit_price=unit_discounted,
                 line_amount=discounted_amount,
                 price_snapshot={
+                    "unit_original_price": str(unit_original),
+                    "unit_discounted_price": str(unit_discounted),
+                    "quantity": quantity,
                     "original_price": str(original_amount),
                     "discount_factor": str(discount_factor),
                     "discounted_price": str(discounted_amount),
@@ -577,6 +639,7 @@ class DirectCommerceService:
                     "category_id": str(category.id),
                     "category_name": category.name,
                     "points_earn_ratio": str(category.points_earn_ratio),
+                    "purchase_mode": purchase_mode,
                 },
                 brand_snapshot=None,
                 weight_grams=sku.weight_grams,
@@ -595,13 +658,18 @@ class DirectCommerceService:
                     actor_id=user_id,
                     operation_source="customer",
                     batch_id=None,
-                    reason="会员确认单件直购下单",
+                    reason=(
+                        "会员确认单件直购下单"
+                        if purchase_mode == "single_direct"
+                        else f"会员确认正常物品直购下单（数量 {quantity} 件）"
+                    ),
                 )
             )
 
-            # 立即下架该商品
-            product.status = "off_sale"
-            product.revision += 1
+            # 仅单件直购商品下单后立即下架；正常物品保持在售态（库存归 0 时前端继续展示并禁用购买）
+            if purchase_mode == "single_direct":
+                product.status = "off_sale"
+                product.revision += 1
             await self.session.flush()
             await self.session.refresh(order)
             return await self._to_order_read(order)
@@ -770,7 +838,13 @@ class DirectCommerceService:
 
     async def seal_batch(self, payload: BatchSealIn) -> BatchSealOut:
         async def _op() -> BatchSealOut:
-            filters = [Product.sale_mode == "direct_meetup", Product.is_batch_sealed.is_(False)]
+            # 一键封存旧批仅作用于“单件直购”分类货品，避免误封存正常物品
+            single_cat_ids = select(Category.id).where(Category.purchase_mode == "single_direct")
+            filters = [
+                Product.sale_mode == "direct_meetup",
+                Product.is_batch_sealed.is_(False),
+                Product.category_id.in_(single_cat_ids),
+            ]
             if payload.batch_code:
                 filters.append(Product.batch_code == payload.batch_code)
             rows = list(
@@ -798,7 +872,9 @@ class DirectCommerceService:
     async def _classify_direct_products(
         self, *, batch_code: str | None = None, lock: bool = False
     ) -> tuple[list[Product], int, int, int, int, int]:
-        filters = [Product.sale_mode == "direct_meetup"]
+        # 批次开售预览与一键上架仅统计和操作“单件直购”分类货品
+        single_cat_ids = select(Category.id).where(Category.purchase_mode == "single_direct")
+        filters = [Product.sale_mode == "direct_meetup", Product.category_id.in_(single_cat_ids)]
         if batch_code:
             filters.append(Product.batch_code == batch_code)
         stmt = select(Product).where(*filters).order_by(Product.id)
@@ -947,18 +1023,22 @@ class DirectCommerceService:
         primary_item = items[0]
         now = datetime.now(UTC)
 
-        # 1. 确认库存预占并标记单件货品已成交终态
+        # 1. 确认库存预占；仅单件直购货品成交后标记永久已售并下架，正常物品不改动在售态
         quantities = {item.sku_id: item.quantity for item in items}
         await InventoryService.for_session(self.session).transition_reservations(
             order.id, quantities, "confirmed", archived_sku_ids=set()
         )
-        product = (
-            await self.session.scalars(select(Product).where(Product.id == primary_item.product_id).with_for_update())
-        ).one_or_none()
-        if product is not None:
-            product.is_sold_out = True
-            product.status = "off_sale"
-            product.revision += 1
+        item_purchase_mode = str(primary_item.category_snapshot.get("purchase_mode") or "single_direct")
+        if item_purchase_mode == "single_direct":
+            product = (
+                await self.session.scalars(
+                    select(Product).where(Product.id == primary_item.product_id).with_for_update()
+                )
+            ).one_or_none()
+            if product is not None:
+                product.is_sold_out = True
+                product.status = "off_sale"
+                product.revision += 1
 
         # 2. 更新订单状态与经办人
         order.status = "completed"
@@ -1019,9 +1099,23 @@ class DirectCommerceService:
                 )
             )
 
-        # 4. 仅以已成交直购净额记录累计消费资格并触发会员自动升级
+        # 4. 记录直购成交购买数量与累计消费额，触发会员等级自动评估升级
+        membership_service = MembershipService(session=self.session)
+        total_quantity = sum(item.quantity for item in items)
+        if total_quantity > 0:
+            await membership_service.record_qualification_event(
+                user_id=order.user_id,
+                metric="purchase_count",
+                source_type="order_confirm",
+                source_id=order.id,
+                order_id=order.id,
+                idempotency_key=f"direct-order-purchase-count:{order.id}",
+                count_delta=total_quantity,
+                trigger_type="order",
+                occurred_at=now,
+            )
         if order.total_amount > Decimal("0"):
-            await MembershipService(session=self.session).record_qualification_event(
+            await membership_service.record_qualification_event(
                 user_id=order.user_id,
                 metric="consumption",
                 source_type="order_confirm",
@@ -1081,21 +1175,25 @@ class DirectCommerceService:
         now = datetime.now(UTC)
         cancel_reason = reason.strip() or "客服受理取消直购订单"
 
-        # 1. 释放库存预占，并根据封存锁重新决定是否恢复可售
+        # 1. 释放库存预占；单件直购按封存锁决定是否恢复上架，正常物品仅归还库存不篡改上下架态
         if items:
             quantities = {item.sku_id: item.quantity for item in items}
             await InventoryService.for_session(self.session).transition_reservations(
                 order.id, quantities, "released", archived_sku_ids=set()
             )
-            product = (
-                await self.session.scalars(select(Product).where(Product.id == items[0].product_id).with_for_update())
-            ).one_or_none()
-            if product is not None:
-                if not product.is_batch_sealed and not product.is_sold_out:
-                    product.status = "on_sale"
-                else:
-                    product.status = "off_sale"
-                product.revision += 1
+            item_purchase_mode = str(items[0].category_snapshot.get("purchase_mode") or "single_direct")
+            if item_purchase_mode == "single_direct":
+                product = (
+                    await self.session.scalars(
+                        select(Product).where(Product.id == items[0].product_id).with_for_update()
+                    )
+                ).one_or_none()
+                if product is not None:
+                    if not product.is_batch_sealed and not product.is_sold_out:
+                        product.status = "on_sale"
+                    else:
+                        product.status = "off_sale"
+                    product.revision += 1
 
         # 2. 按原单实际抵扣数幂等返还积分
         refunded_points = 0

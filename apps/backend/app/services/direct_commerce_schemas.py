@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DirectOrderStatus = Literal["pending_meetup", "completed", "cancelled"]
 SaleMode = Literal["direct_meetup", "standard_commerce"]
+CategoryPurchaseMode = Literal["single_direct", "normal_goods"]
 OperationSource = Literal["single", "batch", "excel_import", "customer", "system", "api"]
 
 
@@ -22,6 +23,7 @@ class DirectProductCardRead(BaseModel):
     name: str
     category_id: UUID
     category_name: str
+    purchase_mode: CategoryPurchaseMode = "single_direct"
     price: Decimal
     market_price: Decimal | None
     currency: Literal["HKD", "CNY"] = "HKD"
@@ -56,7 +58,8 @@ class DirectProductDetailRead(DirectProductCardRead):
 class DirectOrderCreateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    product_id: UUID = Field(description="直购单件商品 ID")
+    product_id: UUID = Field(description="直购商品 ID")
+    quantity: int = Field(default=1, ge=1, le=999, description="购买数量，单件直购分类固定为 1")
     request_id: UUID = Field(description="客户端生成的幂等请求 UUID")
 
 
@@ -98,6 +101,9 @@ class DirectOrderRead(BaseModel):
     goods_sn: str | None
     product_name: str | None
     goods_image_url: str | None
+    purchase_mode: CategoryPurchaseMode = "single_direct"
+    quantity: int = 1
+    unit_price: Decimal
     points_earn_ratio: Decimal
     admin_remark: str
     completed_at: datetime | None

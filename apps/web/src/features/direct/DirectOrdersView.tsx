@@ -77,6 +77,9 @@ export function DirectOrdersView({ siteProfile }: { siteProfile?: SiteProfileRea
             </div>
             <p>
               貨號：{order.goods_sn ?? "-"} · {order.product_name ?? ""}
+              {order.purchase_mode === "normal_goods" || (order.quantity ?? 1) > 1
+                ? ` · 單價 ${order.currency} ${order.unit_price} × ${order.quantity ?? 1} 件`
+                : ""}
             </p>
             <p>
               原價 {order.currency} {order.original_amount} · 會員優惠 -{order.rank_discount_amount} · 積分抵扣{" "}

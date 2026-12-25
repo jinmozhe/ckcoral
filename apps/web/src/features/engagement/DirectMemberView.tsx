@@ -103,6 +103,9 @@ export function DirectMemberView({ siteProfile }: { siteProfile?: SiteProfileRea
                       <div>
                         <strong>{order.order_no ?? order.id}</strong> · {order.goods_sn ?? "-"} ·{" "}
                         {order.product_name ?? "直購商品"}
+                        {order.purchase_mode === "normal_goods" || (order.quantity ?? 1) > 1
+                          ? ` × ${order.quantity ?? 1} 件`
+                          : ""}
                       </div>
                       <div>
                         原價 HKD {order.original_amount} / 會員優惠 HKD {order.rank_discount_amount} / 積分抵扣{" "}
