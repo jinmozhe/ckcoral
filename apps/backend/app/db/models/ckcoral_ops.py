@@ -1,9 +1,10 @@
-"""CK Coral 阶段 3-4 扩展标准数据模型：积分规则、公开反馈、Excel 批次审计与新单已读游标。"""
+"""CK Coral 阶段 3-5 扩展标准数据模型：积分规则、公开反馈、Excel 批次、新单游标与历史迁移台账。"""
 
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     Boolean,
@@ -12,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -167,10 +169,88 @@ class AdminOrderNoticeCursor(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
 
 
+class LegacyIdMapping(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "legacy_id_mappings"
+    __table_args__ = (
+        UniqueConstraint("legacy_table", "legacy_id", "entity_type", name="uq_legacy_id_mappings_key"),
+        Index("ix_legacy_id_mappings_entity_new", "entity_type", "new_id"),
+        {"comment": "旧站 MySQL 主键到新标准 PostgreSQL UUID v7 的幂等映射台账"},
+    )
+
+    entity_type: Mapped[str] = mapped_column(String(40), nullable=False, comment="新业务实体类型")
+    legacy_table: Mapped[str] = mapped_column(String(64), nullable=False, comment="旧站 MySQL 表名")
+    legacy_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="旧表主键字符串")
+    new_id: Mapped[uuid.UUID] = mapped_column(nullable=False, comment="新表 UUID v7 主键")
+
+
+class LegacyMediaReference(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "legacy_media_references"
+    __table_args__ = (
+        UniqueConstraint(
+            "entity_type",
+            "entity_id",
+            "field_name",
+            "legacy_path",
+            name="uq_legacy_media_refs_unique",
+        ),
+        CheckConstraint(
+            "status IN ('pending_manual_copy', 'linked', 'missing_source')",
+            name="ck_legacy_media_refs_status",
+        ),
+        Index("ix_legacy_media_refs_status_scene", "status", "target_scene", "id"),
+        {"comment": "旧站图片与视频相对路径台账，绝不向 assets 表伪造未复制文件"},
+    )
+
+    entity_type: Mapped[str] = mapped_column(String(32), nullable=False, comment="归属新实体类型")
+    entity_id: Mapped[uuid.UUID] = mapped_column(nullable=False, comment="归属新实体 UUID")
+    legacy_table: Mapped[str] = mapped_column(String(64), nullable=False, comment="来源旧表")
+    legacy_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="来源旧表主键")
+    field_name: Mapped[str] = mapped_column(String(48), nullable=False, comment="来源旧字段名")
+    legacy_path: Mapped[str] = mapped_column(String(500), nullable=False, comment="清洗后的旧站相对路径")
+    target_scene: Mapped[str] = mapped_column(String(32), nullable=False, comment="映射的新资产上传场景")
+    target_dir_hint: Mapped[str] = mapped_column(String(120), nullable=False, comment="建议人工复制目标标准目录")
+    status: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="pending_manual_copy", comment="人工补录与关联状态"
+    )
+    linked_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("assets.id", ondelete="SET NULL"),
+        nullable=True,
+        default=None,
+        comment="人工补录并导入标准资产表后关联的 asset_id",
+    )
+
+
+class LegacyOrderArchive(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "legacy_order_archives"
+    __table_args__ = (
+        UniqueConstraint("legacy_order_id", name="uq_legacy_order_archives_legacy_id"),
+        CheckConstraint("jsonb_typeof(summary_json) = 'object'", name="ck_legacy_order_archives_summary"),
+        Index("ix_legacy_order_archives_type_status", "order_type", "legacy_status", "id"),
+        {"comment": "旧站非直购、空类型或状态歧义订单的只读隔离归档表，不参与新系统升级与统计"},
+    )
+
+    legacy_order_id: Mapped[str] = mapped_column(String(64), nullable=False, comment="旧 pin_order.id")
+    legacy_sn: Mapped[str] = mapped_column(String(80), nullable=False, default="", comment="旧订单号")
+    legacy_uid: Mapped[str] = mapped_column(String(64), nullable=False, default="", comment="旧用户 ID")
+    order_type: Mapped[str] = mapped_column(String(32), nullable=False, default="", comment="旧 order_type")
+    legacy_status: Mapped[str] = mapped_column(String(32), nullable=False, default="", comment="旧 status")
+    pay_type: Mapped[str] = mapped_column(String(32), nullable=False, default="", comment="旧 pay_type")
+    price_total: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
+    price_integral: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    price_rank: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
+    isolation_reason: Mapped[str] = mapped_column(String(200), nullable=False, comment="隔离归档原因")
+    summary_json: Mapped[dict[str, object]] = mapped_column(
+        JSONB, nullable=False, default=dict, comment="脱敏后的旧订单核心摘要"
+    )
+
+
 __all__ = [
     "AdminOrderNoticeCursor",
     "CustomerFeedback",
     "ExcelImportBatch",
     "ExcelImportRow",
+    "LegacyIdMapping",
+    "LegacyMediaReference",
+    "LegacyOrderArchive",
     "PointsRule",
 ]

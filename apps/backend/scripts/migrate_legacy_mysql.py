@@ -1,0 +1,1388 @@
+"""CK Coral 旧站 MySQL 导出文件 (temp/ckcoral.sql) 7 阶段标准化数据库迁移与 5 项平账核验 CLI。
+
+安全与工程原则：
+1. 默认以 --dry-run 只读预检模式运行，输出脱敏统计报告而不修改数据库。
+2. 实际落库必须显式同时传入 --apply 与 --confirm-database <目标库名> 防误操作。
+3. 硬编码丢弃 pin_user.pwd 明文密码列，绝不读取、输出或落库任何明文密码；老会员账号
+   默认 password_hash=None，需通过短信找回密码设置符合新规范的 Argon2id 密码。
+4. 因旧站图片/视频物理文件由人工后续处理，本期严禁往 assets 表伪造假文件记录，
+   全部清洗后的旧媒体相对路径统一登记到 legacy_media_references 台账表。
+5. 支持重复执行（基于 legacy_id_mappings 与唯一幂等键保证全量幂等）。
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import hashlib
+import json
+import re
+import sys
+from collections import Counter
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.core.config import get_settings
+from app.core.identifiers import new_uuid7
+from app.db.models.asset import Asset
+from app.db.models.ckcoral_ops import (
+    CustomerFeedback,
+    LegacyIdMapping,
+    LegacyMediaReference,
+    LegacyOrderArchive,
+    PointsRule,
+)
+from app.db.models.content_page import ContentPage
+from app.db.models.distribution import (
+    MemberLevel,
+    MemberLevelCondition,
+    MemberProfile,
+    PointsAccount,
+    PointsLedger,
+    WalletAccount,
+)
+from app.db.models.identity import User
+from app.db.models.inventory import InventoryAccount
+from app.db.models.order import Order, OrderEvent, OrderItem
+from app.db.models.product import Category, Product, ProductExtraCategory, ProductSku
+from app.db.transaction import transaction_scope
+
+_TARGET_TABLES = frozenset(
+    {
+        "pin_category",
+        "pin_user_rank",
+        "pin_points_rule",
+        "pin_page",
+        "pin_user",
+        "pin_goods",
+        "pin_goods_cat",
+        "pin_goods_gallery",
+        "pin_order",
+        "pin_order_goods",
+        "pin_points",
+        "pin_feedback",
+    }
+)
+
+_FORBIDDEN_COLUMNS: dict[str, set[str]] = {
+    "pin_user": {"pwd", "password"},
+}
+
+_HK_8 = re.compile(r"^[0-9]{8}$")
+_CN_11 = re.compile(r"^1[3-9][0-9]{9}$")
+_E164_VALID = re.compile(r"^\+(?:852[0-9]{8}|861[3-9][0-9]{9})$")
+_CREATE_START_RE = re.compile(r"^CREATE\s+TABLE\s+`([^`]+)`\s*\(", re.IGNORECASE)
+_INSERT_HEADER_RE = re.compile(
+    r"^INSERT\s+INTO\s+`([^`]+)`(?:\s*\(([^)]+)\))?\s+VALUES\s*(.*)$",
+    re.IGNORECASE,
+)
+
+
+def _parse_mysql_tuples(values_sql: str) -> Iterator[list[str | None]]:
+    """流式解析 MySQL INSERT VALUES (...),(...)，精确处理单引号、转义与 NULL。"""
+    n = len(values_sql)
+    i = 0
+    while i < n:
+        while i < n and values_sql[i] in " \t\r\n,":
+            i += 1
+        if i >= n or values_sql[i] != "(":
+            break
+        i += 1  # skip '('
+        row: list[str | None] = []
+        while i < n:
+            while i < n and values_sql[i] in " \t\r\n":
+                i += 1
+            if i >= n:
+                break
+            ch = values_sql[i]
+            if ch == ")":
+                i += 1
+                break
+            if ch == "'":
+                i += 1
+                buf: list[str] = []
+                while i < n:
+                    c = values_sql[i]
+                    if c == "\\":
+                        i += 1
+                        if i >= n:
+                            break
+                        esc = values_sql[i]
+                        mapping = {"n": "\n", "r": "\r", "t": "\t", "0": "\x00", "'": "'", '"': '"', "\\": "\\"}
+                        buf.append(mapping.get(esc, esc))
+                        i += 1
+                    elif c == "'":
+                        if i + 1 < n and values_sql[i + 1] == "'":
+                            buf.append("'")
+                            i += 2
+                        else:
+                            i += 1
+                            break
+                    else:
+                        buf.append(c)
+                        i += 1
+                row.append("".join(buf))
+            else:
+                start = i
+                while i < n and values_sql[i] not in ",)":
+                    i += 1
+                token = values_sql[start:i].strip()
+                row.append(None if token.upper() == "NULL" else token)
+            while i < n and values_sql[i] in " \t\r\n":
+                i += 1
+            if i < n and values_sql[i] == ",":
+                i += 1
+            elif i < n and values_sql[i] == ")":
+                i += 1
+                break
+        yield row
+
+
+def _statement_ends_outside_quotes(line: str, in_quote: bool) -> tuple[bool, bool]:
+    """扫描一行文本更新是否在单引号内，判断该行末尾（忽略空白）是否以分号结束当前 SQL 语句。"""
+    i = 0
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if in_quote:
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == "'":
+                if i + 1 < n and line[i + 1] == "'":
+                    i += 2
+                    continue
+                in_quote = False
+            i += 1
+        else:
+            if ch == "'":
+                in_quote = True
+            i += 1
+    ends = (not in_quote) and line.rstrip().endswith(";")
+    return ends, in_quote
+
+
+def parse_legacy_dump(sql_path: Path) -> dict[str, list[dict[str, str | None]]]:
+    """流式读取旧库 MySQL dump（支持大小写与多行 INSERT），硬编码剥离禁用明文密码列。"""
+    schemas: dict[str, list[str]] = {}
+    data: dict[str, list[dict[str, str | None]]] = {table: [] for table in _TARGET_TABLES}
+
+    current_create: str | None = None
+    active_insert_table: str | None = None
+    active_insert_cols: list[str] = []
+    active_insert_chunks: list[str] = []
+    active_in_quote = False
+
+    def flush_insert() -> None:
+        nonlocal active_insert_table, active_insert_cols, active_insert_chunks, active_in_quote
+        if active_insert_table is None:
+            return
+        tbl = active_insert_table
+        cols = active_insert_cols or schemas.get(tbl, [])
+        if cols:
+            values_sql = "\n".join(active_insert_chunks).rstrip()
+            if values_sql.endswith(";"):
+                values_sql = values_sql[:-1]
+            forbidden = _FORBIDDEN_COLUMNS.get(tbl, set())
+            for values in _parse_mysql_tuples(values_sql):
+                record: dict[str, str | None] = {}
+                for col_name, val in zip(cols, values, strict=False):
+                    if col_name in forbidden:
+                        continue
+                    record[col_name] = val
+                data[tbl].append(record)
+        active_insert_table = None
+        active_insert_cols = []
+        active_insert_chunks = []
+        active_in_quote = False
+
+    with sql_path.open("r", encoding="utf-8", errors="replace") as fh:
+        for raw_line in fh:
+            if active_insert_table is not None:
+                active_insert_chunks.append(raw_line.rstrip("\r\n"))
+                ends, active_in_quote = _statement_ends_outside_quotes(raw_line, active_in_quote)
+                if ends:
+                    flush_insert()
+                continue
+
+            line = raw_line.strip()
+            if not line or line.startswith("--") or line.startswith("/*"):
+                continue
+
+            if current_create is not None:
+                if line.startswith(")"):
+                    current_create = None
+                    continue
+                if line.startswith("`"):
+                    col_end = line.find("`", 1)
+                    if col_end > 1:
+                        schemas[current_create].append(line[1:col_end])
+                continue
+
+            create_match = _CREATE_START_RE.match(line)
+            if create_match:
+                tbl = create_match.group(1)
+                if tbl in _TARGET_TABLES:
+                    current_create = tbl
+                    schemas[tbl] = []
+                continue
+
+            ins_match = _INSERT_HEADER_RE.match(line)
+            if ins_match:
+                tbl = ins_match.group(1)
+                if tbl not in _TARGET_TABLES:
+                    continue
+                explicit_cols = ins_match.group(2)
+                cols = [c.strip().strip("`") for c in explicit_cols.split(",")] if explicit_cols else []
+                tail = ins_match.group(3)
+                active_insert_table = tbl
+                active_insert_cols = cols
+                active_insert_chunks = [tail]
+                ends, active_in_quote = _statement_ends_outside_quotes(tail, False)
+                if ends:
+                    flush_insert()
+    return data
+
+
+def _to_int(val: str | None, default: int = 0) -> int:
+    if val is None or not str(val).strip():
+        return default
+    try:
+        return int(float(str(val).strip()))
+    except ValueError:
+        return default
+
+
+def _to_decimal(val: str | None, default: str = "0.00") -> Decimal:
+    if val is None or not str(val).strip():
+        return Decimal(default)
+    try:
+        parsed = Decimal(str(val).strip())
+        if not parsed.is_finite():
+            return Decimal(default)
+        return parsed.quantize(Decimal("0.01"))
+    except InvalidOperation, ValueError:
+        return Decimal(default)
+
+
+def _to_utc(unix_ts: str | None) -> datetime:
+    sec = _to_int(unix_ts, 0)
+    if sec <= 0:
+        return datetime.now(UTC)
+    try:
+        return datetime.fromtimestamp(sec, tz=UTC)
+    except OverflowError, OSError, ValueError:
+        return datetime.now(UTC)
+
+
+def _normalize_phone(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    digits = re.sub(r"[\s\-()]", "", raw.strip())
+    if not digits:
+        return None
+    if _E164_VALID.fullmatch(digits):
+        return digits
+    if digits.startswith("852") and len(digits) == 11 and _HK_8.fullmatch(digits[3:]):
+        return f"+{digits}"
+    if digits.startswith("86") and len(digits) == 13 and _CN_11.fullmatch(digits[2:]):
+        return f"+{digits}"
+    if _HK_8.fullmatch(digits):
+        return f"+852{digits}"
+    if _CN_11.fullmatch(digits):
+        return f"+86{digits}"
+    return None
+
+
+def _clean_media_path(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    cleaned = raw.strip().replace("\\", "/")
+    if not cleaned or cleaned in {"/", ".", "0", "null", "NULL"}:
+        return None
+    return cleaned.lstrip("/")[:500]
+
+
+def _slugify(raw: str, prefix: str, legacy_id: str) -> str:
+    candidate = re.sub(r"[^a-z0-9_-]+", "-", raw.strip().lower()).strip("-_")
+    if not candidate or not candidate[0].isalpha():
+        candidate = f"{prefix}-{legacy_id}"
+    return candidate[:60]
+
+
+def build_dry_run_report(data: dict[str, list[dict[str, str | None]]]) -> dict[str, Any]:
+    """生成只读脱敏预检报告（绝不输出任何单条用户个人数据或明文密码）。"""
+    orders = data["pin_order"]
+    direct_status_counts: Counter[str] = Counter()
+    isolated_reasons: Counter[str] = Counter()
+    for row in orders:
+        o_type = (row.get("order_type") or "").strip().lower()
+        p_type = (row.get("pay_type") or "").strip().lower()
+        status = (row.get("status") or "").strip()
+        if o_type == "goods" and p_type == "face" and status in {"1", "2", "3"}:
+            direct_status_counts[status] += 1
+        else:
+            isolated_reasons[
+                f"order_type={o_type or 'empty'}|pay_type={p_type or 'empty'}|status={status or 'empty'}"
+            ] += 1
+
+    media_counts: Counter[str] = Counter()
+    for row in data["pin_goods"]:
+        for field in ("original_img", "goods_img", "goods_thumb", "files", "files_url"):
+            if _clean_media_path(row.get(field)):
+                media_counts[f"pin_goods.{field}"] += 1
+    for row in data["pin_goods_gallery"]:
+        if _clean_media_path(row.get("img_url")):
+            media_counts["pin_goods_gallery.img_url"] += 1
+    for row in data["pin_category"]:
+        if _clean_media_path(row.get("logo")):
+            media_counts["pin_category.logo"] += 1
+    for row in data["pin_feedback"]:
+        if _clean_media_path(row.get("pic")):
+            media_counts["pin_feedback.pic"] += 1
+    for row in data["pin_user"]:
+        if _clean_media_path(row.get("head")):
+            media_counts["pin_user.head"] += 1
+
+    phone_valid = 0
+    phone_invalid_or_empty = 0
+    total_legacy_points = 0
+    for u in data["pin_user"]:
+        if _normalize_phone(u.get("mobile")):
+            phone_valid += 1
+        else:
+            phone_invalid_or_empty += 1
+        total_legacy_points += max(0, _to_int(u.get("points"), 0))
+
+    return {
+        "mode": "dry_run",
+        "forbidden_columns_stripped": {k: sorted(v) for k, v in _FORBIDDEN_COLUMNS.items()},
+        "table_row_counts": {tbl: len(rows) for tbl, rows in sorted(data.items())},
+        "users_summary": {
+            "total": len(data["pin_user"]),
+            "normalized_hk_or_cn_phones": phone_valid,
+            "missing_or_non_standard_phones": phone_invalid_or_empty,
+            "legacy_points_sum": total_legacy_points,
+        },
+        "orders_classification": {
+            "direct_meetup_eligible": dict(direct_status_counts),
+            "direct_meetup_total": sum(direct_status_counts.values()),
+            "isolated_to_archive_total": sum(isolated_reasons.values()),
+            "isolated_top_buckets": dict(isolated_reasons.most_common(12)),
+        },
+        "legacy_media_references_detected": dict(media_counts),
+        "assets_table_policy": "STRICT_ZERO_FAKE_RECORDS (media paths recorded only in legacy_media_references)",
+    }
+
+
+async def _load_mappings(session: AsyncSession) -> dict[tuple[str, str, str], UUID]:
+    rows = (await session.scalars(select(LegacyIdMapping))).all()
+    return {(r.legacy_table, r.legacy_id, r.entity_type): r.new_id for r in rows}
+
+
+def _record_mapping(
+    session: AsyncSession,
+    cache: dict[tuple[str, str, str], UUID],
+    *,
+    legacy_table: str,
+    legacy_id: str,
+    entity_type: str,
+    new_id: UUID,
+) -> None:
+    key = (legacy_table, legacy_id, entity_type)
+    if key not in cache:
+        session.add(
+            LegacyIdMapping(
+                id=new_uuid7(),
+                entity_type=entity_type,
+                legacy_table=legacy_table,
+                legacy_id=legacy_id,
+                new_id=new_id,
+            )
+        )
+        cache[key] = new_id
+
+
+async def _add_media_ref_if_missing(
+    session: AsyncSession,
+    seen_media: set[tuple[str, UUID, str, str]],
+    *,
+    entity_type: str,
+    entity_id: UUID,
+    legacy_table: str,
+    legacy_id: str,
+    field_name: str,
+    raw_path: str | None,
+    target_scene: str,
+    target_dir_hint: str,
+) -> bool:
+    cleaned = _clean_media_path(raw_path)
+    if not cleaned:
+        return False
+    dedup_key = (entity_type, entity_id, field_name, cleaned)
+    if dedup_key in seen_media:
+        return False
+    seen_media.add(dedup_key)
+    session.add(
+        LegacyMediaReference(
+            id=new_uuid7(),
+            entity_type=entity_type,
+            entity_id=entity_id,
+            legacy_table=legacy_table,
+            legacy_id=legacy_id,
+            field_name=field_name,
+            legacy_path=cleaned,
+            target_scene=target_scene,
+            target_dir_hint=target_dir_hint,
+            status="pending_manual_copy",
+        )
+    )
+    return True
+
+
+async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, str | None]]]) -> dict[str, Any]:
+    """按 M1 -> M7 严格顺序幂等落库，并在完成后执行 5 项平账核验。"""
+    mappings = await _load_mappings(session)
+    existing_media = {
+        (r.entity_type, r.entity_id, r.field_name, r.legacy_path)
+        for r in (await session.scalars(select(LegacyMediaReference))).all()
+    }
+    stats: Counter[str] = Counter()
+
+    async with transaction_scope(session):
+        # ---------------- M1: 分类、会员等级、积分规则、单页 ----------------
+        cat_rows = data["pin_category"]
+        used_cat_slugs = {s for s in (await session.scalars(select(Category.slug))).all() if s}
+        for row in cat_rows:
+            lid = str(row.get("id") or "").strip()
+            if not lid or ("pin_category", lid, "category") in mappings:
+                continue
+            slug = _slugify(row.get("seourl") or row.get("url") or f"cat-{lid}", "cat", lid)
+            while slug in used_cat_slugs:
+                slug = f"{slug[:50]}-{lid}"[:64]
+            used_cat_slugs.add(slug)
+            ratio = _to_decimal(row.get("money_points"), "0.00")
+            if ratio < Decimal("0"):
+                ratio = Decimal("0.00")
+            cid = new_uuid7()
+            session.add(
+                Category(
+                    id=cid,
+                    name=(row.get("name") or f"分类{lid}").strip()[:100],
+                    slug=slug,
+                    parent_id=None,
+                    depth=1,
+                    sort_order=max(0, _to_int(row.get("sort"), 100)),
+                    points_earn_ratio=ratio,
+                    is_active=_to_int(row.get("status"), 1) == 1,
+                    revision=1,
+                )
+            )
+            _record_mapping(
+                session, mappings, legacy_table="pin_category", legacy_id=lid, entity_type="category", new_id=cid
+            )
+            stats["m1_categories_created"] += 1
+        await session.flush()
+
+        # 第二遍补齐父级分类（仅限 3 级以内，避免循环引用）
+        for row in cat_rows:
+            lid = str(row.get("id") or "").strip()
+            pid = str(row.get("pid") or "0").strip()
+            if not lid or pid in {"", "0"} or pid == lid:
+                continue
+            cid = mappings.get(("pin_category", lid, "category"))
+            parent_uuid = mappings.get(("pin_category", pid, "category"))
+            if cid and parent_uuid:
+                cat_obj = await session.get(Category, cid)
+                parent_obj = await session.get(Category, parent_uuid)
+                if (
+                    cat_obj is not None
+                    and parent_obj is not None
+                    and parent_obj.depth < 3
+                    and cat_obj.parent_id is None
+                ):
+                    cat_obj.parent_id = parent_uuid
+                    cat_obj.depth = parent_obj.depth + 1
+
+        # 会员等级与累计消费升级门槛
+        used_rank_codes = {c for c in (await session.scalars(select(MemberLevel.code))).all()}
+        used_ranks = {r for r in (await session.scalars(select(MemberLevel.level_rank))).all()}
+        next_rank_seq = (max(used_ranks) + 1) if used_ranks else 1
+        for row in sorted(data["pin_user_rank"], key=lambda r: (_to_int(r.get("sort"), 10), _to_int(r.get("id"), 0))):
+            lid = str(row.get("id") or "").strip()
+            if not lid or ("pin_user_rank", lid, "member_level") in mappings:
+                continue
+            code = f"legacy_rank_{lid}"[:32]
+            while code in used_rank_codes:
+                code = f"lr_{lid}_{next_rank_seq}"[:32]
+            used_rank_codes.add(code)
+            discount_raw = _to_int(row.get("discount"), 100)
+            factor = Decimal(max(0, min(100, discount_raw))) / Decimal("100")
+            lvl_id = new_uuid7()
+            session.add(
+                MemberLevel(
+                    id=lvl_id,
+                    code=code,
+                    name=(row.get("name") or f"等级{lid}").strip()[:100],
+                    discount_factor=factor.quantize(Decimal("0.000001")),
+                    level_rank=next_rank_seq,
+                    sort_order=max(0, _to_int(row.get("sort"), 10)),
+                    revision=1,
+                    is_active=_to_int(row.get("status"), 1) == 1,
+                )
+            )
+            next_rank_seq += 1
+            _record_mapping(
+                session,
+                mappings,
+                legacy_table="pin_user_rank",
+                legacy_id=lid,
+                entity_type="member_level",
+                new_id=lvl_id,
+            )
+            consume_threshold = _to_decimal(row.get("consume"), "0.00")
+            if consume_threshold > Decimal("0"):
+                session.add(
+                    MemberLevelCondition(
+                        id=new_uuid7(),
+                        level_id=lvl_id,
+                        metric="consumption",
+                        aggregation="cumulative",
+                        amount_threshold=consume_threshold,
+                        count_threshold=None,
+                        is_active=_to_int(row.get("status"), 1) == 1,
+                        effective_at=datetime.now(UTC),
+                        revision=1,
+                    )
+                )
+            stats["m1_member_levels_created"] += 1
+
+        # 积分规则
+        used_rule_codes = {c for c in (await session.scalars(select(PointsRule.code))).all()}
+        for row in data["pin_points_rule"]:
+            lid = str(row.get("id") or "").strip()
+            if not lid or ("pin_points_rule", lid, "points_rule") in mappings:
+                continue
+            raw_model = (row.get("model") or f"rule_{lid}").strip().lower()
+            code = re.sub(r"[^a-z0-9_]+", "_", raw_model).strip("_")
+            if not code or not code[0].isalpha() or len(code) < 2:
+                code = f"legacy_rule_{lid}"
+            code = code[:48]
+            if code in used_rule_codes:
+                code = f"legacy_{lid}_{code}"[:48]
+            used_rule_codes.add(code)
+            rid = new_uuid7()
+            session.add(
+                PointsRule(
+                    id=rid,
+                    code=code,
+                    name=(row.get("name") or code).strip()[:100],
+                    direction="debit" if (row.get("mold") or "+").strip() == "-" else "credit",
+                    default_points=max(0, _to_int(row.get("points"), 0)),
+                    is_active=_to_int(row.get("status"), 1) == 1,
+                    description=(row.get("content") or "").strip()[:300],
+                    revision=1,
+                )
+            )
+            _record_mapping(
+                session, mappings, legacy_table="pin_points_rule", legacy_id=lid, entity_type="points_rule", new_id=rid
+            )
+            stats["m1_points_rules_created"] += 1
+
+        # 独立单页
+        used_page_slugs = {s for s in (await session.scalars(select(ContentPage.slug))).all()}
+        for row in data["pin_page"]:
+            lid = str(row.get("id") or "").strip()
+            if not lid or ("pin_page", lid, "content_page") in mappings:
+                continue
+            slug = _slugify(row.get("url") or f"page-{lid}", "page", lid)
+            while slug in used_page_slugs:
+                slug = f"{slug[:50]}-{lid}"[:64]
+            used_page_slugs.add(slug)
+            pid = new_uuid7()
+            session.add(
+                ContentPage(
+                    id=pid,
+                    slug=slug,
+                    title=(row.get("name") or row.get("title") or slug).strip()[:200],
+                    content=row.get("content") or "",
+                    version="legacy-v1",
+                    is_active=_to_int(row.get("status"), 1) == 1,
+                    is_system_protected=(slug == "term"),
+                    sort_order=max(0, _to_int(row.get("sort"), 100)),
+                    revision=1,
+                )
+            )
+            _record_mapping(
+                session, mappings, legacy_table="pin_page", legacy_id=lid, entity_type="content_page", new_id=pid
+            )
+            stats["m1_pages_created"] += 1
+        await session.flush()
+
+        # ---------------- M2: 会员账号、档案与积分/钱包账户（不迁明文密码） ----------------
+        used_usernames = {u.lower() for u in (await session.scalars(select(User.username))).all()}
+        used_phones = {p for p in (await session.scalars(select(User.phone_e164))).all() if p}
+        used_inv_codes = {c for c in (await session.scalars(select(MemberProfile.invitation_code))).all()}
+        now = datetime.now(UTC)
+        for row in data["pin_user"]:
+            lid = str(row.get("id") or "").strip()
+            if not lid or ("pin_user", lid, "user") in mappings:
+                continue
+            raw_uname = (row.get("username") or f"u{lid}").strip().lower()
+            uname = re.sub(r"[^a-z0-9_.-]+", "_", raw_uname)[:50] or f"legacy_u{lid}"
+            if uname.lower() in used_usernames:
+                uname = f"{uname[:36]}_l{lid}"[:50]
+            used_usernames.add(uname.lower())
+
+            norm_phone = _normalize_phone(row.get("mobile"))
+            if norm_phone and norm_phone in used_phones:
+                norm_phone = None
+                stats["m2_duplicate_phone_cleared"] += 1
+            if norm_phone:
+                used_phones.add(norm_phone)
+
+            uid = new_uuid7()
+            created_dt = _to_utc(row.get("create_time"))
+            session.add(
+                User(
+                    id=uid,
+                    username=uname,
+                    display_name=((row.get("nickname") or row.get("realname") or uname).strip()[:100]),
+                    # 安全红线：严禁迁移旧站明文密码或弱哈希，老会员通过短信找回重设 Argon2id 密码。
+                    password_hash=None,
+                    phone_e164=norm_phone,
+                    phone_verified_at=created_dt if norm_phone else None,
+                    phone_verification_source="legacy_migration" if norm_phone else None,
+                    is_active=_to_int(row.get("status"), 1) == 1,
+                    credential_version=1,
+                    created_at=created_dt,
+                    updated_at=now,
+                )
+            )
+            _record_mapping(session, mappings, legacy_table="pin_user", legacy_id=lid, entity_type="user", new_id=uid)
+
+            inv_code = f"L{lid}"[:16]
+            while inv_code in used_inv_codes:
+                inv_code = hashlib.sha256(f"inv:{lid}:{uid}".encode()).hexdigest()[:12].upper()
+            used_inv_codes.add(inv_code)
+
+            rank_lid = str(row.get("rank_id") or "").strip()
+            level_id = mappings.get(("pin_user_rank", rank_lid, "member_level")) if rank_lid else None
+            session.add(
+                MemberProfile(
+                    id=new_uuid7(),
+                    user_id=uid,
+                    invitation_code=inv_code,
+                    level_id=level_id,
+                    level_changed_at=created_dt,
+                    revision=1,
+                )
+            )
+            legacy_pts = max(0, _to_int(row.get("points"), 0))
+            session.add(
+                PointsAccount(
+                    id=new_uuid7(),
+                    user_id=uid,
+                    available_points=legacy_pts,
+                    frozen_points=0,
+                    debt_points=0,
+                    revision=1,
+                )
+            )
+            for wtype in ("commission", "consumption"):
+                session.add(
+                    WalletAccount(
+                        id=new_uuid7(),
+                        user_id=uid,
+                        wallet_type=wtype,
+                        available_amount=Decimal("0.00"),
+                        frozen_amount=Decimal("0.00"),
+                        debt_amount=Decimal("0.00"),
+                        revision=1,
+                    )
+                )
+            stats["m2_users_created"] += 1
+        await session.flush()
+
+        # ---------------- M3: 商品、默认 SKU、库存四态与扩展分类 ----------------
+        default_cat_id = next(iter(cat_id for (_, _, et), cat_id in mappings.items() if et == "category"), None)
+        if default_cat_id is None:
+            default_cat_id = await session.scalar(select(Category.id).limit(1))
+        if default_cat_id is None:
+            default_cat_id = new_uuid7()
+            session.add(
+                Category(
+                    id=default_cat_id,
+                    name="历史默认分类",
+                    slug="legacy-default",
+                    parent_id=None,
+                    depth=1,
+                    sort_order=999,
+                    points_earn_ratio=Decimal("0.00"),
+                    is_active=True,
+                    revision=1,
+                )
+            )
+            await session.flush()
+
+        used_sku_codes = {c for c in (await session.scalars(select(ProductSku.code))).all()}
+        for row in data["pin_goods"]:
+            lid = str(row.get("id") or "").strip()
+            if not lid or ("pin_goods", lid, "product") in mappings:
+                continue
+            cat_lid = str(row.get("cat_id") or "").strip()
+            cat_id = mappings.get(("pin_category", cat_lid, "category")) or default_cat_id
+            sn = (row.get("sn") or f"LG-{lid}").strip()[:64]
+            sku_code = sn
+            if sku_code in used_sku_codes:
+                sku_code = f"{sn[:48]}-L{lid}"[:100]
+            used_sku_codes.add(sku_code)
+
+            is_deleted = _to_int(row.get("is_delete"), 0) == 1
+            is_lower = _to_int(row.get("lower"), 0) == 1
+            is_sold = _to_int(row.get("sale"), 0) > 0
+            is_on_sale = _to_int(row.get("status"), 1) == 1 and _to_int(row.get("is_on_sale"), 1) == 1
+            sealed = is_deleted or is_lower
+            status_str = "on_sale" if (is_on_sale and not sealed and not is_sold) else "off_sale"
+            stock_available = 1 if (not is_sold and not is_deleted and _to_int(row.get("number"), 1) > 0) else 0
+
+            price = _to_decimal(row.get("shop_price"), "0.00")
+            market = _to_decimal(row.get("market_price"), "0.00")
+            if market <= Decimal("0.00") and price > Decimal("0.00"):
+                market = (price * Decimal("1.2")).quantize(Decimal("0.01"))
+
+            pid = new_uuid7()
+            sid = new_uuid7()
+            created_dt = _to_utc(row.get("create_time"))
+            session.add(
+                Product(
+                    id=pid,
+                    sn=sn,
+                    name=(row.get("name") or sn).strip()[:200],
+                    description=row.get("content") or "",
+                    description_version=0,
+                    product_type="physical",
+                    sale_mode="direct_meetup",
+                    category_id=cat_id,
+                    purchase_limit_quantity=0,
+                    status=status_str,
+                    is_batch_sealed=sealed,
+                    batch_code="legacy",
+                    is_sold_out=is_sold,
+                    is_home_recommended=_to_int(row.get("is_recommend"), 0) == 1,
+                    home_recommend_sort=None,
+                    revision=1,
+                    created_at=created_dt,
+                    updated_at=now,
+                )
+            )
+            await session.flush()
+            session.add(
+                ProductSku(
+                    id=sid,
+                    product_id=pid,
+                    code=sku_code,
+                    sku_no=0,
+                    specification_key="",
+                    specifications={},
+                    price=price,
+                    cost_price=None,
+                    market_price=market,
+                    wholesale_prices=[],
+                    weight_grams=None,
+                    is_active=not is_deleted,
+                )
+            )
+            await session.flush()
+            session.add(
+                InventoryAccount(
+                    id=new_uuid7(),
+                    sku_id=sid,
+                    available=stock_available,
+                    reserved=0,
+                    revision=1,
+                )
+            )
+            _record_mapping(
+                session, mappings, legacy_table="pin_goods", legacy_id=lid, entity_type="product", new_id=pid
+            )
+            _record_mapping(session, mappings, legacy_table="pin_goods", legacy_id=lid, entity_type="sku", new_id=sid)
+            stats["m3_products_created"] += 1
+        await session.flush()
+
+        # 商品扩展分类
+        seen_extra_cats: set[tuple[UUID, UUID]] = set()
+        for row in data["pin_goods_cat"]:
+            g_lid = str(row.get("goods_id") or "").strip()
+            c_lid = str(row.get("cat_id") or "").strip()
+            pid = mappings.get(("pin_goods", g_lid, "product"))
+            cid = mappings.get(("pin_category", c_lid, "category"))
+            if pid and cid and (pid, cid) not in seen_extra_cats:
+                seen_extra_cats.add((pid, cid))
+                session.add(ProductExtraCategory(product_id=pid, category_id=cid))
+                stats["m3_extra_categories_created"] += 1
+
+        # ---------------- M4: 直购订单分类迁入与非直购订单只读隔离 ----------------
+        order_goods_by_order: dict[str, list[dict[str, str | None]]] = {}
+        for og in data["pin_order_goods"]:
+            oid_str = str(og.get("order_id") or "").strip()
+            if oid_str:
+                order_goods_by_order.setdefault(oid_str, []).append(og)
+
+        existing_order_nos = {o for o in (await session.scalars(select(Order.order_no))).all() if o}
+        existing_archived_ids = {a for a in (await session.scalars(select(LegacyOrderArchive.legacy_order_id))).all()}
+
+        for row in data["pin_order"]:
+            lid = str(row.get("id") or "").strip()
+            if not lid:
+                continue
+            if ("pin_order", lid, "order") in mappings or lid in existing_archived_ids:
+                continue
+
+            o_type = (row.get("order_type") or "").strip().lower()
+            p_type = (row.get("pay_type") or "").strip().lower()
+            l_status = (row.get("status") or "").strip()
+            uid_lid = str(row.get("uid") or "").strip()
+            user_uuid = mappings.get(("pin_user", uid_lid, "user"))
+
+            isolation_reason: str | None = None
+            if o_type != "goods" or p_type != "face":
+                isolation_reason = f"非直购当面订单（order_type={o_type or '空'}, pay_type={p_type or '空'}）"
+            elif l_status not in {"1", "2", "3"}:
+                isolation_reason = f"旧状态「{l_status or '空'}」不属于明确直购三态（1/2/3）"
+            elif user_uuid is None:
+                isolation_reason = f"关联旧会员 uid={uid_lid} 不存在，无法建立外键"
+
+            if isolation_reason is not None:
+                session.add(
+                    LegacyOrderArchive(
+                        id=new_uuid7(),
+                        legacy_order_id=lid,
+                        legacy_sn=(row.get("sn") or "")[:80],
+                        legacy_uid=uid_lid[:64],
+                        order_type=o_type[:32],
+                        legacy_status=l_status[:32],
+                        pay_type=p_type[:32],
+                        price_total=_to_decimal(row.get("price_total"), "0.00"),
+                        price_integral=max(0, _to_int(row.get("price_integral"), 0)),
+                        price_rank=_to_decimal(row.get("price_rank"), "0.00"),
+                        isolation_reason=isolation_reason[:200],
+                        summary_json={
+                            "create_time": _to_int(row.get("create_time"), 0),
+                            "goods_id": _to_int(row.get("goods_id"), 0),
+                        },
+                    )
+                )
+                existing_archived_ids.add(lid)
+                stats["m4_orders_isolated"] += 1
+                continue
+
+            assert user_uuid is not None
+            status_map = {"1": "pending_meetup", "2": "completed", "3": "cancelled"}
+            new_status = status_map[l_status]
+            order_no = (row.get("sn") or f"LGORD{lid}").strip()[:40]
+            if order_no in existing_order_nos:
+                order_no = f"{order_no[:28]}-L{lid}"[:40]
+            existing_order_nos.add(order_no)
+
+            total_amount = max(Decimal("0.00"), _to_decimal(row.get("price_total"), "0.00"))
+            points_used = max(0, _to_int(row.get("price_integral"), 0))
+            points_discount = Decimal(points_used).quantize(Decimal("0.01"))
+            rank_discount = max(Decimal("0.00"), _to_decimal(row.get("price_rank"), "0.00"))
+            freight = Decimal("0.00")
+            # 严格满足数据库约束：total_amount = items_amount - points_discount_amount + freight_amount
+            items_amount = total_amount + points_discount
+            original_amount = items_amount + rank_discount
+
+            created_dt = _to_utc(row.get("create_time"))
+            completed_dt = (
+                (_to_utc(row.get("ok_time")) if _to_int(row.get("ok_time"), 0) > 0 else created_dt)
+                if new_status == "completed"
+                else None
+            )
+            cancelled_dt = created_dt if new_status == "cancelled" else None
+            cancel_reason = "旧站历史取消单迁入" if new_status == "cancelled" else None
+
+            oid = new_uuid7()
+            req_id = new_uuid7()
+            req_hash = hashlib.sha256(f"legacy-order:{lid}".encode()).hexdigest()
+            session.add(
+                Order(
+                    id=oid,
+                    user_id=user_uuid,
+                    request_id=req_id,
+                    request_hash=req_hash,
+                    quote_fingerprint=req_hash,
+                    order_no=order_no,
+                    order_mode="direct_meetup",
+                    product_type="physical",
+                    status=new_status,
+                    currency="HKD",
+                    original_amount=original_amount,
+                    rank_discount_amount=rank_discount,
+                    points_used=points_used,
+                    points_discount_amount=points_discount,
+                    items_amount=items_amount,
+                    freight_amount=freight,
+                    total_amount=total_amount,
+                    address_snapshot=None,
+                    shipping_snapshot={"mode": "direct_meetup", "legacy_import": True},
+                    buyer_level_id=None,
+                    buyer_level_snapshot={"legacy_import": True},
+                    commission_policy_id=None,
+                    commission_result_snapshot=None,
+                    pricing_version="legacy-v1",
+                    expires_at=created_dt + timedelta(days=3650),
+                    paid_at=None,
+                    accepted_payment_attempt_id=None,
+                    settlement_kind=None,
+                    zero_confirmation_id=None,
+                    acceptance_status="pending",
+                    cancelled_at=cancelled_dt,
+                    cancel_reason=cancel_reason,
+                    completed_at=completed_dt,
+                    admin_remark=(row.get("remarks") or "").strip()[:500],
+                    revision=1,
+                    created_at=created_dt,
+                    updated_at=now,
+                )
+            )
+            await session.flush()
+
+            og_list = order_goods_by_order.get(lid, [])
+            seen_sku_in_order: set[UUID] = set()
+            for og in og_list:
+                g_lid = str(og.get("goods_id") or "").strip()
+                pid = mappings.get(("pin_goods", g_lid, "product"))
+                sid = mappings.get(("pin_goods", g_lid, "sku"))
+                if not pid or not sid or sid in seen_sku_in_order:
+                    continue
+                seen_sku_in_order.add(sid)
+                qty = max(1, min(999, _to_int(og.get("goods_number"), 1)))
+                unit_p = max(Decimal("0.00"), _to_decimal(og.get("goods_price"), "0.00"))
+                session.add(
+                    OrderItem(
+                        id=new_uuid7(),
+                        order_id=oid,
+                        product_id=pid,
+                        sku_id=sid,
+                        product_name=(og.get("goods_name") or row.get("name") or "历史直购商品").strip()[:200],
+                        goods_sn=(og.get("goods_sn") or "")[:64] or None,
+                        goods_image_url=None,
+                        sku_code=(og.get("goods_sn") or f"LG-{g_lid}")[:100],
+                        specifications={},
+                        unit_price=unit_p,
+                        quantity=qty,
+                        line_amount=(unit_p * qty).quantize(Decimal("0.01")),
+                        points_earn_ratio_snapshot=Decimal("0.0000"),
+                    )
+                )
+
+            session.add(
+                OrderEvent(
+                    id=new_uuid7(),
+                    order_id=oid,
+                    revision=1,
+                    from_status=None,
+                    to_status=new_status,
+                    event_type="legacy_migrated",
+                    actor_type="system",
+                    actor_id=None,
+                    operation_source="system",
+                    reason=f"从旧库 pin_order#{lid} 迁入",
+                    created_at=created_dt,
+                    updated_at=created_dt,
+                )
+            )
+            _record_mapping(session, mappings, legacy_table="pin_order", legacy_id=lid, entity_type="order", new_id=oid)
+            stats["m4_direct_orders_created"] += 1
+        await session.flush()
+
+        # ---------------- M5: 积分流水迁入与余额平账 ----------------
+        accounts_by_user = {acc.user_id: acc for acc in (await session.scalars(select(PointsAccount))).all()}
+        existing_ledger_keys = {k for k in (await session.scalars(select(PointsLedger.idempotency_key))).all()}
+        for row in data["pin_points"]:
+            lid = str(row.get("id") or "").strip()
+            if not lid:
+                continue
+            idem = f"legacy_pin_points:{lid}"
+            if idem in existing_ledger_keys:
+                continue
+            uid_lid = str(row.get("user_id") or "").strip()
+            user_uuid = mappings.get(("pin_user", uid_lid, "user"))
+            if user_uuid is None or user_uuid not in accounts_by_user:
+                stats["m5_points_orphan_skipped"] += 1
+                continue
+            pts_abs = abs(_to_int(row.get("points"), 0))
+            if pts_abs == 0:
+                continue
+            is_minus = (row.get("mold") or "+").strip() == "-"
+            delta = -pts_abs if is_minus else pts_abs
+            acc = accounts_by_user[user_uuid]
+            created_dt = _to_utc(row.get("create_time"))
+            session.add(
+                PointsLedger(
+                    id=new_uuid7(),
+                    account_id=acc.id,
+                    entry_type="spend" if is_minus else "grant",
+                    available_delta=delta,
+                    frozen_delta=0,
+                    debt_delta=0,
+                    source_type="manual",
+                    source_id=user_uuid,
+                    rule_code=(row.get("model") or "legacy_points").strip().lower()[:48] or "legacy_points",
+                    balance_after=max(0, _to_int(row.get("total"), 0)),
+                    idempotency_key=idem,
+                    note=(row.get("content") or "旧站积分流水迁入").strip()[:200],
+                    created_at=created_dt,
+                    updated_at=created_dt,
+                )
+            )
+            existing_ledger_keys.add(idem)
+            stats["m5_points_ledgers_created"] += 1
+        await session.flush()
+
+        # 为流水之和与会员当前结余不一致的账户补写期初差额平账流水，确保 100% 平账
+        ledger_sums = {
+            acc_id: int(total_delta or 0)
+            for acc_id, total_delta in (
+                await session.execute(
+                    select(PointsLedger.account_id, func.coalesce(func.sum(PointsLedger.available_delta), 0)).group_by(
+                        PointsLedger.account_id
+                    )
+                )
+            ).all()
+        }
+        for acc in accounts_by_user.values():
+            diff = int(acc.available_points) - ledger_sums.get(acc.id, 0)
+            idem = f"legacy_opening_balance:{acc.user_id}"
+            if diff != 0 and idem not in existing_ledger_keys:
+                session.add(
+                    PointsLedger(
+                        id=new_uuid7(),
+                        account_id=acc.id,
+                        entry_type="grant" if diff > 0 else "reverse",
+                        available_delta=diff,
+                        frozen_delta=0,
+                        debt_delta=0,
+                        source_type="manual",
+                        source_id=acc.user_id,
+                        rule_code="legacy_opening",
+                        balance_after=int(acc.available_points),
+                        idempotency_key=idem,
+                        note="旧库历史积分余额与历史流水差额期初平账",
+                    )
+                )
+                existing_ledger_keys.add(idem)
+                stats["m5_opening_reconcile_entries"] += 1
+
+        # ---------------- M6: 公开反馈迁入 ----------------
+        users_by_name = {u.username.lower(): u.id for u in (await session.scalars(select(User))).all()}
+        fallback_user_id = next(iter(users_by_name.values()), None)
+        for row in data["pin_feedback"]:
+            lid = str(row.get("id") or "").strip()
+            if not lid or ("pin_feedback", lid, "feedback") in mappings:
+                continue
+            content = (row.get("content") or "").strip()
+            if not content:
+                continue
+            author = (row.get("name") or row.get("contact") or "历史会员").strip()[:100]
+            uid = users_by_name.get(author.lower()) or fallback_user_id
+            if uid is None:
+                continue
+            reply_text = (row.get("reply") or "").strip() or None
+            created_dt = _to_utc(row.get("create_time"))
+            replied_dt = (
+                _to_utc(row.get("reply_time")) if (reply_text and _to_int(row.get("reply_time"), 0) > 0) else None
+            )
+            fid = new_uuid7()
+            session.add(
+                CustomerFeedback(
+                    id=fid,
+                    user_id=uid,
+                    author_name_snapshot=author,
+                    content=content,
+                    image_asset_ids=[],
+                    is_visible=_to_int(row.get("status"), 0) == 1,
+                    admin_reply=reply_text,
+                    replied_at=replied_dt,
+                    revision=1,
+                    created_at=created_dt,
+                    updated_at=now,
+                )
+            )
+            _record_mapping(
+                session, mappings, legacy_table="pin_feedback", legacy_id=lid, entity_type="feedback", new_id=fid
+            )
+            stats["m6_feedbacks_created"] += 1
+        await session.flush()
+
+        # ---------------- M7: 旧媒体相对路径登记到 legacy_media_references（assets 零伪造） ----------------
+        for row in data["pin_goods"]:
+            lid = str(row.get("id") or "").strip()
+            pid = mappings.get(("pin_goods", lid, "product"))
+            if not pid:
+                continue
+            for field, scene, hint in (
+                ("original_img", "product", "apps/backend/uploads/product/legacy/"),
+                ("goods_img", "product", "apps/backend/uploads/product/legacy/"),
+                ("goods_thumb", "product", "apps/backend/uploads/product/legacy/"),
+                ("files", "product_video", "apps/backend/uploads/product_video/legacy/"),
+                ("files_url", "product_video", "apps/backend/uploads/product_video/legacy/"),
+            ):
+                if await _add_media_ref_if_missing(
+                    session,
+                    existing_media,
+                    entity_type="product",
+                    entity_id=pid,
+                    legacy_table="pin_goods",
+                    legacy_id=lid,
+                    field_name=field,
+                    raw_path=row.get(field),
+                    target_scene=scene,
+                    target_dir_hint=hint,
+                ):
+                    stats["m7_media_refs_created"] += 1
+
+        for row in data["pin_goods_gallery"]:
+            g_lid = str(row.get("goods_id") or "").strip()
+            lid = str(row.get("id") or "").strip()
+            pid = mappings.get(("pin_goods", g_lid, "product"))
+            if pid and await _add_media_ref_if_missing(
+                session,
+                existing_media,
+                entity_type="product_gallery",
+                entity_id=pid,
+                legacy_table="pin_goods_gallery",
+                legacy_id=lid,
+                field_name="img_url",
+                raw_path=row.get("img_url"),
+                target_scene="product",
+                target_dir_hint="apps/backend/uploads/product/legacy/",
+            ):
+                stats["m7_media_refs_created"] += 1
+
+        for row in data["pin_category"]:
+            lid = str(row.get("id") or "").strip()
+            cid = mappings.get(("pin_category", lid, "category"))
+            if cid and await _add_media_ref_if_missing(
+                session,
+                existing_media,
+                entity_type="category",
+                entity_id=cid,
+                legacy_table="pin_category",
+                legacy_id=lid,
+                field_name="logo",
+                raw_path=row.get("logo"),
+                target_scene="product",
+                target_dir_hint="apps/backend/uploads/product/legacy/categories/",
+            ):
+                stats["m7_media_refs_created"] += 1
+
+        for row in data["pin_feedback"]:
+            lid = str(row.get("id") or "").strip()
+            fid = mappings.get(("pin_feedback", lid, "feedback"))
+            if fid and await _add_media_ref_if_missing(
+                session,
+                existing_media,
+                entity_type="feedback",
+                entity_id=fid,
+                legacy_table="pin_feedback",
+                legacy_id=lid,
+                field_name="pic",
+                raw_path=row.get("pic"),
+                target_scene="feedback",
+                target_dir_hint="apps/backend/uploads/feedback/legacy/",
+            ):
+                stats["m7_media_refs_created"] += 1
+
+        for row in data["pin_user"]:
+            lid = str(row.get("id") or "").strip()
+            uid = mappings.get(("pin_user", lid, "user"))
+            if uid and await _add_media_ref_if_missing(
+                session,
+                existing_media,
+                entity_type="user_avatar",
+                entity_id=uid,
+                legacy_table="pin_user",
+                legacy_id=lid,
+                field_name="head",
+                raw_path=row.get("head"),
+                target_scene="avatar",
+                target_dir_hint="apps/backend/uploads/avatar/legacy/",
+            ):
+                stats["m7_media_refs_created"] += 1
+
+    reconciliation = await run_reconciliation_checks(session)
+    return {"mode": "apply", "migration_stats": dict(stats), "reconciliation": reconciliation}
+
+
+async def run_reconciliation_checks(session: AsyncSession) -> dict[str, Any]:
+    """执行 5 项平账核验，返回结构化校验结果。"""
+    # 1. 单笔直购订单金额恒等式核验
+    bad_amount_orders = int(
+        (
+            await session.scalar(
+                select(func.count(Order.id)).where(
+                    Order.order_mode == "direct_meetup",
+                    Order.total_amount != (Order.items_amount - Order.points_discount_amount + Order.freight_amount),
+                )
+            )
+        )
+        or 0
+    )
+
+    # 2. 单件货品待交易占用唯一性核验
+    dup_reserved_products = len(
+        (
+            await session.execute(
+                select(OrderItem.product_id)
+                .join(Order, Order.id == OrderItem.order_id)
+                .where(Order.order_mode == "direct_meetup", Order.status == "pending_meetup")
+                .group_by(OrderItem.product_id)
+                .having(func.count(Order.id) > 1)
+            )
+        ).all()
+    )
+
+    # 3. 会员积分账户余额与不可变流水累计和平衡核验
+    ledger_sum_sub = (
+        select(
+            PointsLedger.account_id.label("acc_id"),
+            func.coalesce(func.sum(PointsLedger.available_delta), 0).label("delta_sum"),
+        )
+        .group_by(PointsLedger.account_id)
+        .subquery()
+    )
+    unbalanced_points_accounts = int(
+        (
+            await session.scalar(
+                select(func.count(PointsAccount.id))
+                .outerjoin(ledger_sum_sub, ledger_sum_sub.c.acc_id == PointsAccount.id)
+                .where(PointsAccount.available_points != func.coalesce(ledger_sum_sub.c.delta_sum, 0))
+            )
+        )
+        or 0
+    )
+
+    # 4. 直购订单状态分布与隔离归档总数统计
+    status_counts = {
+        str(st): int(cnt)
+        for st, cnt in (
+            await session.execute(
+                select(Order.status, func.count(Order.id))
+                .where(Order.order_mode == "direct_meetup")
+                .group_by(Order.status)
+            )
+        ).all()
+    }
+    archived_count = int((await session.scalar(select(func.count(LegacyOrderArchive.id)))) or 0)
+
+    # 5. assets 零伪造核验与 legacy_media_references 统计
+    fake_legacy_assets = int(
+        (await session.scalar(select(func.count(Asset.id)).where(Asset.storage_driver == "legacy_fake"))) or 0
+    )
+    media_ref_count = int((await session.scalar(select(func.count(LegacyMediaReference.id)))) or 0)
+
+    all_passed = (
+        bad_amount_orders == 0
+        and dup_reserved_products == 0
+        and unbalanced_points_accounts == 0
+        and fake_legacy_assets == 0
+    )
+    return {
+        "all_passed": all_passed,
+        "check1_order_amount_equation_violations": bad_amount_orders,
+        "check2_duplicate_pending_product_occupancies": dup_reserved_products,
+        "check3_unbalanced_points_accounts": unbalanced_points_accounts,
+        "check4_direct_order_status_counts": status_counts,
+        "check4_isolated_non_direct_order_archives": archived_count,
+        "check5_fake_assets_violations": fake_legacy_assets,
+        "check5_legacy_media_references_recorded": media_ref_count,
+    }
+
+
+def _extract_db_name(database_url: str) -> str:
+    parsed = urlparse(database_url.replace("postgresql+asyncpg://", "postgresql://"))
+    return parsed.path.lstrip("/")
+
+
+async def _run_cli(args: argparse.Namespace) -> int:
+    sql_path = Path(args.sql_path).resolve()
+    if not sql_path.is_file():
+        print(f"ERROR: SQL backup file not found: {sql_path}", file=sys.stderr)
+        return 2
+
+    if args.verify_only:
+        settings = get_settings()
+        engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+        session_factory = async_sessionmaker(engine, expire_on_commit=False)
+        try:
+            async with session_factory() as session:
+                report = await run_reconciliation_checks(session)
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0 if report["all_passed"] else 1
+        finally:
+            await engine.dispose()
+
+    parsed = parse_legacy_dump(sql_path)
+    if not args.apply:
+        report = build_dry_run_report(parsed)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0
+
+    settings = get_settings()
+    actual_db = _extract_db_name(settings.database_url)
+    if not args.confirm_database or args.confirm_database != actual_db:
+        print(
+            f"ERROR: --apply requires --confirm-database matching target database '{actual_db}'",
+            file=sys.stderr,
+        )
+        return 2
+
+    engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with session_factory() as session:
+            result = await apply_migration(session, parsed)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result["reconciliation"]["all_passed"] else 1
+    finally:
+        await engine.dispose()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="CK Coral 旧库 MySQL 导出 7 阶段标准化迁移与平账核验工具")
+    parser.add_argument(
+        "--sql-path",
+        default=str(Path(__file__).resolve().parents[3] / "temp" / "ckcoral.sql"),
+        help="MySQL 导出备份文件路径（默认仓库根目录 temp/ckcoral.sql）",
+    )
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="显式写入 PostgreSQL 目标数据库（省略时默认执行只读 dry-run 预检）",
+    )
+    parser.add_argument(
+        "--confirm-database",
+        default="",
+        help="与 --apply 配合使用，必须精确匹配 DATABASE_URL 中的目标库名防误写",
+    )
+    parser.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="仅连接 PostgreSQL 运行 5 项平账核验",
+    )
+    raise SystemExit(asyncio.run(_run_cli(parser.parse_args())))
+
+
+if __name__ == "__main__":
+    main()
