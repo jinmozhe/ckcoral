@@ -269,7 +269,9 @@ def _to_decimal(val: str | None, default: str = "0.00") -> Decimal:
         if not parsed.is_finite():
             return Decimal(default)
         return parsed.quantize(Decimal("0.01"))
-    except InvalidOperation, ValueError:
+    except InvalidOperation:
+        return Decimal(default)
+    except ValueError:
         return Decimal(default)
 
 
@@ -279,7 +281,11 @@ def _to_utc(unix_ts: str | None) -> datetime:
         return datetime.now(UTC)
     try:
         return datetime.fromtimestamp(sec, tz=UTC)
-    except OverflowError, OSError, ValueError:
+    except OverflowError:
+        return datetime.now(UTC)
+    except OSError:
+        return datetime.now(UTC)
+    except ValueError:
         return datetime.now(UTC)
 
 
@@ -1240,18 +1246,16 @@ async def run_reconciliation_checks(session: AsyncSession) -> dict[str, Any]:
         or 0
     )
 
-    # 2. 单件货品待交易占用唯一性核验
-    dup_reserved_products = len(
-        (
-            await session.execute(
-                select(OrderItem.product_id)
-                .join(Order, Order.id == OrderItem.order_id)
-                .where(Order.order_mode == "direct_meetup", Order.status == "pending_meetup")
-                .group_by(OrderItem.product_id)
-                .having(func.count(Order.id) > 1)
-            )
-        ).all()
+    # 2. 单件货品待交易占用唯一性核验（采用服务端 COUNT 子查询避免拉取明细）
+    dup_reserved_sub = (
+        select(OrderItem.product_id)
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(Order.order_mode == "direct_meetup", Order.status == "pending_meetup")
+        .group_by(OrderItem.product_id)
+        .having(func.count(Order.id) > 1)
+        .subquery()
     )
+    dup_reserved_products = int((await session.scalar(select(func.count()).select_from(dup_reserved_sub))) or 0)
 
     # 3. 会员积分账户余额与不可变流水累计和平衡核验
     ledger_sum_sub = (
