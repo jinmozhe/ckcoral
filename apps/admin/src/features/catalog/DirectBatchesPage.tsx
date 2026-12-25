@@ -1,7 +1,15 @@
-import type { DirectProductCardRead } from "@ckcoral/api-client";
-import { LockOutlined, PlayCircleOutlined, ReloadOutlined, RocketOutlined, SearchOutlined } from "@ant-design/icons";
+import type { DirectProductCardRead, ExcelBatchCommitOut, GoodsExcelPreviewRead } from "@ckcoral/api-client";
+import {
+  FileExcelOutlined,
+  LockOutlined,
+  PlayCircleOutlined,
+  ReloadOutlined,
+  RocketOutlined,
+  SearchOutlined,
+} from "@ant-design/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, App, Button, Card, Col, Flex, Input, Row, Space, Statistic, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Col, Flex, Input, Modal, Row, Space, Statistic, Table, Tag, Typography } from "antd";
+import type { ChangeEvent } from "react";
 import { useRef, useState } from "react";
 
 import { PageFrame } from "@/components/PageFrame";
@@ -9,6 +17,7 @@ import { ResourceTable } from "@/components/ResourceTable";
 import { StandardConfirmModal } from "@/components/StandardConfirmModal";
 import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { directCommerceApi } from "@/lib/api/direct-commerce";
+import { directExcelApi } from "@/lib/api/direct-excel";
 import { errorMessage } from "@/lib/api/http";
 
 export function DirectBatchesPage() {
@@ -18,6 +27,7 @@ export function DirectBatchesPage() {
 
   const allowed = canAccess(admin, "products:read");
   const canSeal = canAccess(admin, "products:batch-seal");
+  const canImport = canAccess(admin, "products:import");
 
   const [page, setPage] = useState(1);
   const [searchDraft, setSearchDraft] = useState("");
@@ -25,6 +35,10 @@ export function DirectBatchesPage() {
   const [batchCode, setBatchCode] = useState("");
   const [sealModalOpen, setSealModalOpen] = useState(false);
   const [openSaleModalOpen, setOpenSaleModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importPreview, setImportPreview] = useState<GoodsExcelPreviewRead | null>(null);
+  const [importCommitResult, setImportCommitResult] = useState<ExcelBatchCommitOut | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const lock = useRef(false);
 
@@ -83,19 +97,69 @@ export function DirectBatchesPage() {
     }
   };
 
+  const handlePreviewGoodsFile = async (event: ChangeEvent<globalThis.HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setImportBusy(true);
+    setImportCommitResult(null);
+    try {
+      const preview = await directExcelApi.previewGoods(file, batchCode.trim() || undefined);
+      setImportPreview(preview);
+      message.success(`预检完成：共 ${preview.total_rows} 行，可执行 ${preview.valid_rows} 行`);
+    } catch (caught) {
+      message.error(errorMessage(caught));
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleCommitGoodsImport = async () => {
+    if (!importPreview || importBusy) return;
+    setImportBusy(true);
+    try {
+      const result = await directExcelApi.commitGoods(importPreview.batch_id);
+      setImportCommitResult(result);
+      message.success(
+        `导入完成：成功 ${result.succeeded_rows}、跳过 ${result.skipped_rows}、失败 ${result.failed_rows}`,
+      );
+      await refreshAll();
+    } catch (caught) {
+      message.error(errorMessage(caught));
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
   return (
     <PageFrame
       title="直购批次管理"
       description="按四态模型（上架态、批次封存态、库存占用态、已售终态）管控一物一拍货品开售，避免封存件或已占用货品被误上架。"
       action={
-        canSeal ? (
+        canSeal || canImport ? (
           <Space>
-            <Button danger icon={<LockOutlined />} onClick={() => setSealModalOpen(true)}>
-              一键封存旧批
-            </Button>
-            <Button type="primary" icon={<RocketOutlined />} onClick={() => setOpenSaleModalOpen(true)}>
-              预览并一键开售
-            </Button>
+            {canImport && (
+              <Button
+                icon={<FileExcelOutlined />}
+                onClick={() => {
+                  setImportPreview(null);
+                  setImportCommitResult(null);
+                  setImportModalOpen(true);
+                }}
+              >
+                Excel 批量导入商品
+              </Button>
+            )}
+            {canSeal && (
+              <>
+                <Button danger icon={<LockOutlined />} onClick={() => setSealModalOpen(true)}>
+                  一键封存旧批
+                </Button>
+                <Button type="primary" icon={<RocketOutlined />} onClick={() => setOpenSaleModalOpen(true)}>
+                  预览并一键开售
+                </Button>
+              </>
+            )}
           </Space>
         ) : null
       }
@@ -269,6 +333,95 @@ export function DirectBatchesPage() {
         onCancel={() => setOpenSaleModalOpen(false)}
         onConfirm={handleOpenSale}
       />
+
+      <Modal
+        open={importModalOpen}
+        width={920}
+        title="直购商品 Excel 两阶段导入（预检预览后再落库）"
+        onCancel={() => {
+          if (!importBusy) setImportModalOpen(false);
+        }}
+        footer={
+          <Space>
+            <Button disabled={importBusy} onClick={() => setImportModalOpen(false)}>
+              关闭
+            </Button>
+            {importPreview && !importCommitResult && importPreview.valid_rows > 0 && (
+              <Button type="primary" loading={importBusy} onClick={() => void handleCommitGoodsImport()}>
+                确认导入 {importPreview.valid_rows} 件新货（默认未封存下架）
+              </Button>
+            )}
+          </Space>
+        }
+      >
+        <Space direction="vertical" style={{ width: "100%" }} size={12}>
+          <Alert
+            type="info"
+            showIcon
+            title="表头须包含「商品分类」「货号」「商品名称」「售价」，可选「图片」「视频」「简介」「批次号」；系统保留商品名称中间空格并自动过滤空相册，市场价按售价 1.2 倍生成。"
+          />
+          <Space wrap>
+            <input
+              type="file"
+              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              disabled={importBusy}
+              onChange={(event) => void handlePreviewGoodsFile(event)}
+            />
+            {batchCode.trim() && <Tag color="blue">默认批次号：{batchCode.trim()}</Tag>}
+          </Space>
+          {importPreview && (
+            <>
+              <Space wrap>
+                <Tag color="blue">模板：{importPreview.template_version}</Tag>
+                <Tag>总行数：{importPreview.total_rows}</Tag>
+                <Tag color="green">可执行：{importPreview.valid_rows}</Tag>
+                <Tag color="red">异常：{importPreview.invalid_rows}</Tag>
+              </Space>
+              {importPreview.warnings.length > 0 && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  title={`媒体资产提示（${importPreview.warnings.length} 条）`}
+                  description={importPreview.warnings.slice(0, 5).join("；")}
+                />
+              )}
+              <Table
+                size="small"
+                rowKey="row_number"
+                pagination={{ pageSize: 8 }}
+                dataSource={importPreview.rows}
+                columns={[
+                  { title: "行号", dataIndex: "row_number", width: 70 },
+                  { title: "货号", dataIndex: "sn", width: 120 },
+                  { title: "名称", dataIndex: "name", width: 180 },
+                  { title: "分类", dataIndex: "category_name", width: 120 },
+                  {
+                    title: "售价/市场价",
+                    key: "price",
+                    width: 140,
+                    render: (_, row) => (row.price ? `HKD ${row.price} / ${row.market_price ?? "-"}` : "-"),
+                  },
+                  {
+                    title: "预检状态",
+                    dataIndex: "preview_status",
+                    width: 100,
+                    render: (val: string) =>
+                      val === "ready" ? <Tag color="green">可执行</Tag> : <Tag color="red">拒绝</Tag>,
+                  },
+                  { title: "说明", dataIndex: "message" },
+                ]}
+              />
+            </>
+          )}
+          {importCommitResult && (
+            <Alert
+              type="success"
+              showIcon
+              title={`导入批次已完成：成功 ${importCommitResult.succeeded_rows} 行，跳过 ${importCommitResult.skipped_rows} 行，失败 ${importCommitResult.failed_rows} 行`}
+            />
+          )}
+        </Space>
+      </Modal>
     </PageFrame>
   );
 }

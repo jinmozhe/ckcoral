@@ -2507,6 +2507,36 @@ export type BodyAvatarUploadApiV1UsersMeAvatarAssetsPost = {
 };
 
 /**
+ * Body_preview_goods_excel_api_v1_admin_direct_excel_goods_preview_post
+ */
+export type BodyPreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPost = {
+    /**
+     * File
+     *
+     * 商品导入 .xlsx 表格
+     */
+    file: Blob | File;
+    /**
+     * Batch Code
+     *
+     * 默认备货批次号
+     */
+    batch_code?: string | null;
+};
+
+/**
+ * Body_preview_orders_excel_api_v1_admin_direct_excel_orders_preview_post
+ */
+export type BodyPreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPost = {
+    /**
+     * File
+     *
+     * 订单回导 .xlsx 表格
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_update_site_logo_api_v1_admin_settings_site_logo_put
  */
 export type BodyUpdateSiteLogoApiV1AdminSettingsSiteLogoPut = {
@@ -6226,6 +6256,54 @@ export type DirectOrderEventRead = {
 };
 
 /**
+ * DirectOrderMarkReadOut
+ */
+export type DirectOrderMarkReadOut = {
+    /**
+     * Last Read At
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    last_read_at: string;
+    /**
+     * Total Pending Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    total_pending_count: number;
+};
+
+/**
+ * DirectOrderNoticeCountRead
+ */
+export type DirectOrderNoticeCountRead = {
+    /**
+     * New Pending Count
+     *
+     * 自当前管理员上次确认已读以来新增的待交易直购单数
+     */
+    new_pending_count: number;
+    /**
+     * Total Pending Count
+     *
+     * 全站当前全部待交易直购单数
+     */
+    total_pending_count: number;
+    /**
+     * Last Read At
+     *
+     * 当前管理员最近一次标记已读的时间
+     */
+    last_read_at: string | null;
+    /**
+     * Latest Order At
+     *
+     * 最新待交易直购单下单时间
+     */
+    latest_order_at: string | null;
+};
+
+/**
  * DirectOrderRead
  */
 export type DirectOrderRead = {
@@ -6820,6 +6898,108 @@ export type DirectProductMetaUpdateIn = {
 };
 
 /**
+ * DirectSalesBucketRead
+ */
+export type DirectSalesBucketRead = {
+    /**
+     * Bucket Label
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    bucket_label: string;
+    /**
+     * Completed Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_count: number;
+    /**
+     * Completed Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_amount: string;
+    /**
+     * Pending Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_count: number;
+    /**
+     * Pending Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_amount: string;
+    /**
+     * Cancelled Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancelled_count: number;
+};
+
+/**
+ * DirectSalesDashboardRead
+ */
+export type DirectSalesDashboardRead = {
+    /**
+     * Granularity
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    granularity: 'day' | 'week';
+    /**
+     * Days
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    days: number;
+    /**
+     * Currency
+     *
+     * 货币代码
+     */
+    currency?: 'HKD';
+    /**
+     * Completed Count Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_count_sum: number;
+    /**
+     * Completed Amount Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_amount_sum: string;
+    /**
+     * Pending Count Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_count_sum: number;
+    /**
+     * Pending Amount Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_amount_sum: string;
+    /**
+     * Cancelled Count Sum
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    cancelled_count_sum: number;
+    /**
+     * Buckets
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    buckets: Array<DirectSalesBucketRead>;
+};
+
+/**
  * DurableTaskRead
  */
 export type DurableTaskRead = {
@@ -6907,6 +7087,186 @@ export type DurableTaskRead = {
      * 更新时间
      */
     updated_at: string;
+};
+
+/**
+ * ExcelBatchCommitOut
+ */
+export type ExcelBatchCommitOut = {
+    /**
+     * Batch Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_id: string;
+    /**
+     * Kind
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    kind: 'goods_import' | 'orders_import';
+    /**
+     * Status
+     *
+     * 当前状态代码
+     */
+    status: 'previewed' | 'committed' | 'expired' | 'failed';
+    /**
+     * Total Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    total_rows: number;
+    /**
+     * Succeeded Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    succeeded_rows: number;
+    /**
+     * Skipped Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_rows: number;
+    /**
+     * Failed Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    failed_rows: number;
+    /**
+     * Committed At
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    committed_at: string;
+    /**
+     * Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rows: Array<ExcelCommitRowRead>;
+};
+
+/**
+ * ExcelBatchHistoryRead
+ */
+export type ExcelBatchHistoryRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Kind
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    kind: 'goods_import' | 'orders_import';
+    /**
+     * Status
+     *
+     * 当前状态代码
+     */
+    status: 'previewed' | 'committed' | 'expired' | 'failed';
+    /**
+     * Template Version
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    template_version: string;
+    /**
+     * Original Filename
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    original_filename: string;
+    /**
+     * Total Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    total_rows: number;
+    /**
+     * Valid Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    valid_rows: number;
+    /**
+     * Invalid Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    invalid_rows: number;
+    /**
+     * Succeeded Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    succeeded_rows: number;
+    /**
+     * Skipped Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skipped_rows: number;
+    /**
+     * Failed Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    failed_rows: number;
+    /**
+     * Committed At
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    committed_at: string | null;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+};
+
+/**
+ * ExcelCommitRowRead
+ */
+export type ExcelCommitRowRead = {
+    /**
+     * Row Number
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    row_number: number;
+    /**
+     * Business Key
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    business_key: string;
+    /**
+     * Commit Status
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    commit_status: 'pending' | 'succeeded' | 'skipped' | 'failed';
+    /**
+     * Target Entity Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    target_entity_id: string | null;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
 };
 
 /**
@@ -7171,6 +7531,144 @@ export type FulfillmentRead = {
      * 资源并发控制版本
      */
     revision: number;
+};
+
+/**
+ * GoodsExcelPreviewRead
+ */
+export type GoodsExcelPreviewRead = {
+    /**
+     * Batch Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_id: string;
+    /**
+     * Template Version
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    template_version: string;
+    /**
+     * Original Filename
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    original_filename: string;
+    /**
+     * Batch Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_code: string | null;
+    /**
+     * Total Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    total_rows: number;
+    /**
+     * Valid Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    valid_rows: number;
+    /**
+     * Invalid Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    invalid_rows: number;
+    /**
+     * Warnings
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    warnings: Array<string>;
+    /**
+     * Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rows: Array<GoodsExcelPreviewRowRead>;
+};
+
+/**
+ * GoodsExcelPreviewRowRead
+ */
+export type GoodsExcelPreviewRowRead = {
+    /**
+     * Row Number
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    row_number: number;
+    /**
+     * Sn
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sn: string;
+    /**
+     * Name
+     *
+     * 资源名称
+     */
+    name: string;
+    /**
+     * Category Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_name: string;
+    /**
+     * Category Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_id: string | null;
+    /**
+     * Price
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    price: string | null;
+    /**
+     * Market Price
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    market_price: string | null;
+    /**
+     * Batch Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_code: string | null;
+    /**
+     * Image Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    image_count: number;
+    /**
+     * Has Video
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    has_video: boolean;
+    /**
+     * Preview Status
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    preview_status: 'ready' | 'skip' | 'invalid';
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
 };
 
 /**
@@ -8718,6 +9216,138 @@ export type OrderAcceptance = {
 };
 
 /**
+ * OrderExcelPreviewRead
+ */
+export type OrderExcelPreviewRead = {
+    /**
+     * Batch Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    batch_id: string;
+    /**
+     * Template Version
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    template_version: string;
+    /**
+     * Original Filename
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    original_filename: string;
+    /**
+     * Total Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    total_rows: number;
+    /**
+     * Valid Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    valid_rows: number;
+    /**
+     * Skip Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    skip_rows: number;
+    /**
+     * Invalid Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    invalid_rows: number;
+    /**
+     * Warnings
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    warnings: Array<string>;
+    /**
+     * Rows
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rows: Array<OrderExcelPreviewRowRead>;
+};
+
+/**
+ * OrderExcelPreviewRowRead
+ */
+export type OrderExcelPreviewRowRead = {
+    /**
+     * Row Number
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    row_number: number;
+    /**
+     * Order No
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    order_no: string;
+    /**
+     * Order Id
+     *
+     * 订单标识
+     */
+    order_id: string | null;
+    /**
+     * Current Status
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    current_status: string | null;
+    /**
+     * Target Status
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    target_status: string | null;
+    /**
+     * Member Level Column Value
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    member_level_column_value: string | null;
+    /**
+     * Estimated Points Change
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    estimated_points_change: number;
+    /**
+     * Will Relist Product
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    will_relist_product: boolean | null;
+    /**
+     * Admin Remark Update
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    admin_remark_update: string | null;
+    /**
+     * Preview Status
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    preview_status: 'ready' | 'skip' | 'invalid';
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+};
+
+/**
  * OrderItemRead
  */
 export type OrderItemRead = {
@@ -9837,6 +10467,42 @@ export type PageResultDurableTaskRead = {
      * 当前分页中的资源列表
      */
     items: Array<DurableTaskRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
+ * PageResult[ExcelBatchHistoryRead]
+ */
+export type PageResultExcelBatchHistoryRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<ExcelBatchHistoryRead>;
     /**
      * Page
      *
@@ -14686,6 +15352,62 @@ export type ResponseModelDirectOrderDetailRead = {
 };
 
 /**
+ * ResponseModel[DirectOrderMarkReadOut]
+ */
+export type ResponseModelDirectOrderMarkReadOut = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: DirectOrderMarkReadOut;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[DirectOrderNoticeCountRead]
+ */
+export type ResponseModelDirectOrderNoticeCountRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: DirectOrderNoticeCountRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[DirectOrderRead]
  */
 export type ResponseModelDirectOrderRead = {
@@ -14733,6 +15455,62 @@ export type ResponseModelDirectProductDetailRead = {
      * 响应业务数据
      */
     data: DirectProductDetailRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[DirectSalesDashboardRead]
+ */
+export type ResponseModelDirectSalesDashboardRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: DirectSalesDashboardRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[ExcelBatchCommitOut]
+ */
+export type ResponseModelExcelBatchCommitOut = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: ExcelBatchCommitOut;
     /**
      * Request Id
      *
@@ -14817,6 +15595,34 @@ export type ResponseModelFulfillmentRead = {
      * 响应业务数据
      */
     data: FulfillmentRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[GoodsExcelPreviewRead]
+ */
+export type ResponseModelGoodsExcelPreviewRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: GoodsExcelPreviewRead;
     /**
      * Request Id
      *
@@ -15155,6 +15961,34 @@ export type ResponseModelOperationIntentRead = {
      * 响应业务数据
      */
     data: OperationIntentRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[OrderExcelPreviewRead]
+ */
+export type ResponseModelOrderExcelPreviewRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: OrderExcelPreviewRead;
     /**
      * Request Id
      *
@@ -15911,6 +16745,34 @@ export type ResponseModelPageResultDurableTaskRead = {
      * 响应业务数据
      */
     data: PageResultDurableTaskRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[ExcelBatchHistoryRead]]
+ */
+export type ResponseModelPageResultExcelBatchHistoryRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultExcelBatchHistoryRead;
     /**
      * Request Id
      *
@@ -21565,6 +22427,286 @@ export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostRes
 };
 
 export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponse = AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponses[keyof AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponses];
+
+export type PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostData = {
+    body: BodyPreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPost;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/excel/goods/preview';
+};
+
+export type PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostError = PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostErrors[keyof PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostErrors];
+
+export type PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelGoodsExcelPreviewRead;
+};
+
+export type PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostResponse = PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostResponses[keyof PreviewGoodsExcelApiV1AdminDirectExcelGoodsPreviewPostResponses];
+
+export type CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostData = {
+    body?: never;
+    path: {
+        /**
+         * Batch Id
+         */
+        batch_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/direct/excel/goods/{batch_id}/commit';
+};
+
+export type CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostError = CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostErrors[keyof CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostErrors];
+
+export type CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelExcelBatchCommitOut;
+};
+
+export type CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostResponse = CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostResponses[keyof CommitGoodsExcelApiV1AdminDirectExcelGoodsBatchIdCommitPostResponses];
+
+export type ExportOrdersExcelApiV1AdminDirectExcelOrdersExportGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Status
+         */
+        status?: 'pending_meetup' | 'completed' | 'cancelled' | null;
+        /**
+         * Keyword
+         */
+        keyword?: string | null;
+        /**
+         * Start Date
+         */
+        start_date?: string | null;
+        /**
+         * End Date
+         */
+        end_date?: string | null;
+        /**
+         * Tz Offset Minutes
+         */
+        tz_offset_minutes?: number;
+    };
+    url: '/api/v1/admin/direct/excel/orders/export';
+};
+
+export type ExportOrdersExcelApiV1AdminDirectExcelOrdersExportGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ExportOrdersExcelApiV1AdminDirectExcelOrdersExportGetError = ExportOrdersExcelApiV1AdminDirectExcelOrdersExportGetErrors[keyof ExportOrdersExcelApiV1AdminDirectExcelOrdersExportGetErrors];
+
+export type ExportOrdersExcelApiV1AdminDirectExcelOrdersExportGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: unknown;
+};
+
+export type PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostData = {
+    body: BodyPreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPost;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/excel/orders/preview';
+};
+
+export type PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostError = PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostErrors[keyof PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostErrors];
+
+export type PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelOrderExcelPreviewRead;
+};
+
+export type PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostResponse = PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostResponses[keyof PreviewOrdersExcelApiV1AdminDirectExcelOrdersPreviewPostResponses];
+
+export type CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostData = {
+    body?: never;
+    path: {
+        /**
+         * Batch Id
+         */
+        batch_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/direct/excel/orders/{batch_id}/commit';
+};
+
+export type CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostError = CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostErrors[keyof CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostErrors];
+
+export type CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelExcelBatchCommitOut;
+};
+
+export type CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostResponse = CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostResponses[keyof CommitOrdersExcelApiV1AdminDirectExcelOrdersBatchIdCommitPostResponses];
+
+export type ListExcelBatchesApiV1AdminDirectExcelBatchesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Kind
+         */
+        kind?: 'goods_import' | 'orders_import' | null;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/direct/excel/batches';
+};
+
+export type ListExcelBatchesApiV1AdminDirectExcelBatchesGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ListExcelBatchesApiV1AdminDirectExcelBatchesGetError = ListExcelBatchesApiV1AdminDirectExcelBatchesGetErrors[keyof ListExcelBatchesApiV1AdminDirectExcelBatchesGetErrors];
+
+export type ListExcelBatchesApiV1AdminDirectExcelBatchesGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultExcelBatchHistoryRead;
+};
+
+export type ListExcelBatchesApiV1AdminDirectExcelBatchesGetResponse = ListExcelBatchesApiV1AdminDirectExcelBatchesGetResponses[keyof ListExcelBatchesApiV1AdminDirectExcelBatchesGetResponses];
+
+export type GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/orders/new-count';
+};
+
+export type GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetError = GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetErrors[keyof GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetErrors];
+
+export type GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderNoticeCountRead;
+};
+
+export type GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetResponse = GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetResponses[keyof GetDirectOrderNewCountApiV1AdminDirectOrdersNewCountGetResponses];
+
+export type MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/orders/mark-read';
+};
+
+export type MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostError = MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostErrors[keyof MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostErrors];
+
+export type MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectOrderMarkReadOut;
+};
+
+export type MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostResponse = MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostResponses[keyof MarkDirectOrdersReadApiV1AdminDirectOrdersMarkReadPostResponses];
+
+export type GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Granularity
+         */
+        granularity?: 'day' | 'week';
+        /**
+         * Days
+         */
+        days?: number;
+        /**
+         * Tz Offset Minutes
+         */
+        tz_offset_minutes?: number;
+    };
+    url: '/api/v1/admin/direct/dashboard/sales';
+};
+
+export type GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetError = GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetErrors[keyof GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetErrors];
+
+export type GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelDirectSalesDashboardRead;
+};
+
+export type GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetResponse = GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetResponses[keyof GetDirectSalesDashboardApiV1AdminDirectDashboardSalesGetResponses];
 
 export type GetMemberDirectSummaryApiV1DirectMeSummaryGetData = {
     body?: never;

@@ -48,6 +48,7 @@ export default [
       { path: "/trade", redirect: "/trade/orders" },
       { path: "/trade/orders", name: "订单履约", component: "../features/trade/OrdersPage", access: "canOrders" },
       { path: "/trade/direct-orders", name: "直购订单工作台", component: "../features/trade/DirectOrdersPage", access: "canOrders" },
+      { path: "/trade/direct-dashboard", name: "直购销量看板", component: "../features/trade/DirectSalesDashboardPage", access: "canDirectDashboard" },
       { path: "/trade/refunds", name: "售后退款", component: "../features/trade/RefundsPage", access: "canRefunds" },
     ],
   },

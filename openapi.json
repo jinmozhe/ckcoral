@@ -3483,6 +3483,650 @@
         }
       }
     },
+    "/api/v1/admin/direct/excel/goods/preview": {
+      "post": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "预检直购商品 Excel 文件（不写商品表，保留名称中间空格并过滤空相册）",
+        "operationId": "preview_goods_excel_api_v1_admin_direct_excel_goods_preview_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_goods_excel_api_v1_admin_direct_excel_goods_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_GoodsExcelPreviewRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/excel/goods/{batch_id}/commit": {
+      "post": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "确认提交商品 Excel 导入批次（批量创建未封存下架直购商品与库存）",
+        "operationId": "commit_goods_excel_api_v1_admin_direct_excel_goods__batch_id__commit_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ExcelBatchCommitOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/excel/orders/export": {
+      "get": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "按当前筛选全量导出直购订单真实 .xlsx（文本防前导零丢失，带明确表头）",
+        "operationId": "export_orders_excel_api_v1_admin_direct_excel_orders_export_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending_meetup",
+                    "completed",
+                    "cancelled"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Keyword"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Date"
+            }
+          },
+          {
+            "name": "tz_offset_minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 840,
+              "minimum": -720,
+              "default": 480,
+              "title": "Tz Offset Minutes"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/excel/orders/preview": {
+      "post": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "预检直购订单防错列回导表格（按表头名称兼容 9/10 列，不修改订单）",
+        "operationId": "preview_orders_excel_api_v1_admin_direct_excel_orders_preview_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_orders_excel_api_v1_admin_direct_excel_orders_preview_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_OrderExcelPreviewRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/excel/orders/{batch_id}/commit": {
+      "post": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "确认提交订单回导批次（复用唯一当面成交与客服取消核心引擎）",
+        "operationId": "commit_orders_excel_api_v1_admin_direct_excel_orders__batch_id__commit_post",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ExcelBatchCommitOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/excel/batches": {
+      "get": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "分页查询 Excel 导入与回导审计批次记录",
+        "operationId": "list_excel_batches_api_v1_admin_direct_excel_batches_get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "goods_import",
+                    "orders_import"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_ExcelBatchHistoryRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/orders/new-count": {
+      "get": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "按当前管理员个人已读游标统计待处理新直购单数",
+        "operationId": "get_direct_order_new_count_api_v1_admin_direct_orders_new_count_get",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_DirectOrderNoticeCountRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/orders/mark-read": {
+      "post": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "推进当前管理员个人直购新单已读游标",
+        "operationId": "mark_direct_orders_read_api_v1_admin_direct_orders_mark_read_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_DirectOrderMarkReadOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/dashboard/sales": {
+      "get": {
+        "tags": [
+          "直购 Excel 批量作业与看板"
+        ],
+        "summary": "按日或按周查看直购销量趋势（严格区分已成交、待交易并排除取消单）",
+        "operationId": "get_direct_sales_dashboard_api_v1_admin_direct_dashboard_sales_get",
+        "parameters": [
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week"
+              ],
+              "type": "string",
+              "default": "day",
+              "title": "Granularity"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 90,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "tz_offset_minutes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 840,
+              "minimum": -720,
+              "default": 480,
+              "title": "Tz Offset Minutes"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_DirectSalesDashboardRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/direct/me/summary": {
       "get": {
         "tags": [
@@ -24684,6 +25328,49 @@
         ],
         "title": "Body_avatar_upload_api_v1_users_me_avatar_assets_post"
       },
+      "Body_preview_goods_excel_api_v1_admin_direct_excel_goods_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "商品导入 .xlsx 表格"
+          },
+          "batch_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Code",
+            "description": "默认备货批次号"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_goods_excel_api_v1_admin_direct_excel_goods_preview_post"
+      },
+      "Body_preview_orders_excel_api_v1_admin_direct_excel_orders_preview_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "订单回导 .xlsx 表格"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_orders_excel_api_v1_admin_direct_excel_orders_preview_post"
+      },
       "Body_update_site_logo_api_v1_admin_settings_site_logo_put": {
         "properties": {
           "file": {
@@ -30256,6 +30943,79 @@
         ],
         "title": "DirectOrderEventRead"
       },
+      "DirectOrderMarkReadOut": {
+        "properties": {
+          "last_read_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Read At",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "total_pending_count": {
+            "type": "integer",
+            "title": "Total Pending Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "last_read_at",
+          "total_pending_count"
+        ],
+        "title": "DirectOrderMarkReadOut"
+      },
+      "DirectOrderNoticeCountRead": {
+        "properties": {
+          "new_pending_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "New Pending Count",
+            "description": "自当前管理员上次确认已读以来新增的待交易直购单数"
+          },
+          "total_pending_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pending Count",
+            "description": "全站当前全部待交易直购单数"
+          },
+          "last_read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Read At",
+            "description": "当前管理员最近一次标记已读的时间"
+          },
+          "latest_order_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Order At",
+            "description": "最新待交易直购单下单时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "new_pending_count",
+          "total_pending_count",
+          "last_read_at",
+          "latest_order_at"
+        ],
+        "title": "DirectOrderNoticeCountRead"
+      },
       "DirectOrderRead": {
         "properties": {
           "id": {
@@ -31134,6 +31894,126 @@
         ],
         "title": "DirectProductMetaUpdateIn"
       },
+      "DirectSalesBucketRead": {
+        "properties": {
+          "bucket_label": {
+            "type": "string",
+            "title": "Bucket Label",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "completed_count": {
+            "type": "integer",
+            "title": "Completed Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "completed_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Completed Amount",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_count": {
+            "type": "integer",
+            "title": "Pending Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Pending Amount",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "cancelled_count": {
+            "type": "integer",
+            "title": "Cancelled Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bucket_label",
+          "completed_count",
+          "completed_amount",
+          "pending_count",
+          "pending_amount",
+          "cancelled_count"
+        ],
+        "title": "DirectSalesBucketRead"
+      },
+      "DirectSalesDashboardRead": {
+        "properties": {
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Granularity",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "currency": {
+            "type": "string",
+            "const": "HKD",
+            "title": "Currency",
+            "default": "HKD",
+            "description": "货币代码"
+          },
+          "completed_count_sum": {
+            "type": "integer",
+            "title": "Completed Count Sum",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "completed_amount_sum": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Completed Amount Sum",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_count_sum": {
+            "type": "integer",
+            "title": "Pending Count Sum",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_amount_sum": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Pending Amount Sum",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "cancelled_count_sum": {
+            "type": "integer",
+            "title": "Cancelled Count Sum",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/DirectSalesBucketRead"
+            },
+            "type": "array",
+            "title": "Buckets",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "granularity",
+          "days",
+          "completed_count_sum",
+          "completed_amount_sum",
+          "pending_count_sum",
+          "pending_amount_sum",
+          "cancelled_count_sum",
+          "buckets"
+        ],
+        "title": "DirectSalesDashboardRead"
+      },
       "DurableTaskRead": {
         "properties": {
           "id": {
@@ -31248,6 +32128,244 @@
           "updated_at"
         ],
         "title": "DurableTaskRead"
+      },
+      "ExcelBatchCommitOut": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "goods_import",
+              "orders_import"
+            ],
+            "title": "Kind",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "previewed",
+              "committed",
+              "expired",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "当前状态代码"
+          },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "succeeded_rows": {
+            "type": "integer",
+            "title": "Succeeded Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "skipped_rows": {
+            "type": "integer",
+            "title": "Skipped Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "failed_rows": {
+            "type": "integer",
+            "title": "Failed Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Committed At",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ExcelCommitRowRead"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "batch_id",
+          "kind",
+          "status",
+          "total_rows",
+          "succeeded_rows",
+          "skipped_rows",
+          "failed_rows",
+          "committed_at",
+          "rows"
+        ],
+        "title": "ExcelBatchCommitOut"
+      },
+      "ExcelBatchHistoryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "goods_import",
+              "orders_import"
+            ],
+            "title": "Kind",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "previewed",
+              "committed",
+              "expired",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "当前状态代码"
+          },
+          "template_version": {
+            "type": "string",
+            "title": "Template Version",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "original_filename": {
+            "type": "string",
+            "title": "Original Filename",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "valid_rows": {
+            "type": "integer",
+            "title": "Valid Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "invalid_rows": {
+            "type": "integer",
+            "title": "Invalid Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "succeeded_rows": {
+            "type": "integer",
+            "title": "Succeeded Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "skipped_rows": {
+            "type": "integer",
+            "title": "Skipped Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "failed_rows": {
+            "type": "integer",
+            "title": "Failed Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "committed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Committed At",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "template_version",
+          "original_filename",
+          "total_rows",
+          "valid_rows",
+          "invalid_rows",
+          "succeeded_rows",
+          "skipped_rows",
+          "failed_rows",
+          "committed_at",
+          "created_at"
+        ],
+        "title": "ExcelBatchHistoryRead"
+      },
+      "ExcelCommitRowRead": {
+        "properties": {
+          "row_number": {
+            "type": "integer",
+            "title": "Row Number",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "business_key": {
+            "type": "string",
+            "title": "Business Key",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "commit_status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "skipped",
+              "failed"
+            ],
+            "title": "Commit Status",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "target_entity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Entity Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "row_number",
+          "business_key",
+          "commit_status",
+          "target_entity_id",
+          "message"
+        ],
+        "title": "ExcelCommitRowRead"
       },
       "ExistingDescription": {
         "properties": {
@@ -31655,6 +32773,200 @@
           "revision"
         ],
         "title": "FulfillmentRead"
+      },
+      "GoodsExcelPreviewRead": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "template_version": {
+            "type": "string",
+            "title": "Template Version",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "original_filename": {
+            "type": "string",
+            "title": "Original Filename",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "batch_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Code",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "valid_rows": {
+            "type": "integer",
+            "title": "Valid Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "invalid_rows": {
+            "type": "integer",
+            "title": "Invalid Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/GoodsExcelPreviewRowRead"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "batch_id",
+          "template_version",
+          "original_filename",
+          "batch_code",
+          "total_rows",
+          "valid_rows",
+          "invalid_rows",
+          "warnings",
+          "rows"
+        ],
+        "title": "GoodsExcelPreviewRead"
+      },
+      "GoodsExcelPreviewRowRead": {
+        "properties": {
+          "row_number": {
+            "type": "integer",
+            "title": "Row Number",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "sn": {
+            "type": "string",
+            "title": "Sn",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "资源名称"
+          },
+          "category_name": {
+            "type": "string",
+            "title": "Category Name",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "market_price": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Price",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "batch_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Code",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "image_count": {
+            "type": "integer",
+            "title": "Image Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "has_video": {
+            "type": "boolean",
+            "title": "Has Video",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "preview_status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "skip",
+              "invalid"
+            ],
+            "title": "Preview Status",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "row_number",
+          "sn",
+          "name",
+          "category_name",
+          "category_id",
+          "price",
+          "market_price",
+          "batch_code",
+          "image_count",
+          "has_video",
+          "preview_status",
+          "message"
+        ],
+        "title": "GoodsExcelPreviewRowRead"
       },
       "HTTPValidationError": {
         "properties": {
@@ -33966,6 +35278,199 @@
         ],
         "title": "OrderAcceptance"
       },
+      "OrderExcelPreviewRead": {
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Batch Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "template_version": {
+            "type": "string",
+            "title": "Template Version",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "original_filename": {
+            "type": "string",
+            "title": "Original Filename",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "valid_rows": {
+            "type": "integer",
+            "title": "Valid Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "skip_rows": {
+            "type": "integer",
+            "title": "Skip Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "invalid_rows": {
+            "type": "integer",
+            "title": "Invalid Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/OrderExcelPreviewRowRead"
+            },
+            "type": "array",
+            "title": "Rows",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "batch_id",
+          "template_version",
+          "original_filename",
+          "total_rows",
+          "valid_rows",
+          "skip_rows",
+          "invalid_rows",
+          "warnings",
+          "rows"
+        ],
+        "title": "OrderExcelPreviewRead"
+      },
+      "OrderExcelPreviewRowRead": {
+        "properties": {
+          "row_number": {
+            "type": "integer",
+            "title": "Row Number",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "order_no": {
+            "type": "string",
+            "title": "Order No",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id",
+            "description": "订单标识"
+          },
+          "current_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Status",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "target_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Status",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "member_level_column_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Level Column Value",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "estimated_points_change": {
+            "type": "integer",
+            "title": "Estimated Points Change",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "will_relist_product": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Will Relist Product",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "admin_remark_update": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Remark Update",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "preview_status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "skip",
+              "invalid"
+            ],
+            "title": "Preview Status",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "row_number",
+          "order_no",
+          "order_id",
+          "current_status",
+          "target_status",
+          "member_level_column_value",
+          "estimated_points_change",
+          "will_relist_product",
+          "admin_remark_update",
+          "preview_status",
+          "message"
+        ],
+        "title": "OrderExcelPreviewRowRead"
+      },
       "OrderItemRead": {
         "properties": {
           "id": {
@@ -35442,6 +36947,53 @@
           "total_pages"
         ],
         "title": "PageResult[DurableTaskRead]"
+      },
+      "PageResult_ExcelBatchHistoryRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExcelBatchHistoryRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[ExcelBatchHistoryRead]"
       },
       "PageResult_InventoryMovementRead_": {
         "properties": {
@@ -41746,6 +43298,70 @@
         ],
         "title": "ResponseModel[DirectOrderDetailRead]"
       },
+      "ResponseModel_DirectOrderMarkReadOut_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DirectOrderMarkReadOut",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[DirectOrderMarkReadOut]"
+      },
+      "ResponseModel_DirectOrderNoticeCountRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DirectOrderNoticeCountRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[DirectOrderNoticeCountRead]"
+      },
       "ResponseModel_DirectOrderRead_": {
         "properties": {
           "code": {
@@ -41809,6 +43425,70 @@
           "request_id"
         ],
         "title": "ResponseModel[DirectProductDetailRead]"
+      },
+      "ResponseModel_DirectSalesDashboardRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/DirectSalesDashboardRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[DirectSalesDashboardRead]"
+      },
+      "ResponseModel_ExcelBatchCommitOut_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ExcelBatchCommitOut",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[ExcelBatchCommitOut]"
       },
       "ResponseModel_FeedbackEligibilityRead_": {
         "properties": {
@@ -41905,6 +43585,38 @@
           "request_id"
         ],
         "title": "ResponseModel[FulfillmentRead]"
+      },
+      "ResponseModel_GoodsExcelPreviewRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/GoodsExcelPreviewRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[GoodsExcelPreviewRead]"
       },
       "ResponseModel_InventoryMovementRead_": {
         "properties": {
@@ -42290,6 +44002,38 @@
           "request_id"
         ],
         "title": "ResponseModel[OperationIntentRead]"
+      },
+      "ResponseModel_OrderExcelPreviewRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OrderExcelPreviewRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[OrderExcelPreviewRead]"
       },
       "ResponseModel_OrderRead_": {
         "properties": {
@@ -43154,6 +44898,38 @@
           "request_id"
         ],
         "title": "ResponseModel[PageResult[DurableTaskRead]]"
+      },
+      "ResponseModel_PageResult_ExcelBatchHistoryRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_ExcelBatchHistoryRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[ExcelBatchHistoryRead]]"
       },
       "ResponseModel_PageResult_InventoryMovementRead__": {
         "properties": {
