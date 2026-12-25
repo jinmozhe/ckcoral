@@ -1,10 +1,13 @@
-import type { DirectOrderRead } from "@ckcoral/api-client";
+import type { DirectOrderRead, ExcelBatchCommitOut, OrderExcelPreviewRead } from "@ckcoral/api-client";
 
 type DirectOrderStatus = DirectOrderRead["status"];
 import {
+  BellOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
+  DownloadOutlined,
   EyeOutlined,
+  FileExcelOutlined,
   ReloadOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
@@ -12,6 +15,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
   App,
+  Badge,
   Button,
   Card,
   Col,
@@ -24,11 +28,12 @@ import {
   Select,
   Space,
   Statistic,
+  Table,
   Tag,
   Timeline,
   Typography,
 } from "antd";
-import type { Key } from "react";
+import type { ChangeEvent, Key } from "react";
 import { useRef, useState } from "react";
 
 import { PageFrame } from "@/components/PageFrame";
@@ -36,6 +41,7 @@ import { ResourceTable } from "@/components/ResourceTable";
 import { StandardConfirmModal } from "@/components/StandardConfirmModal";
 import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { directCommerceApi } from "@/lib/api/direct-commerce";
+import { directExcelApi } from "@/lib/api/direct-excel";
 import { errorMessage } from "@/lib/api/http";
 
 const STATUS_META: Record<DirectOrderStatus, { label: string; color: string }> = {
@@ -53,6 +59,8 @@ export function DirectOrdersPage() {
   const canComplete = canAccess(admin, "orders:direct-complete");
   const canCancel = canAccess(admin, "orders:direct-cancel");
   const canRemark = canAccess(admin, "orders:remark");
+  const canExport = canAccess(admin, "orders:export");
+  const canImport = canAccess(admin, "orders:import");
 
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<DirectOrderStatus | undefined>(undefined);
@@ -69,7 +77,19 @@ export function DirectOrdersPage() {
     { kind: "complete" | "cancel"; orderIds: string[]; title: string; desc: string } | undefined
   >();
   const [submitting, setSubmitting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importPreview, setImportPreview] = useState<OrderExcelPreviewRead | null>(null);
+  const [importCommitResult, setImportCommitResult] = useState<ExcelBatchCommitOut | null>(null);
+  const [importBusy, setImportBusy] = useState(false);
   const lock = useRef(false);
+
+  const noticeQuery = useQuery({
+    queryKey: ["admin-direct-order-notice"],
+    queryFn: () => directExcelApi.newOrderNotice(),
+    enabled: allowed,
+    refetchInterval: 60000,
+  });
 
   const query = useQuery({
     queryKey: ["admin-direct-orders", page, status, keyword, startDate, endDate],
@@ -96,9 +116,75 @@ export function DirectOrdersPage() {
   };
 
   const refresh = async () => {
-    await client.invalidateQueries({ queryKey: ["admin-direct-orders"] });
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ["admin-direct-orders"] }),
+      client.invalidateQueries({ queryKey: ["admin-direct-order-notice"] }),
+    ]);
     if (detailOrderId) {
       await client.invalidateQueries({ queryKey: ["admin-direct-order-detail", detailOrderId] });
+    }
+  };
+
+  const handleMarkOrdersRead = async () => {
+    try {
+      await directExcelApi.markOrdersRead();
+      message.success("已更新您的新单提醒已读游标");
+      await client.invalidateQueries({ queryKey: ["admin-direct-order-notice"] });
+    } catch (caught) {
+      message.error(errorMessage(caught));
+    }
+  };
+
+  const handleExportXlsx = async () => {
+    setExporting(true);
+    try {
+      await directExcelApi.exportOrdersXlsx({
+        status,
+        keyword: keyword || undefined,
+        start_date: startDate || undefined,
+        end_date: endDate || undefined,
+      });
+      message.success("订单表格导出已开始下载");
+    } catch (caught) {
+      message.error(errorMessage(caught));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handlePreviewOrdersFile = async (event: ChangeEvent<globalThis.HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setImportBusy(true);
+    setImportCommitResult(null);
+    try {
+      const preview = await directExcelApi.previewOrders(file);
+      setImportPreview(preview);
+      message.success(
+        `识别模板 ${preview.template_version}：共 ${preview.total_rows} 行，可执行 ${preview.valid_rows} 行，异常 ${preview.invalid_rows} 行`,
+      );
+    } catch (caught) {
+      message.error(errorMessage(caught));
+    } finally {
+      setImportBusy(false);
+    }
+  };
+
+  const handleCommitOrdersImport = async () => {
+    if (!importPreview || importBusy) return;
+    setImportBusy(true);
+    try {
+      const result = await directExcelApi.commitOrders(importPreview.batch_id);
+      setImportCommitResult(result);
+      message.success(
+        `订单回导完成：成功 ${result.succeeded_rows}、跳过 ${result.skipped_rows}、失败 ${result.failed_rows}`,
+      );
+      await refresh();
+    } catch (caught) {
+      message.error(errorMessage(caught));
+    } finally {
+      setImportBusy(false);
     }
   };
 
@@ -164,7 +250,40 @@ export function DirectOrdersPage() {
   return (
     <PageFrame
       title="直购订单工作台"
-      description="统一管理 HKD 单件直购当面交收订单；单笔与批量成交/取消复用同一领域引擎，保障积分赠返、等级升级与封存释放一致。"
+      description="统一管理 HKD 单件直购当面交收订单；单笔、批量与 Excel 回导复用同一领域引擎，保障积分赠返、等级升级与封存释放一致。"
+      action={
+        allowed ? (
+          <Space wrap>
+            <Badge count={noticeQuery.data?.new_pending_count ?? 0} overflowCount={99}>
+              <Button icon={<BellOutlined />} onClick={() => void handleMarkOrdersRead()}>
+                新待交易单（总 {noticeQuery.data?.total_pending_count ?? 0}）· 标记已读
+              </Button>
+            </Badge>
+            {canExport && (
+              <Button
+                icon={<DownloadOutlined />}
+                loading={exporting}
+                onClick={() => void handleExportXlsx()}
+              >
+                导出筛选 Excel
+              </Button>
+            )}
+            {canImport && (
+              <Button
+                type="primary"
+                icon={<FileExcelOutlined />}
+                onClick={() => {
+                  setImportPreview(null);
+                  setImportCommitResult(null);
+                  setImportModalOpen(true);
+                }}
+              >
+                防错列回导订单
+              </Button>
+            )}
+          </Space>
+        ) : null
+      }
     >
       {!allowed ? (
         <Alert showIcon type="warning" title="当前账号缺少 orders:read 权限，无法查看直购订单。" />
@@ -517,6 +636,91 @@ export function DirectOrdersPage() {
           </Space>
         )}
       </Drawer>
+
+      <Modal
+        open={importModalOpen}
+        width={960}
+        title="直购订单防错列两阶段 Excel 回导"
+        onCancel={() => {
+          if (!importBusy) setImportModalOpen(false);
+        }}
+        footer={
+          <Space>
+            <Button disabled={importBusy} onClick={() => setImportModalOpen(false)}>
+              关闭
+            </Button>
+            {importPreview && !importCommitResult && importPreview.valid_rows > 0 && (
+              <Button type="primary" loading={importBusy} onClick={() => void handleCommitOrdersImport()}>
+                确认执行 {importPreview.valid_rows} 条订单变更
+              </Button>
+            )}
+          </Space>
+        }
+      >
+        <Space direction="vertical" style={{ width: "100%" }} size={12}>
+          <Alert
+            type="info"
+            showIcon
+            title="严格按表头名称解析「订单号」「订单状态」「运营备注」，兼容 9 列旧表与 10/11 列新导出表，彻底杜绝把会员等级当状态写入；仅修改订单交收状态与备注，不覆写会员资料。"
+          />
+          <input
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            disabled={importBusy}
+            onChange={(event) => void handlePreviewOrdersFile(event)}
+          />
+          {importPreview && (
+            <>
+              <Space wrap>
+                <Tag color="blue">识别模板：{importPreview.template_version}</Tag>
+                <Tag>总行数：{importPreview.total_rows}</Tag>
+                <Tag color="green">可执行：{importPreview.valid_rows}</Tag>
+                <Tag color="default">跳过：{importPreview.skip_rows}</Tag>
+                <Tag color="red">拦截异常：{importPreview.invalid_rows}</Tag>
+              </Space>
+              <Table
+                size="small"
+                rowKey="row_number"
+                pagination={{ pageSize: 8 }}
+                dataSource={importPreview.rows}
+                columns={[
+                  { title: "行号", dataIndex: "row_number", width: 65 },
+                  { title: "订单号", dataIndex: "order_no", width: 170 },
+                  { title: "现状态", dataIndex: "current_status", width: 110 },
+                  { title: "目标状态", dataIndex: "target_status", width: 110 },
+                  {
+                    title: "预计积分变动",
+                    dataIndex: "estimated_points_change",
+                    width: 110,
+                    render: (val: number) => (val > 0 ? `+${val}` : val),
+                  },
+                  {
+                    title: "预检结果",
+                    dataIndex: "preview_status",
+                    width: 90,
+                    render: (val: string) =>
+                      val === "ready" ? (
+                        <Tag color="green">执行</Tag>
+                      ) : val === "skip" ? (
+                        <Tag color="default">跳过</Tag>
+                      ) : (
+                        <Tag color="red">拒绝</Tag>
+                      ),
+                  },
+                  { title: "说明", dataIndex: "message" },
+                ]}
+              />
+            </>
+          )}
+          {importCommitResult && (
+            <Alert
+              type="success"
+              showIcon
+              title={`订单回导已完成：成功 ${importCommitResult.succeeded_rows} 行，跳过 ${importCommitResult.skipped_rows} 行，失败 ${importCommitResult.failed_rows} 行`}
+            />
+          )}
+        </Space>
+      </Modal>
     </PageFrame>
   );
 }

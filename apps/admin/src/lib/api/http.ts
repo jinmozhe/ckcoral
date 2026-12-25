@@ -145,6 +145,34 @@ export function jsonBody(value: unknown): string {
   return JSON.stringify(value);
 }
 
+export async function apiDownload(path: string, fallbackFilename: string): Promise<void> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    method: "GET",
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  const plainMatch = /filename="([^"]+)"/i.exec(disposition);
+  const filename = utf8Match?.[1]
+    ? decodeURIComponent(utf8Match[1])
+    : (plainMatch?.[1] ?? fallbackFilename);
+  const objectUrl = window.URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    window.URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "请求未完成，请稍后重试";
 }

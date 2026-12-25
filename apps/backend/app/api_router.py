@@ -9,6 +9,7 @@ from app.api.content_block_router import router as content_block_router
 from app.api.content_page_router import router as content_page_router
 from app.api.customer_admin_router import router as customer_admin_router
 from app.api.direct_commerce_router import router as direct_commerce_router
+from app.api.direct_excel_router import router as direct_excel_router
 from app.api.distribution_router import router as distribution_router
 from app.api.lifecycle_router import router as lifecycle_router
 from app.api.member_engagement_router import router as member_engagement_router
@@ -30,6 +31,7 @@ api_router.include_router(advertising_router)
 api_router.include_router(content_block_router)
 api_router.include_router(content_page_router)
 api_router.include_router(direct_commerce_router)
+api_router.include_router(direct_excel_router)
 api_router.include_router(member_engagement_router)
 api_router.include_router(customer_admin_router)
 api_router.include_router(catalog_router)

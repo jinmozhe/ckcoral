@@ -15,7 +15,13 @@ from .catalog import (
     SpecAttribute,
     SpecAttributeValue,
 )
-from .ckcoral_ops import CustomerFeedback, PointsRule
+from .ckcoral_ops import (
+    AdminOrderNoticeCursor,
+    CustomerFeedback,
+    ExcelImportBatch,
+    ExcelImportRow,
+    PointsRule,
+)
 from .commerce_lifecycle import (
     Fulfillment,
     FulfillmentEvent,
@@ -89,7 +95,10 @@ __all__ = [
     "SpecAttribute",
     "SpecAttributeValue",
     "CartItem",
+    "AdminOrderNoticeCursor",
     "CustomerFeedback",
+    "ExcelImportBatch",
+    "ExcelImportRow",
     "PointsRule",
     "CommissionAmountRule",
     "CommissionDistributionRule",

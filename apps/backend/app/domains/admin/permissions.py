@@ -73,6 +73,7 @@ class PermissionCode(StrEnum):
     PRODUCTS_CREATE = "products:create"
     PRODUCTS_UPDATE = "products:update"
     PRODUCTS_BATCH_SEAL = "products:batch-seal"
+    PRODUCTS_IMPORT = "products:import"
     INVENTORY_READ = "inventory:read"
     INVENTORY_ADJUST = "inventory:adjust"
     SHIPPING_READ = "shipping:read"
@@ -123,6 +124,8 @@ class PermissionCode(StrEnum):
     ORDERS_DIRECT_COMPLETE = "orders:direct-complete"
     ORDERS_DIRECT_CANCEL = "orders:direct-cancel"
     ORDERS_REMARK = "orders:remark"
+    ORDERS_IMPORT = "orders:import"
+    DASHBOARD_DIRECT_READ = "dashboard:direct-read"
     REFUNDS_READ = "refunds:read"
     FULFILLMENTS_DELIVER_VIRTUAL = "fulfillments:deliver-virtual"
     REFUNDS_REVIEW = "refunds:review"
@@ -201,6 +204,8 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("orders:direct-complete", "直购当面成交确认", "单笔、批量或回导确认直购订单线下当面交收完成"),
     PermissionDefinition("orders:direct-cancel", "直购客服取消", "客服单笔、批量或回导取消待交易直购订单并返分释放"),
     PermissionDefinition("orders:remark", "编辑订单运营备注", "维护订单内部备注，不修改金额或状态"),
+    PermissionDefinition("orders:import", "直购订单表格回导", "上传 Excel 预检并防错列回导直购订单状态"),
+    PermissionDefinition("dashboard:direct-read", "查看直购销量看板", "按日或按周查看直购成交笔数与金额趋势"),
     PermissionDefinition("refunds:read", "查看退款", "查看退款申请及审核版本"),
     PermissionDefinition("product-categories:read", "查看商品分类", "查看商品分类树"),
     PermissionDefinition("product-categories:create", "创建商品分类", "创建三级商品分类"),
@@ -209,6 +214,7 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("products:create", "创建商品", "创建商品、稳定 SKU 与零库存账户"),
     PermissionDefinition("products:update", "修改商品", "修改商品资料、SKU 和上下架"),
     PermissionDefinition("products:batch-seal", "批次封存与开售", "执行直购商品整批封存、开售预览与一键上架"),
+    PermissionDefinition("products:import", "商品表格批量导入", "上传 Excel 预检并批量创建未封存直购商品"),
     PermissionDefinition("inventory:read", "查看库存", "查看 SKU 库存与调整流水"),
     PermissionDefinition("inventory:adjust", "调整库存", "按幂等请求调整库存并记录流水"),
     PermissionDefinition("shipping:read", "查看运费模板", "查看运费模板和试算运费"),
@@ -267,7 +273,7 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
 
 PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG)
 ROLE_ASSIGNABLE_PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG if item.assignable_to_roles)
-CATALOG_VERSION = "2026-12-25.3"
+CATALOG_VERSION = "2026-12-25.4"
 
 __all__ = [
     "CATALOG_VERSION",

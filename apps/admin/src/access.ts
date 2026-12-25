@@ -24,8 +24,9 @@ export default function access(initialState?: AdminInitialState) {
     canSpecAttributes: has("spec-attributes:read"),
     canInventory: has("inventory:read"),
     canShipping: ["shipping:read", "settings:order-shipping:read"].some(has),
-    canTrade: ["orders:read", "refunds:read", "payments:read", "reconciliation:read"].some(has),
+    canTrade: ["orders:read", "refunds:read", "payments:read", "reconciliation:read", "dashboard:direct-read"].some(has),
     canOrders: has("orders:read"),
+    canDirectDashboard: has("dashboard:direct-read"),
     canRefunds: has("refunds:read"),
     canMembership: [
       "user-addresses:read",
