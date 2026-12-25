@@ -18,7 +18,11 @@ export function AccountCenter({ initialUser, siteProfile }: { initialUser: Consu
   const user = useQuery({ queryKey: ["current-user"], queryFn: () => webAuthApi.me(), initialData: initialUser });
   const [sessionPage, setSessionPage] = useState(1);
   const sessions = useQuery({ queryKey: ["login-sessions", sessionPage], queryFn: ({ signal }) => webAuthApi.sessions(signal, sessionPage) });
+  const [username, setUsername] = useState(initialUser.username);
   const [name, setName] = useState(initialUser.display_name ?? "");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -67,13 +71,67 @@ export function AccountCenter({ initialUser, siteProfile }: { initialUser: Consu
       {success && <p role="status" className="form-success">{success}</p>}
       {user.error && <p role="alert">资料更新失败：{errorMessage(user.error)} <button onClick={() => void user.refetch()}>重试</button></p>}
       <div className="shop-panel">
-        <h2>个人资料</h2><p>已验证手机号：{user.data.phone_masked ?? "未绑定"}</p>
-        <AvatarUploader value={user.data.avatar} disabled={busy} onUploaded={(asset) => void act(() => webAuthApi.updateAvatar(asset.id), "头像已更新")} />
-        {user.data.avatar && <button className="secondary-action" disabled={busy} onClick={() => setRemoveAvatar(true)}>移除头像</button>}
-        {removeAvatar && <div className="form-alert" role="alert"><span>确定移除已保存的头像？</span><button disabled={busy} onClick={() => void act(() => webAuthApi.updateAvatar(null), "头像已移除")}>确定</button><button disabled={busy} onClick={() => setRemoveAvatar(false)}>取消</button></div>}
-        <form className="settings-form" onSubmit={(event) => { event.preventDefault(); void act(() => webAuthApi.update({ display_name: name }), "资料已保存"); }}>
-          <label htmlFor="display-name">昵称</label><input id="display-name" maxLength={100} required value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
-          <button className="primary-action" disabled={busy}>保存资料</button>
+        <h2>個人資料</h2>
+        <p>當前用戶名：{user.data.username}</p>
+        <p>已驗證手機號：{user.data.phone_masked ?? "未綁定"}（如需更換手機號請聯繫客服）</p>
+        <AvatarUploader value={user.data.avatar} disabled={busy} onUploaded={(asset) => void act(() => webAuthApi.updateAvatar(asset.id), "頭像已更新")} />
+        {user.data.avatar && <button className="secondary-action" disabled={busy} onClick={() => setRemoveAvatar(true)}>移除頭像</button>}
+        {removeAvatar && <div className="form-alert" role="alert"><span>確定移除已保存的頭像？</span><button disabled={busy} onClick={() => void act(() => webAuthApi.updateAvatar(null), "頭像已移除")}>確定</button><button disabled={busy} onClick={() => setRemoveAvatar(false)}>取消</button></div>}
+        <form
+          className="settings-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const normalizedUsername = username.trim().toLowerCase();
+            if (!/^[a-z0-9_]{3,30}$/.test(normalizedUsername)) {
+              setError("用戶名須為 3 至 30 位英文字母、數字或下劃線");
+              return;
+            }
+            void act(
+              () =>
+                webAuthApi.update({
+                  username: normalizedUsername,
+                  display_name: name.trim() || normalizedUsername,
+                }),
+              "個人資料已保存",
+            );
+          }}
+        >
+          <label htmlFor="profile-username">用戶名</label>
+          <input id="profile-username" minLength={3} maxLength={30} required value={username} onChange={(event) => setUsername(event.target.value)} disabled={busy} />
+          <label htmlFor="display-name">暱稱</label>
+          <input id="display-name" maxLength={100} required value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
+          <button className="primary-action" disabled={busy}>保存資料</button>
+        </form>
+      </div>
+      <div className="shop-panel">
+        <h2>修改登錄密碼</h2>
+        <form
+          className="settings-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (newPassword.length < 6 || newPassword.length > 30) {
+              setError("新密碼長度須為 6 至 30 位");
+              return;
+            }
+            if (newPassword !== confirmNewPassword) {
+              setError("兩次輸入的新密碼不一致");
+              return;
+            }
+            void act(async () => {
+              await webAuthApi.changePassword({ current_password: currentPassword, new_password: newPassword });
+              setCurrentPassword("");
+              setNewPassword("");
+              setConfirmNewPassword("");
+            }, "登錄密碼已更新，其他設備已自動下線");
+          }}
+        >
+          <label htmlFor="current-password">當前密碼</label>
+          <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} disabled={busy} />
+          <label htmlFor="new-password">新密碼（6 至 30 位）</label>
+          <input id="new-password" type="password" autoComplete="new-password" minLength={6} maxLength={30} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={busy} />
+          <label htmlFor="confirm-new-password">確認新密碼</label>
+          <input id="confirm-new-password" type="password" autoComplete="new-password" minLength={6} maxLength={30} required value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} disabled={busy} />
+          <button className="primary-action" disabled={busy}>確認修改密碼</button>
         </form>
       </div>
       <div className="shop-panel"><h2>登录设备</h2>

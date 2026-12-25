@@ -51,6 +51,11 @@ class User(UUIDPrimaryKeyMixin, SoftDeleteMixin, TimestampMixin, Base):
             name="ck_users_verified_phone",
         ),
         CheckConstraint("credential_version >= 1", name="ck_users_credential_version_positive"),
+        CheckConstraint(
+            "(agreed_terms_version IS NULL AND agreed_terms_at IS NULL) OR "
+            "(agreed_terms_version IS NOT NULL AND agreed_terms_version > 0 AND agreed_terms_at IS NOT NULL)",
+            name="ck_users_agreed_terms",
+        ),
         UniqueConstraint("phone_e164", name="uq_users_phone_e164"),
         CheckConstraint(
             "(deleted_at IS NULL AND deleted_by_id IS NULL AND deleted_by_type IS NULL) "
@@ -77,6 +82,12 @@ class User(UUIDPrimaryKeyMixin, SoftDeleteMixin, TimestampMixin, Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, comment="是否允许登录")
     credential_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, comment="凭据版本")
+    agreed_terms_version: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, default=None, comment="注册时同意的条款协议版本号"
+    )
+    agreed_terms_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None, comment="注册同意条款协议时间（UTC）"
+    )
     sessions: Mapped[list["UserSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
     @property

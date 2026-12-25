@@ -19,6 +19,10 @@ class PermissionCode(StrEnum):
     BLOCKS_CREATE = "blocks:create"
     BLOCKS_UPDATE = "blocks:update"
     BLOCKS_DELETE = "blocks:delete"
+    PAGES_READ = "pages:read"
+    PAGES_CREATE = "pages:create"
+    PAGES_UPDATE = "pages:update"
+    PAGES_DELETE = "pages:delete"
     BRANDS_READ = "brands:read"
     BRANDS_CREATE = "brands:create"
     BRANDS_UPDATE = "brands:update"
@@ -136,6 +140,10 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("blocks:create", "创建内容碎片", "创建安全图文内容"),
     PermissionDefinition("blocks:update", "修改内容碎片", "修改内容及批量启停"),
     PermissionDefinition("blocks:delete", "删除内容碎片", "删除内容及解除资产引用"),
+    PermissionDefinition("pages:read", "查看独立单页", "查询协议、权益及帮助等独立单页"),
+    PermissionDefinition("pages:create", "创建独立单页", "创建独立单页与服务条款"),
+    PermissionDefinition("pages:update", "修改独立单页", "修改独立单页正文、版本及批量启停"),
+    PermissionDefinition("pages:delete", "删除独立单页", "删除非受保护的独立单页"),
     PermissionDefinition("brands:read", "查看品牌", "查看商品品牌资料"),
     PermissionDefinition("brands:create", "创建品牌", "创建商品品牌及图片引用"),
     PermissionDefinition("brands:update", "修改品牌", "修改品牌资料和启用状态"),
@@ -241,7 +249,7 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
 
 PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG)
 ROLE_ASSIGNABLE_PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG if item.assignable_to_roles)
-CATALOG_VERSION = "2026-12-07.1"
+CATALOG_VERSION = "2026-12-25.1"
 
 __all__ = [
     "CATALOG_VERSION",

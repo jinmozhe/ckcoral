@@ -4266,11 +4266,17 @@ export type ConsumerPointsRead = {
  */
 export type ConsumerProfileUpdate = {
     /**
+     * Username
+     *
+     * 新用户名（3 至 30 位字母、数字或下划线）
+     */
+    username?: string | null;
+    /**
      * Display Name
      *
-     * 展示名称
+     * 展示昵称
      */
-    display_name: string;
+    display_name?: string | null;
 };
 
 /**
@@ -4679,6 +4685,12 @@ export type ConsumerUserRead = {
      * 资源唯一标识
      */
     id: string;
+    /**
+     * Username
+     *
+     * 登录用户名
+     */
+    username: string;
     /**
      * Display Name
      *
@@ -5199,6 +5211,270 @@ export type ContentBlockUpdate = {
      * 当前编辑版本号
      */
     revision: number;
+};
+
+/**
+ * ContentPageCreate
+ */
+export type ContentPageCreate = {
+    /**
+     * Slug
+     *
+     * 全站唯一单页路径别名（如 term），创建后不可修改
+     */
+    slug: string;
+    /**
+     * Category Code
+     *
+     * 单页分类编码
+     */
+    category_code?: 'legal' | 'membership' | 'help' | 'general';
+    /**
+     * Title
+     *
+     * 单页标题
+     */
+    title: string;
+    /**
+     * Content Html
+     *
+     * 受限 HTML 正文
+     */
+    content_html?: string;
+    /**
+     * Sort Order
+     *
+     * 排序权重，值越小越靠前，空则自动排最后
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 启用状态
+     */
+    is_active?: boolean;
+    /**
+     * Remark
+     *
+     * 运营内部备注
+     */
+    remark?: string;
+};
+
+/**
+ * ContentPageListItem
+ */
+export type ContentPageListItem = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Slug
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    slug: string;
+    /**
+     * Category Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_code: 'legal' | 'membership' | 'help' | 'general';
+    /**
+     * Title
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    title: string;
+    /**
+     * Content Format
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    content_format: 'page_html_v1';
+    /**
+     * Plain Text Preview
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    plain_text_preview: string;
+    /**
+     * Version
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    version: number;
+    /**
+     * Sort Order
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sort_order: number | null;
+    /**
+     * Is Active
+     *
+     * 资源当前是否启用
+     */
+    is_active: boolean;
+    /**
+     * Remark
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    remark: string;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
+ * ContentPageRead
+ */
+export type ContentPageRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Slug
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    slug: string;
+    /**
+     * Category Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_code: 'legal' | 'membership' | 'help' | 'general';
+    /**
+     * Title
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    title: string;
+    /**
+     * Content Format
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    content_format: 'page_html_v1';
+    /**
+     * Content Html
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    content_html: string;
+    /**
+     * Version
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    version: number;
+    /**
+     * Sort Order
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sort_order: number | null;
+    /**
+     * Is Active
+     *
+     * 资源当前是否启用
+     */
+    is_active: boolean;
+    /**
+     * Remark
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    remark: string;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
+ * ContentPageUpdate
+ */
+export type ContentPageUpdate = {
+    /**
+     * Revision
+     *
+     * 编辑乐观锁版本号
+     */
+    revision: number;
+    /**
+     * Category Code
+     *
+     * 单页分类编码
+     */
+    category_code: 'legal' | 'membership' | 'help' | 'general';
+    /**
+     * Title
+     *
+     * 单页标题
+     */
+    title: string;
+    /**
+     * Content Html
+     *
+     * 受限 HTML 正文
+     */
+    content_html?: string;
+    /**
+     * Sort Order
+     *
+     * 排序权重，值越小越靠前，空则自动排最后
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 启用状态
+     */
+    is_active: boolean;
+    /**
+     * Remark
+     *
+     * 运营内部备注
+     */
+    remark?: string;
 };
 
 /**
@@ -7736,6 +8012,42 @@ export type PageResultContentBlockListItem = {
 };
 
 /**
+ * PageResult[ContentPageListItem]
+ */
+export type PageResultContentPageListItem = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<ContentPageListItem>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
  * PageResult[DurableTaskRead]
  */
 export type PageResultDurableTaskRead = {
@@ -9787,6 +10099,108 @@ export type PublicContentBlockRead = {
      * 最近更新时间，未命中时为空
      */
     updated_at?: string | null;
+};
+
+/**
+ * PublicContentPageRead
+ */
+export type PublicContentPageRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Slug
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    slug: string;
+    /**
+     * Category Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_code: 'legal' | 'membership' | 'help' | 'general';
+    /**
+     * Title
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    title: string;
+    /**
+     * Content Format
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    content_format: 'page_html_v1';
+    /**
+     * Content Html
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    content_html: string;
+    /**
+     * Version
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    version: number;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
+ * PublicContentPageSummary
+ */
+export type PublicContentPageSummary = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Slug
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    slug: string;
+    /**
+     * Category Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    category_code: 'legal' | 'membership' | 'help' | 'general';
+    /**
+     * Title
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    title: string;
+    /**
+     * Version
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    version: number;
+    /**
+     * Sort Order
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sort_order: number | null;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
 };
 
 /**
@@ -11934,6 +12348,34 @@ export type ResponseModelContentBlockRead = {
 };
 
 /**
+ * ResponseModel[ContentPageRead]
+ */
+export type ResponseModelContentPageRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: ContentPageRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[CustomerOverviewRead]
  */
 export type ResponseModelCustomerOverviewRead = {
@@ -12851,6 +13293,34 @@ export type ResponseModelPageResultContentBlockListItem = {
      * 响应业务数据
      */
     data: PageResultContentBlockListItem;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[ContentPageListItem]]
+ */
+export type ResponseModelPageResultContentPageListItem = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultContentPageListItem;
     /**
      * Request Id
      *
@@ -13784,6 +14254,34 @@ export type ResponseModelPublicContentBlockRead = {
 };
 
 /**
+ * ResponseModel[PublicContentPageRead]
+ */
+export type ResponseModelPublicContentPageRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PublicContentPageRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[PublicProductDetailRead]
  */
 export type ResponseModelPublicProductDetailRead = {
@@ -14611,6 +15109,36 @@ export type ResponseModelListPublicContentBlockRead = {
      * 响应业务数据
      */
     data: Array<PublicContentBlockRead>;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[list[PublicContentPageSummary]]
+ */
+export type ResponseModelListPublicContentPageSummary = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * Data
+     *
+     * 响应业务数据
+     */
+    data: Array<PublicContentPageSummary>;
     /**
      * Request Id
      *
@@ -15624,7 +16152,7 @@ export type SmsLoginIn = {
     /**
      * Phone
      *
-     * 中国大陆手机号，使用 +86 前缀
+     * 支持香港 8 位手机号（+852）或中国大陆手机号（+86）
      */
     phone: string;
     /**
@@ -15648,9 +16176,15 @@ export type SmsSendIn = {
     /**
      * Phone
      *
-     * 中国大陆手机号，使用 +86 前缀
+     * 支持香港 8 位手机号（+852）或中国大陆手机号（+86）
      */
     phone: string;
+    /**
+     * Purpose
+     *
+     * 短信验证码业务用途：login/register/reset_password
+     */
+    purpose?: 'login' | 'register' | 'reset_password';
 };
 
 /**
@@ -16174,6 +16708,12 @@ export type UserRestoreBatchIn = {
  */
 export type UserUpdateIn = {
     /**
+     * Username
+     *
+     * 登录用户名
+     */
+    username?: string | null;
+    /**
      * Display Name
      *
      * 展示名称
@@ -16363,6 +16903,114 @@ export type WebCapabilitiesRead = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     registration_enabled: boolean;
+    /**
+     * Password Login Enabled
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    password_login_enabled?: boolean;
+    /**
+     * Guest Browse Enabled
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    guest_browse_enabled?: boolean;
+};
+
+/**
+ * WebPasswordLoginIn
+ */
+export type WebPasswordLoginIn = {
+    /**
+     * Identifier
+     *
+     * 用户名、8 位香港手机号或完整 E.164 手机号
+     */
+    identifier: string;
+    /**
+     * Password
+     *
+     * 登录密码
+     */
+    password: string;
+};
+
+/**
+ * WebPasswordResetIn
+ */
+export type WebPasswordResetIn = {
+    /**
+     * Phone
+     *
+     * 已登记手机号（支持 +852 与 +86）
+     */
+    phone: string;
+    /**
+     * Challenge Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    challenge_id: string;
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * New Password
+     *
+     * 新登录密码（6 至 64 位）
+     */
+    new_password: string;
+};
+
+/**
+ * WebRegisterIn
+ */
+export type WebRegisterIn = {
+    /**
+     * Phone
+     *
+     * 已接收短信验证码的手机号（支持 +852 与 +86）
+     */
+    phone: string;
+    /**
+     * Challenge Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    challenge_id: string;
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Username
+     *
+     * 会员用户名（3 至 30 位字母、数字或下划线）
+     */
+    username: string;
+    /**
+     * Password
+     *
+     * 登录密码（6 至 64 位）
+     */
+    password: string;
+    /**
+     * Agreed Terms
+     *
+     * 是否已阅读并同意注册服务协议
+     */
+    agreed_terms: boolean;
+    /**
+     * Agreed Terms Version
+     *
+     * 客户端展示的注册协议版本号，用于一致性校验
+     */
+    agreed_terms_version?: number | null;
 };
 
 /**
@@ -17353,6 +18001,291 @@ export type ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostResponses = {
 };
 
 export type ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostResponse = ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostResponses[keyof ContentBlocksDeleteBatchApiV1AdminBlocksDeleteBatchPostResponses];
+
+export type PublicContentPageApiV1PagesSlugGetData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         *
+         * 独立单页唯一路径别名，如 term
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/api/v1/pages/{slug}';
+};
+
+export type PublicContentPageApiV1PagesSlugGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PublicContentPageApiV1PagesSlugGetError = PublicContentPageApiV1PagesSlugGetErrors[keyof PublicContentPageApiV1PagesSlugGetErrors];
+
+export type PublicContentPageApiV1PagesSlugGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPublicContentPageRead;
+};
+
+export type PublicContentPageApiV1PagesSlugGetResponse = PublicContentPageApiV1PagesSlugGetResponses[keyof PublicContentPageApiV1PagesSlugGetResponses];
+
+export type PublicContentPagesApiV1PagesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Category Code
+         *
+         * 按单页分类筛选
+         */
+        category_code?: 'legal' | 'membership' | 'help' | 'general' | null;
+    };
+    url: '/api/v1/pages';
+};
+
+export type PublicContentPagesApiV1PagesGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PublicContentPagesApiV1PagesGetError = PublicContentPagesApiV1PagesGetErrors[keyof PublicContentPagesApiV1PagesGetErrors];
+
+export type PublicContentPagesApiV1PagesGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelListPublicContentPageSummary;
+};
+
+export type PublicContentPagesApiV1PagesGetResponse = PublicContentPagesApiV1PagesGetResponses[keyof PublicContentPagesApiV1PagesGetResponses];
+
+export type AdminContentPagesApiV1AdminPagesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         *
+         * 页码，从一开始
+         */
+        page?: number;
+        /**
+         * Page Size
+         *
+         * 每页数量
+         */
+        page_size?: number;
+        /**
+         * Search
+         *
+         * 按路径别名、标题或备注模糊搜索
+         */
+        search?: string | null;
+        /**
+         * Category Code
+         *
+         * 按分类筛选
+         */
+        category_code?: 'legal' | 'membership' | 'help' | 'general' | null;
+        /**
+         * Is Active
+         *
+         * 按启用状态筛选
+         */
+        is_active?: boolean | null;
+    };
+    url: '/api/v1/admin/pages';
+};
+
+export type AdminContentPagesApiV1AdminPagesGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminContentPagesApiV1AdminPagesGetError = AdminContentPagesApiV1AdminPagesGetErrors[keyof AdminContentPagesApiV1AdminPagesGetErrors];
+
+export type AdminContentPagesApiV1AdminPagesGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultContentPageListItem;
+};
+
+export type AdminContentPagesApiV1AdminPagesGetResponse = AdminContentPagesApiV1AdminPagesGetResponses[keyof AdminContentPagesApiV1AdminPagesGetResponses];
+
+export type CreateContentPageApiV1AdminPagesPostData = {
+    body: ContentPageCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/pages';
+};
+
+export type CreateContentPageApiV1AdminPagesPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type CreateContentPageApiV1AdminPagesPostError = CreateContentPageApiV1AdminPagesPostErrors[keyof CreateContentPageApiV1AdminPagesPostErrors];
+
+export type CreateContentPageApiV1AdminPagesPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelContentPageRead;
+};
+
+export type CreateContentPageApiV1AdminPagesPostResponse = CreateContentPageApiV1AdminPagesPostResponses[keyof CreateContentPageApiV1AdminPagesPostResponses];
+
+export type DeleteContentPageApiV1AdminPagesPageIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Page Id
+         */
+        page_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/pages/{page_id}';
+};
+
+export type DeleteContentPageApiV1AdminPagesPageIdDeleteErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteContentPageApiV1AdminPagesPageIdDeleteError = DeleteContentPageApiV1AdminPagesPageIdDeleteErrors[keyof DeleteContentPageApiV1AdminPagesPageIdDeleteErrors];
+
+export type DeleteContentPageApiV1AdminPagesPageIdDeleteResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelNoneType;
+};
+
+export type DeleteContentPageApiV1AdminPagesPageIdDeleteResponse = DeleteContentPageApiV1AdminPagesPageIdDeleteResponses[keyof DeleteContentPageApiV1AdminPagesPageIdDeleteResponses];
+
+export type AdminContentPageDetailApiV1AdminPagesPageIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Page Id
+         */
+        page_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/pages/{page_id}';
+};
+
+export type AdminContentPageDetailApiV1AdminPagesPageIdGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminContentPageDetailApiV1AdminPagesPageIdGetError = AdminContentPageDetailApiV1AdminPagesPageIdGetErrors[keyof AdminContentPageDetailApiV1AdminPagesPageIdGetErrors];
+
+export type AdminContentPageDetailApiV1AdminPagesPageIdGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelContentPageRead;
+};
+
+export type AdminContentPageDetailApiV1AdminPagesPageIdGetResponse = AdminContentPageDetailApiV1AdminPagesPageIdGetResponses[keyof AdminContentPageDetailApiV1AdminPagesPageIdGetResponses];
+
+export type UpdateContentPageApiV1AdminPagesPageIdPutData = {
+    body: ContentPageUpdate;
+    path: {
+        /**
+         * Page Id
+         */
+        page_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/pages/{page_id}';
+};
+
+export type UpdateContentPageApiV1AdminPagesPageIdPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateContentPageApiV1AdminPagesPageIdPutError = UpdateContentPageApiV1AdminPagesPageIdPutErrors[keyof UpdateContentPageApiV1AdminPagesPageIdPutErrors];
+
+export type UpdateContentPageApiV1AdminPagesPageIdPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelContentPageRead;
+};
+
+export type UpdateContentPageApiV1AdminPagesPageIdPutResponse = UpdateContentPageApiV1AdminPagesPageIdPutResponses[keyof UpdateContentPageApiV1AdminPagesPageIdPutResponses];
+
+export type ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchData = {
+    body: ActiveStatusBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/pages/status/batch';
+};
+
+export type ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchError = ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchErrors[keyof ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchErrors];
+
+export type ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchResponse = ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchResponses[keyof ContentPagesStatusBatchApiV1AdminPagesStatusBatchPatchResponses];
+
+export type ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostData = {
+    body: VersionedBatch;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/pages/delete/batch';
+};
+
+export type ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostError = ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostErrors[keyof ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostErrors];
+
+export type ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostResponse = ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostResponses[keyof ContentPagesDeleteBatchApiV1AdminPagesDeleteBatchPostResponses];
 
 export type OverviewApiV1AdminUsersUserIdOverviewGetData = {
     body?: never;
@@ -22932,6 +23865,106 @@ export type SendSmsApiV1AuthWebSmsPostResponses = {
 };
 
 export type SendSmsApiV1AuthWebSmsPostResponse = SendSmsApiV1AuthWebSmsPostResponses[keyof SendSmsApiV1AuthWebSmsPostResponses];
+
+export type RegisterApiV1AuthWebRegisterPostData = {
+    body: WebRegisterIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/web/register';
+};
+
+export type RegisterApiV1AuthWebRegisterPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type RegisterApiV1AuthWebRegisterPostError = RegisterApiV1AuthWebRegisterPostErrors[keyof RegisterApiV1AuthWebRegisterPostErrors];
+
+export type RegisterApiV1AuthWebRegisterPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelWebSessionRead;
+};
+
+export type RegisterApiV1AuthWebRegisterPostResponse = RegisterApiV1AuthWebRegisterPostResponses[keyof RegisterApiV1AuthWebRegisterPostResponses];
+
+export type PasswordLoginApiV1AuthWebPasswordLoginPostData = {
+    body: WebPasswordLoginIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/web/password-login';
+};
+
+export type PasswordLoginApiV1AuthWebPasswordLoginPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PasswordLoginApiV1AuthWebPasswordLoginPostError = PasswordLoginApiV1AuthWebPasswordLoginPostErrors[keyof PasswordLoginApiV1AuthWebPasswordLoginPostErrors];
+
+export type PasswordLoginApiV1AuthWebPasswordLoginPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelWebSessionRead;
+};
+
+export type PasswordLoginApiV1AuthWebPasswordLoginPostResponse = PasswordLoginApiV1AuthWebPasswordLoginPostResponses[keyof PasswordLoginApiV1AuthWebPasswordLoginPostResponses];
+
+export type PasswordResetApiV1AuthWebPasswordResetPostData = {
+    body: WebPasswordResetIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/web/password-reset';
+};
+
+export type PasswordResetApiV1AuthWebPasswordResetPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PasswordResetApiV1AuthWebPasswordResetPostError = PasswordResetApiV1AuthWebPasswordResetPostErrors[keyof PasswordResetApiV1AuthWebPasswordResetPostErrors];
+
+export type PasswordResetApiV1AuthWebPasswordResetPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelNoneType;
+};
+
+export type PasswordResetApiV1AuthWebPasswordResetPostResponse = PasswordResetApiV1AuthWebPasswordResetPostResponses[keyof PasswordResetApiV1AuthWebPasswordResetPostResponses];
+
+export type PasswordChangeApiV1AuthWebPasswordChangePostData = {
+    body: PasswordChangeIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/web/password-change';
+};
+
+export type PasswordChangeApiV1AuthWebPasswordChangePostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type PasswordChangeApiV1AuthWebPasswordChangePostError = PasswordChangeApiV1AuthWebPasswordChangePostErrors[keyof PasswordChangeApiV1AuthWebPasswordChangePostErrors];
+
+export type PasswordChangeApiV1AuthWebPasswordChangePostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelRefreshSessionOut;
+};
+
+export type PasswordChangeApiV1AuthWebPasswordChangePostResponse = PasswordChangeApiV1AuthWebPasswordChangePostResponses[keyof PasswordChangeApiV1AuthWebPasswordChangePostResponses];
 
 export type LoginApiV1AuthWebLoginPostData = {
     body: SmsLoginIn;

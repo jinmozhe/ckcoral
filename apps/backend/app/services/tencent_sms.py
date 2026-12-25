@@ -7,6 +7,7 @@ import json
 import secrets
 import time
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID
 
 import httpx
@@ -20,6 +21,8 @@ from app.core.exceptions import AppException
 from app.core.identifiers import new_uuid7
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import token_digest
+
+SmsPurpose = Literal["login", "register", "reset_password"]
 
 _SMS_CALL_FAILURES = (httpx.HTTPError, TimeoutError, ValueError)
 
@@ -69,13 +72,13 @@ class SmsChallenges:
         self.http = http
         self.keys = cache_keys(settings)
 
-    def _key(self, phone: str, challenge_id: UUID) -> str:
+    def _key(self, phone: str, challenge_id: UUID, purpose: SmsPurpose) -> str:
         _, key = self.settings.validate_web_login()
-        return self.keys.web_session(f"sms:{token_digest(phone, key)}:{challenge_id}")
+        return self.keys.web_session(f"sms:{purpose}:{token_digest(phone, key)}:{challenge_id}")
 
-    async def send(self, phone: str) -> UUID:
+    async def send(self, phone: str, *, purpose: SmsPurpose = "login") -> UUID:
         if not self.settings.web_login_enabled or self.redis is None or self.http is None:
-            raise _unavailable("网页短信登录尚未开放")
+            raise _unavailable("网页短信服务尚未开放")
         _, key = self.settings.validate_web_login()
         identity = token_digest(phone, key)
         for suffix, limit, seconds in (("minute", 1, 60), ("hour", 5, 3600), ("day", 10, 86400)):
@@ -123,16 +126,20 @@ class SmsChallenges:
             raise _unavailable()
         challenge_id = new_uuid7()
         try:
-            await self.redis.set(self._key(phone, challenge_id), token_digest(f"{phone}:{code}", key), ex=300)
+            await self.redis.set(
+                self._key(phone, challenge_id, purpose),
+                token_digest(f"{purpose}:{phone}:{code}", key),
+                ex=300,
+            )
         except RedisError:
             raise _unavailable("验证码保存失败，请稍后重新获取") from None
         return challenge_id
 
-    async def consume(self, phone: str, challenge_id: UUID, code: str) -> None:
+    async def consume(self, phone: str, challenge_id: UUID, code: str, *, purpose: SmsPurpose = "login") -> None:
         if not self.settings.web_login_enabled or self.redis is None:
-            raise _unavailable("网页短信登录尚未开放")
+            raise _unavailable("网页短信服务尚未开放")
         _, secret = self.settings.validate_web_login()
-        key = self._key(phone, challenge_id)
+        key = self._key(phone, challenge_id, purpose)
         await enforce_rate_limit(
             self.redis,
             key=self.keys.login_ip(f"sms-verify:{token_digest(self.ip or 'unknown', secret)}"),
@@ -140,7 +147,9 @@ class SmsChallenges:
             window_seconds=900,
         )
         try:
-            valid = await self.redis.eval(_VERIFY, 2, key, f"{key}:attempts", token_digest(f"{phone}:{code}", secret))
+            valid = await self.redis.eval(
+                _VERIFY, 2, key, f"{key}:attempts", token_digest(f"{purpose}:{phone}:{code}", secret)
+            )
         except RedisError:
             raise _unavailable() from None
         if valid != 1:

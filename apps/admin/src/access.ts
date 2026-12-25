@@ -4,9 +4,10 @@ export default function access(initialState?: AdminInitialState) {
   const admin = initialState?.currentAdmin;
   const has = (permission: string) => Boolean(admin && (admin.is_superuser || admin.permissions.includes(permission)));
   return {
-    canContent: ["ads:read", "blocks:read"].some(has),
+    canContent: ["ads:read", "blocks:read", "pages:read"].some(has),
     canAds: has("ads:read"),
     canBlocks: has("blocks:read"),
+    canPages: has("pages:read"),
     canCatalog: [
       "products:read",
       "product-categories:read",

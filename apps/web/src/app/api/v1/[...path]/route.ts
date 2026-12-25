@@ -12,14 +12,14 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 function isAllowedRoute(method: string, path: string[]): boolean {
   const route = path.join("/");
   if (path.some((part) => !/^[a-zA-Z0-9_-]+$/.test(part))) return false;
-  if (method === "GET" && /^(ads\/categories\/[a-z][a-z0-9_-]{1,63}|blocks\/[a-z][a-z0-9_-]{1,63})$/.test(route)) return true;
+  if (method === "GET" && /^(ads\/categories\/[a-z][a-z0-9_-]{1,63}|blocks\/[a-z][a-z0-9_-]{1,63}|pages(\/[a-z][a-z0-9_-]{1,63})?)$/.test(route)) return true;
   if (method === "GET" && route === "payments/intent") return true;
   if (method === "GET" && /^(system\/help|distribution\/me\/(profile|wallets|commissions|withdrawals|referrer)|distribution\/me\/wallets\/(commission|consumption)\/ledgers|users\/me\/points(\/ledgers)?)$/.test(route)) return true;
   if (method === "POST" && route === "distribution/me/referrer") return true;
   if (method === "POST" && path.length === 3 && path[0] === "order-items" && SESSION_ID.test(path[1] ?? "") && path[2] === "review") return true;
   if (method === "GET" && path.length === 5 && path[0] === "orders" && SESSION_ID.test(path[1] ?? "") && path[2] === "payment-attempts" && path[3] === "by-request" && SESSION_ID.test(path[4] ?? "")) return true;
   if (method === "GET" && /^(system\/(site-profile|support)|auth\/web\/capabilities|product-categories|products(\/recommended)?|addresses|cart-items|checkout\/intent|refunds(\/intent)?|orders|users\/me\/(sessions|closure-precheck))$/.test(route)) return true;
-  if (method === "POST" && /^auth\/web\/(sms|login|refresh|logout)$/.test(route)) return true;
+  if (method === "POST" && /^auth\/web\/(sms|login|register|password-login|password-reset|password-change|refresh|logout)$/.test(route)) return true;
   if (method === "POST" && /^(users\/me\/(avatar-assets|sessions\/(revoke|revocation-status))|addresses|cart-items|orders|checkout\/preview)$/.test(route)) return true;
   if (["GET", "PATCH"].includes(method) && route === "users/me") return true;
   if (method === "PUT" && route === "users/me/avatar") return true;

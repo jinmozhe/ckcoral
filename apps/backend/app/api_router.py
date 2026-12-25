@@ -6,6 +6,7 @@ from app.api.commerce_reporting_router import router as commerce_reporting_route
 from app.api.commerce_router import router as commerce_router
 from app.api.commissioning_router import router as commissioning_router
 from app.api.content_block_router import router as content_block_router
+from app.api.content_page_router import router as content_page_router
 from app.api.customer_admin_router import router as customer_admin_router
 from app.api.distribution_router import router as distribution_router
 from app.api.lifecycle_router import router as lifecycle_router
@@ -25,6 +26,7 @@ from app.domains.users.router import router as users_router
 api_router = APIRouter()
 api_router.include_router(advertising_router)
 api_router.include_router(content_block_router)
+api_router.include_router(content_page_router)
 api_router.include_router(customer_admin_router)
 api_router.include_router(catalog_router)
 api_router.include_router(commerce_reporting_router)

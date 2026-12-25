@@ -47,6 +47,8 @@ Router 不处理文件系统或数据库事务。Repository 只读写资产元�
 - `avatar`：JPEG、PNG、WebP，最多 2 MB。
 - `article`：JPEG、PNG、WebP、GIF，最多 5 MB。
 - `product`：JPEG、PNG、WebP，最多 10 MB。
+- `product_video`（CK Coral 演进规划场景）：MP4、WebM，通过真实容器魔数校验，受独立场景大小与总上传体积上限控制，复用统一 `StorageProvider` 暂存、去重与删除补偿。
+- `feedback`（CK Coral 演进规划场景）：JPEG、PNG、WebP，面向已成交会员反馈附图，限制单图体积与数量。
 - `document`：PDF、DOC、DOCX、XLS、XLSX，最多 30 MB。
 - `attachment` 与 `temp`：受全局扩展名和总大小上限控制。
 - 消费者仅通过本人头像端点上传 avatar；Admin 按场景权限操作。
@@ -91,5 +93,7 @@ Service 使用同一套补偿编排处理单删和批量删除：
 ## 9. 扩展边界
 
 站点 LOGO 等固定系统配置媒体不属于统一文件资产。它们没有上传主体、业务场景、资产列表和去重生命周期，使用独立 `settings-media` 目录、固定槽位、设置权限和操作清单恢复机制，详见[系统设置架构](system-settings.md)。禁止为复用上传页面而把配置媒体写入 `assets` 表。
+
+历史数据库迁移仅处理数据库记录且旧物理文件暂未落盘时，严禁向 `assets` 表写入伪造哈希、占位文件大小或悬空文件路径；旧站媒体路径统一登记于独立的 `legacy_media_references` 待补录台账表，待物理文件就位并经 `StorageProvider` 真实校验入库后再绑定 `assets.id`。
 
 新增 S3、OSS、COS 或 MinIO 驱动时必须实现同等的暂存/确认、存在检查、删除恢复或等价补偿语义，并通过专项计划说明幂等、结果未知、公开 URL、权限、加密、保留期和故障恢复。禁止在配置中声明未实现驱动后静默回退本地磁盘。
