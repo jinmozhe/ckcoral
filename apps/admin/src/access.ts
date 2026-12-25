@@ -4,10 +4,11 @@ export default function access(initialState?: AdminInitialState) {
   const admin = initialState?.currentAdmin;
   const has = (permission: string) => Boolean(admin && (admin.is_superuser || admin.permissions.includes(permission)));
   return {
-    canContent: ["ads:read", "blocks:read", "pages:read"].some(has),
+    canContent: ["ads:read", "blocks:read", "pages:read", "feedbacks:read"].some(has),
     canAds: has("ads:read"),
     canBlocks: has("blocks:read"),
     canPages: has("pages:read"),
+    canFeedbacks: has("feedbacks:read"),
     canCatalog: [
       "products:read",
       "product-categories:read",
@@ -34,6 +35,7 @@ export default function access(initialState?: AdminInitialState) {
       "member-level-conditions:read",
       "member-price-rules:read",
       "points:read",
+      "points-rules:read",
     ].some(has),
     canUsers: has("users:read"),
     canUserAddresses: has("user-addresses:read"),
@@ -41,6 +43,7 @@ export default function access(initialState?: AdminInitialState) {
     canMemberLevels: ["member-levels:read", "member-level-conditions:read"].some(has),
     canMemberPrices: has("member-price-rules:read"),
     canPoints: has("points:read"),
+    canPointsRules: has("points-rules:read"),
     canDistribution: [
       "withdrawals:read",
       "members:read",

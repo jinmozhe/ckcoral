@@ -1209,6 +1209,84 @@ export type AdminDirectOrderPage = {
 };
 
 /**
+ * AdminFeedbackRead
+ */
+export type AdminFeedbackRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * User Id
+     *
+     * 用户标识
+     */
+    user_id: string;
+    /**
+     * Author Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    author_name: string;
+    /**
+     * Content
+     *
+     * 评价文本内容
+     */
+    content: string;
+    /**
+     * Images
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    images: Array<FeedbackImageRead>;
+    /**
+     * Is Visible
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    is_visible: boolean;
+    /**
+     * Admin Reply
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    admin_reply: string | null;
+    /**
+     * Replied At
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    replied_at: string | null;
+    /**
+     * Replied By Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    replied_by_id: string | null;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
  * AdminLoginIn
  */
 export type AdminLoginIn = {
@@ -2466,6 +2544,18 @@ export type BodyUploadAssetApiV1AssetsUploadPost = {
      * 图片压缩档位，仅处理本次上传
      */
     image_profile?: 'product_gallery' | 'product_detail' | 'ad_banner' | 'content_block' | 'logo_icon' | 'avatar' | null;
+};
+
+/**
+ * Body_upload_feedback_image_api_v1_feedbacks_images_post
+ */
+export type BodyUploadFeedbackImageApiV1FeedbacksImagesPost = {
+    /**
+     * File
+     *
+     * 反馈附图文件
+     */
+    file: Blob | File;
 };
 
 /**
@@ -6838,6 +6928,120 @@ export type ExistingDescription = {
 };
 
 /**
+ * FeedbackBatchDeleteIn
+ */
+export type FeedbackBatchDeleteIn = {
+    /**
+     * Targets
+     *
+     * 待永久删除的反馈与版本
+     */
+    targets: Array<VersionedTarget>;
+};
+
+/**
+ * FeedbackBatchVisibilityIn
+ */
+export type FeedbackBatchVisibilityIn = {
+    /**
+     * Targets
+     *
+     * 目标反馈与乐观锁版本
+     */
+    targets: Array<VersionedTarget>;
+    /**
+     * Is Visible
+     *
+     * 目标可见状态：true 公开 / false 隐藏
+     */
+    is_visible: boolean;
+};
+
+/**
+ * FeedbackCreateIn
+ */
+export type FeedbackCreateIn = {
+    /**
+     * Content
+     *
+     * 交易后反馈正文
+     */
+    content: string;
+    /**
+     * Image Asset Ids
+     *
+     * 附图资产 UUID 列表，最多 6 张
+     */
+    image_asset_ids?: Array<string>;
+};
+
+/**
+ * FeedbackEligibilityRead
+ */
+export type FeedbackEligibilityRead = {
+    /**
+     * Can Submit
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    can_submit: boolean;
+    /**
+     * Completed Direct Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_direct_count: number;
+    /**
+     * Reason
+     *
+     * 申请原因
+     */
+    reason?: string | null;
+};
+
+/**
+ * FeedbackImageRead
+ */
+export type FeedbackImageRead = {
+    /**
+     * Asset Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    asset_id: string;
+    /**
+     * Url
+     *
+     * 文件的公开访问 URL 或站内路径
+     */
+    url: string;
+    /**
+     * Thumb Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    thumb_url?: string | null;
+};
+
+/**
+ * FeedbackReplyIn
+ */
+export type FeedbackReplyIn = {
+    /**
+     * Revision
+     *
+     * 当前编辑乐观锁版本
+     */
+    revision: number;
+    /**
+     * Admin Reply
+     *
+     * 官方客服回复，传空则清空回复
+     */
+    admin_reply?: string | null;
+};
+
+/**
  * FreightQuote
  */
 export type FreightQuote = {
@@ -7235,6 +7439,222 @@ export type LoginEventRead = {
      * 事件发生时间
      */
     occurred_at: string;
+};
+
+/**
+ * ManualPointsAdjustIn
+ */
+export type ManualPointsAdjustIn = {
+    /**
+     * User Id
+     *
+     * 目标会员用户 ID
+     */
+    user_id: string;
+    /**
+     * Direction
+     *
+     * 调整方向：add 人工加分 / reduce 人工扣减
+     */
+    direction: 'add' | 'reduce';
+    /**
+     * Points
+     *
+     * 正整数变动积分数
+     */
+    points: number;
+    /**
+     * Rule Code
+     *
+     * 关联积分规则编码，不传时默认 manual_add 或 manual_reduce
+     */
+    rule_code?: string | null;
+    /**
+     * Reason
+     *
+     * 客服人工调分说明（必填，记入审计与流水）
+     */
+    reason: string;
+    /**
+     * Request Id
+     *
+     * 客户端幂等请求 UUID
+     */
+    request_id: string;
+};
+
+/**
+ * ManualPointsAdjustOut
+ */
+export type ManualPointsAdjustOut = {
+    /**
+     * Ledger Id
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    ledger_id: string;
+    /**
+     * User Id
+     *
+     * 用户标识
+     */
+    user_id: string;
+    /**
+     * Direction
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    direction: 'add' | 'reduce';
+    /**
+     * Available Delta
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    available_delta: number;
+    /**
+     * Balance After
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    balance_after: number;
+    /**
+     * Rule Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rule_code: string;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+};
+
+/**
+ * MemberDirectSummaryRead
+ */
+export type MemberDirectSummaryRead = {
+    /**
+     * User Id
+     *
+     * 用户标识
+     */
+    user_id: string;
+    /**
+     * Username
+     *
+     * 登录用户名
+     */
+    username: string;
+    /**
+     * Display Name
+     *
+     * 展示名称
+     */
+    display_name: string | null;
+    /**
+     * Phone E164
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    phone_e164: string | null;
+    /**
+     * Available Points
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    available_points: number;
+    /**
+     * Level Code
+     *
+     * 会员等级代码
+     */
+    level_code: string | null;
+    /**
+     * Level Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    level_name: string | null;
+    /**
+     * Discount Factor
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    discount_factor: string;
+    /**
+     * Level Rank
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    level_rank: number | null;
+    /**
+     * Next Level Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    next_level_name: string | null;
+    /**
+     * Next Level Threshold
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    next_level_threshold: string | null;
+    /**
+     * Completed Direct Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_direct_count: number;
+    /**
+     * Completed Direct Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    completed_direct_amount: string;
+    /**
+     * Amount To Next Level
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    amount_to_next_level: string | null;
+    /**
+     * Pending Order Count
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_order_count: number;
+    /**
+     * Pending Original Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_original_amount: string;
+    /**
+     * Pending Member Discount Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_member_discount_amount: string;
+    /**
+     * Pending Points Deducted
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_points_deducted: number;
+    /**
+     * Pending Cash Payable Amount
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    pending_cash_payable_amount: string;
+    /**
+     * Recent Pending Orders
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    recent_pending_orders: Array<DirectOrderRead>;
 };
 
 /**
@@ -7651,6 +8071,72 @@ export type MemberLevelUpdate = {
      * 资源并发控制版本
      */
     revision: number;
+};
+
+/**
+ * MemberPointsLedgerRead
+ */
+export type MemberPointsLedgerRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Entry Type
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    entry_type: string;
+    /**
+     * Available Delta
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    available_delta: number;
+    /**
+     * Source Type
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    source_type: string;
+    /**
+     * Rule Code
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rule_code: string | null;
+    /**
+     * Rule Label
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    rule_label: string;
+    /**
+     * Order Id
+     *
+     * 订单标识
+     */
+    order_id: string | null;
+    /**
+     * Order No
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    order_no: string | null;
+    /**
+     * Balance After
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    balance_after: number | null;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
 };
 
 /**
@@ -8559,6 +9045,42 @@ export type PageResultAdminAddressRead = {
      * 当前分页中的资源列表
      */
     items: Array<AdminAddressRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
+ * PageResult[AdminFeedbackRead]
+ */
+export type PageResultAdminFeedbackRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<AdminFeedbackRead>;
     /**
      * Page
      *
@@ -9522,6 +10044,42 @@ export type PageResultMemberLevelRead = {
 };
 
 /**
+ * PageResult[MemberPointsLedgerRead]
+ */
+export type PageResultMemberPointsLedgerRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<MemberPointsLedgerRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
  * PageResult[MemberPriceRuleRead]
  */
 export type PageResultMemberPriceRuleRead = {
@@ -9738,6 +10296,42 @@ export type PageResultPointsLedgerRead = {
 };
 
 /**
+ * PageResult[PointsRuleRead]
+ */
+export type PageResultPointsRuleRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<PointsRuleRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
  * PageResult[ProductRead]
  */
 export type PageResultProductRead = {
@@ -9783,6 +10377,42 @@ export type PageResultProductReviewRead = {
      * 当前分页中的资源列表
      */
     items: Array<ProductReviewRead>;
+    /**
+     * Page
+     *
+     * 当前页码，从 1 开始
+     */
+    page: number;
+    /**
+     * Page Size
+     *
+     * 每页资源数量
+     */
+    page_size: number;
+    /**
+     * Total
+     *
+     * 符合条件的资源总数
+     */
+    total: number;
+    /**
+     * Total Pages
+     *
+     * 符合条件的总页数
+     */
+    total_pages: number;
+};
+
+/**
+ * PageResult[PublicFeedbackRead]
+ */
+export type PageResultPublicFeedbackRead = {
+    /**
+     * Items
+     *
+     * 当前分页中的资源列表
+     */
+    items: Array<PublicFeedbackRead>;
     /**
      * Page
      *
@@ -10607,6 +11237,156 @@ export type PointsManualAdjustment = {
      * 操作说明或核对备注
      */
     note?: string | null;
+};
+
+/**
+ * PointsRuleCreateIn
+ */
+export type PointsRuleCreateIn = {
+    /**
+     * Code
+     *
+     * 唯一规则业务编码，如 register / direct_complete
+     */
+    code: string;
+    /**
+     * Name
+     *
+     * 规则显示名称
+     */
+    name: string;
+    /**
+     * Direction
+     *
+     * 积分变动方向：credit 增加 / debit 扣减
+     */
+    direction: 'credit' | 'debit';
+    /**
+     * Default Points
+     *
+     * 默认固定积分数
+     */
+    default_points?: number;
+    /**
+     * Is Active
+     *
+     * 是否启用
+     */
+    is_active?: boolean;
+    /**
+     * Description
+     *
+     * 规则说明
+     */
+    description?: string;
+};
+
+/**
+ * PointsRuleRead
+ */
+export type PointsRuleRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Name
+     *
+     * 资源名称
+     */
+    name: string;
+    /**
+     * Direction
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    direction: 'credit' | 'debit';
+    /**
+     * Default Points
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    default_points: number;
+    /**
+     * Is Active
+     *
+     * 资源当前是否启用
+     */
+    is_active: boolean;
+    /**
+     * Description
+     *
+     * 资源说明文本
+     */
+    description: string;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
+    /**
+     * Updated At
+     *
+     * 最近更新时间
+     */
+    updated_at: string;
+};
+
+/**
+ * PointsRuleUpdateIn
+ */
+export type PointsRuleUpdateIn = {
+    /**
+     * Revision
+     *
+     * 当前编辑乐观锁版本
+     */
+    revision: number;
+    /**
+     * Name
+     *
+     * 规则显示名称
+     */
+    name: string;
+    /**
+     * Direction
+     *
+     * 积分变动方向
+     */
+    direction: 'credit' | 'debit';
+    /**
+     * Default Points
+     *
+     * 默认固定积分数
+     */
+    default_points: number;
+    /**
+     * Is Active
+     *
+     * 是否启用
+     */
+    is_active: boolean;
+    /**
+     * Description
+     *
+     * 规则说明
+     */
+    description?: string;
 };
 
 /**
@@ -11483,6 +12263,54 @@ export type PublicDetailImageRead = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     height: number;
+};
+
+/**
+ * PublicFeedbackRead
+ */
+export type PublicFeedbackRead = {
+    /**
+     * Id
+     *
+     * 资源唯一标识
+     */
+    id: string;
+    /**
+     * Author Name
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    author_name: string;
+    /**
+     * Content
+     *
+     * 评价文本内容
+     */
+    content: string;
+    /**
+     * Images
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    images: Array<FeedbackImageRead>;
+    /**
+     * Admin Reply
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    admin_reply: string | null;
+    /**
+     * Replied At
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    replied_at: string | null;
+    /**
+     * Created At
+     *
+     * 创建时间
+     */
+    created_at: string;
 };
 
 /**
@@ -12673,6 +13501,34 @@ export type ResponseModelAdminDirectOrderPage = {
      * 响应业务数据
      */
     data: AdminDirectOrderPage;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[AdminFeedbackRead]
+ */
+export type ResponseModelAdminFeedbackRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: AdminFeedbackRead;
     /**
      * Request Id
      *
@@ -13886,6 +14742,34 @@ export type ResponseModelDirectProductDetailRead = {
 };
 
 /**
+ * ResponseModel[FeedbackEligibilityRead]
+ */
+export type ResponseModelFeedbackEligibilityRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: FeedbackEligibilityRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[FreightQuote]
  */
 export type ResponseModelFreightQuote = {
@@ -13989,6 +14873,62 @@ export type ResponseModelInventoryRead = {
      * 响应业务数据
      */
     data: InventoryRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[ManualPointsAdjustOut]
+ */
+export type ResponseModelManualPointsAdjustOut = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: ManualPointsAdjustOut;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[MemberDirectSummaryRead]
+ */
+export type ResponseModelMemberDirectSummaryRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: MemberDirectSummaryRead;
     /**
      * Request Id
      *
@@ -14355,6 +15295,34 @@ export type ResponseModelPageResultAdminAddressRead = {
      * 响应业务数据
      */
     data: PageResultAdminAddressRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[AdminFeedbackRead]]
+ */
+export type ResponseModelPageResultAdminFeedbackRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultAdminFeedbackRead;
     /**
      * Request Id
      *
@@ -15092,6 +16060,34 @@ export type ResponseModelPageResultMemberLevelRead = {
 };
 
 /**
+ * ResponseModel[PageResult[MemberPointsLedgerRead]]
+ */
+export type ResponseModelPageResultMemberPointsLedgerRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultMemberPointsLedgerRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[PageResult[MemberPriceRuleRead]]
  */
 export type ResponseModelPageResultMemberPriceRuleRead = {
@@ -15260,6 +16256,34 @@ export type ResponseModelPageResultPointsLedgerRead = {
 };
 
 /**
+ * ResponseModel[PageResult[PointsRuleRead]]
+ */
+export type ResponseModelPageResultPointsRuleRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultPointsRuleRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[PageResult[ProductRead]]
  */
 export type ResponseModelPageResultProductRead = {
@@ -15307,6 +16331,34 @@ export type ResponseModelPageResultProductReviewRead = {
      * 响应业务数据
      */
     data: PageResultProductReviewRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PageResult[PublicFeedbackRead]]
+ */
+export type ResponseModelPageResultPublicFeedbackRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PageResultPublicFeedbackRead;
     /**
      * Request Id
      *
@@ -15680,6 +16732,34 @@ export type ResponseModelPointsAccountRead = {
 };
 
 /**
+ * ResponseModel[PointsRuleRead]
+ */
+export type ResponseModelPointsRuleRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PointsRuleRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
  * ResponseModel[ProductDeleteCheckRead]
  */
 export type ResponseModelProductDeleteCheckRead = {
@@ -15867,6 +16947,34 @@ export type ResponseModelPublicContentPageRead = {
      * 响应业务数据
      */
     data: PublicContentPageRead;
+    /**
+     * Request Id
+     *
+     * 用于定位本次请求的唯一标识
+     */
+    request_id: string;
+};
+
+/**
+ * ResponseModel[PublicFeedbackRead]
+ */
+export type ResponseModelPublicFeedbackRead = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Message
+     *
+     * 面向调用方的中文结果消息
+     */
+    message: string;
+    /**
+     * 响应业务数据
+     */
+    data: PublicFeedbackRead;
     /**
      * Request Id
      *
@@ -20457,6 +21565,426 @@ export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostRes
 };
 
 export type AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponse = AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponses[keyof AdminCancelDirectOrdersBatchApiV1AdminDirectOrdersCancelBatchPostResponses];
+
+export type GetMemberDirectSummaryApiV1DirectMeSummaryGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/direct/me/summary';
+};
+
+export type GetMemberDirectSummaryApiV1DirectMeSummaryGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelMemberDirectSummaryRead;
+};
+
+export type GetMemberDirectSummaryApiV1DirectMeSummaryGetResponse = GetMemberDirectSummaryApiV1DirectMeSummaryGetResponses[keyof GetMemberDirectSummaryApiV1DirectMeSummaryGetResponses];
+
+export type ListMemberPointsLedgersApiV1DirectMePointsLedgersGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/direct/me/points/ledgers';
+};
+
+export type ListMemberPointsLedgersApiV1DirectMePointsLedgersGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ListMemberPointsLedgersApiV1DirectMePointsLedgersGetError = ListMemberPointsLedgersApiV1DirectMePointsLedgersGetErrors[keyof ListMemberPointsLedgersApiV1DirectMePointsLedgersGetErrors];
+
+export type ListMemberPointsLedgersApiV1DirectMePointsLedgersGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultMemberPointsLedgerRead;
+};
+
+export type ListMemberPointsLedgersApiV1DirectMePointsLedgersGetResponse = ListMemberPointsLedgersApiV1DirectMePointsLedgersGetResponses[keyof ListMemberPointsLedgersApiV1DirectMePointsLedgersGetResponses];
+
+export type ListPublicFeedbacksApiV1FeedbacksGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/feedbacks';
+};
+
+export type ListPublicFeedbacksApiV1FeedbacksGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ListPublicFeedbacksApiV1FeedbacksGetError = ListPublicFeedbacksApiV1FeedbacksGetErrors[keyof ListPublicFeedbacksApiV1FeedbacksGetErrors];
+
+export type ListPublicFeedbacksApiV1FeedbacksGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultPublicFeedbackRead;
+};
+
+export type ListPublicFeedbacksApiV1FeedbacksGetResponse = ListPublicFeedbacksApiV1FeedbacksGetResponses[keyof ListPublicFeedbacksApiV1FeedbacksGetResponses];
+
+export type CreateFeedbackApiV1FeedbacksPostData = {
+    body: FeedbackCreateIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/feedbacks';
+};
+
+export type CreateFeedbackApiV1FeedbacksPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type CreateFeedbackApiV1FeedbacksPostError = CreateFeedbackApiV1FeedbacksPostErrors[keyof CreateFeedbackApiV1FeedbacksPostErrors];
+
+export type CreateFeedbackApiV1FeedbacksPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelPublicFeedbackRead;
+};
+
+export type CreateFeedbackApiV1FeedbacksPostResponse = CreateFeedbackApiV1FeedbacksPostResponses[keyof CreateFeedbackApiV1FeedbacksPostResponses];
+
+export type GetFeedbackEligibilityApiV1FeedbacksEligibilityGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/feedbacks/eligibility';
+};
+
+export type GetFeedbackEligibilityApiV1FeedbacksEligibilityGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelFeedbackEligibilityRead;
+};
+
+export type GetFeedbackEligibilityApiV1FeedbacksEligibilityGetResponse = GetFeedbackEligibilityApiV1FeedbacksEligibilityGetResponses[keyof GetFeedbackEligibilityApiV1FeedbacksEligibilityGetResponses];
+
+export type UploadFeedbackImageApiV1FeedbacksImagesPostData = {
+    body: BodyUploadFeedbackImageApiV1FeedbacksImagesPost;
+    path?: never;
+    query?: never;
+    url: '/api/v1/feedbacks/images';
+};
+
+export type UploadFeedbackImageApiV1FeedbacksImagesPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type UploadFeedbackImageApiV1FeedbacksImagesPostError = UploadFeedbackImageApiV1FeedbacksImagesPostErrors[keyof UploadFeedbackImageApiV1FeedbacksImagesPostErrors];
+
+export type UploadFeedbackImageApiV1FeedbacksImagesPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelAssetRead;
+};
+
+export type UploadFeedbackImageApiV1FeedbacksImagesPostResponse = UploadFeedbackImageApiV1FeedbacksImagesPostResponses[keyof UploadFeedbackImageApiV1FeedbacksImagesPostResponses];
+
+export type AdminListPointsRulesApiV1AdminPointsRulesGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/admin/points-rules';
+};
+
+export type AdminListPointsRulesApiV1AdminPointsRulesGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminListPointsRulesApiV1AdminPointsRulesGetError = AdminListPointsRulesApiV1AdminPointsRulesGetErrors[keyof AdminListPointsRulesApiV1AdminPointsRulesGetErrors];
+
+export type AdminListPointsRulesApiV1AdminPointsRulesGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultPointsRuleRead;
+};
+
+export type AdminListPointsRulesApiV1AdminPointsRulesGetResponse = AdminListPointsRulesApiV1AdminPointsRulesGetResponses[keyof AdminListPointsRulesApiV1AdminPointsRulesGetResponses];
+
+export type AdminCreatePointsRuleApiV1AdminPointsRulesPostData = {
+    body: PointsRuleCreateIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/points-rules';
+};
+
+export type AdminCreatePointsRuleApiV1AdminPointsRulesPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminCreatePointsRuleApiV1AdminPointsRulesPostError = AdminCreatePointsRuleApiV1AdminPointsRulesPostErrors[keyof AdminCreatePointsRuleApiV1AdminPointsRulesPostErrors];
+
+export type AdminCreatePointsRuleApiV1AdminPointsRulesPostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelPointsRuleRead;
+};
+
+export type AdminCreatePointsRuleApiV1AdminPointsRulesPostResponse = AdminCreatePointsRuleApiV1AdminPointsRulesPostResponses[keyof AdminCreatePointsRuleApiV1AdminPointsRulesPostResponses];
+
+export type AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutData = {
+    body: PointsRuleUpdateIn;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/points-rules/{rule_id}';
+};
+
+export type AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutError = AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutErrors[keyof AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutErrors];
+
+export type AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPointsRuleRead;
+};
+
+export type AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutResponse = AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutResponses[keyof AdminUpdatePointsRuleApiV1AdminPointsRulesRuleIdPutResponses];
+
+export type AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostData = {
+    body: ManualPointsAdjustIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/direct/points/manual-adjust';
+};
+
+export type AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostError = AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostErrors[keyof AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostErrors];
+
+export type AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelManualPointsAdjustOut;
+};
+
+export type AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostResponse = AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostResponses[keyof AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostResponses];
+
+export type AdminListFeedbacksApiV1AdminFeedbacksGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+        /**
+         * Is Visible
+         */
+        is_visible?: boolean | null;
+        /**
+         * Has Reply
+         */
+        has_reply?: boolean | null;
+        /**
+         * Keyword
+         */
+        keyword?: string | null;
+    };
+    url: '/api/v1/admin/feedbacks';
+};
+
+export type AdminListFeedbacksApiV1AdminFeedbacksGetErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminListFeedbacksApiV1AdminFeedbacksGetError = AdminListFeedbacksApiV1AdminFeedbacksGetErrors[keyof AdminListFeedbacksApiV1AdminFeedbacksGetErrors];
+
+export type AdminListFeedbacksApiV1AdminFeedbacksGetResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelPageResultAdminFeedbackRead;
+};
+
+export type AdminListFeedbacksApiV1AdminFeedbacksGetResponse = AdminListFeedbacksApiV1AdminFeedbacksGetResponses[keyof AdminListFeedbacksApiV1AdminFeedbacksGetResponses];
+
+export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutData = {
+    body: FeedbackReplyIn;
+    path: {
+        /**
+         * Feedback Id
+         */
+        feedback_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/feedbacks/{feedback_id}/reply';
+};
+
+export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutError = AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutErrors[keyof AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutErrors];
+
+export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelAdminFeedbackRead;
+};
+
+export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutResponse = AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutResponses[keyof AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutResponses];
+
+export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchData = {
+    body: FeedbackBatchVisibilityIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/feedbacks/visibility/batch';
+};
+
+export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchError = AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchErrors[keyof AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchErrors];
+
+export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchResponse = AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchResponses[keyof AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchResponses];
+
+export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostData = {
+    body: FeedbackBatchDeleteIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/feedbacks/delete/batch';
+};
+
+export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostError = AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostErrors[keyof AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostErrors];
+
+export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBatchCompleted;
+};
+
+export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostResponse = AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostResponses[keyof AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostResponses];
+
+export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Feedback Id
+         */
+        feedback_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/feedbacks/{feedback_id}';
+};
+
+export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteError = AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteErrors[keyof AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteErrors];
+
+export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelBool;
+};
+
+export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteResponse = AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteResponses[keyof AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteResponses];
 
 export type OverviewApiV1AdminUsersUserIdOverviewGetData = {
     body?: never;

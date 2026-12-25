@@ -15,6 +15,7 @@ from .catalog import (
     SpecAttribute,
     SpecAttributeValue,
 )
+from .ckcoral_ops import CustomerFeedback, PointsRule
 from .commerce_lifecycle import (
     Fulfillment,
     FulfillmentEvent,
@@ -88,6 +89,8 @@ __all__ = [
     "SpecAttribute",
     "SpecAttributeValue",
     "CartItem",
+    "CustomerFeedback",
+    "PointsRule",
     "CommissionAmountRule",
     "CommissionDistributionRule",
     "CommissionPolicy",

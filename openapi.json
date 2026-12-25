@@ -3483,6 +3483,889 @@
         }
       }
     },
+    "/api/v1/direct/me/summary": {
+      "get": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "获取当前会员直购摘要、等级进度与待交易单汇总",
+        "operationId": "get_member_direct_summary_api_v1_direct_me_summary_get",
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_MemberDirectSummaryRead_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/direct/me/points/ledgers": {
+      "get": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "分页查询本人不可变积分流水（屏蔽后台内部备注）",
+        "operationId": "list_member_points_ledgers_api_v1_direct_me_points_ledgers_get",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_MemberPointsLedgerRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedbacks": {
+      "get": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "分页查询公开的会员交易后反馈",
+        "operationId": "list_public_feedbacks_api_v1_feedbacks_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 12,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_PublicFeedbackRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "已成交会员发表交易后公开反馈（最多附 6 张图）",
+        "operationId": "create_feedback_api_v1_feedbacks_post",
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PublicFeedbackRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/feedbacks/eligibility": {
+      "get": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "检查当前会员是否具备发表交易反馈的资格（需至少有一笔已完成直购单）",
+        "operationId": "get_feedback_eligibility_api_v1_feedbacks_eligibility_get",
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_FeedbackEligibilityRead_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/feedbacks/images": {
+      "post": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "已成交会员上传交易反馈附图（单张 JPG/PNG/WebP，最大 5MB）",
+        "operationId": "upload_feedback_image_api_v1_feedbacks_images_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_feedback_image_api_v1_feedbacks_images_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AssetRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ConsumerBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/points-rules": {
+      "get": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端分页查询积分业务规则",
+        "operationId": "admin_list_points_rules_api_v1_admin_points_rules_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_PointsRuleRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端创建积分业务规则",
+        "operationId": "admin_create_points_rule_api_v1_admin_points_rules_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointsRuleCreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PointsRuleRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/points-rules/{rule_id}": {
+      "put": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端更新积分业务规则",
+        "operationId": "admin_update_points_rule_api_v1_admin_points_rules__rule_id__put",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointsRuleUpdateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PointsRuleRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/direct/points/manual-adjust": {
+      "post": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端客服人工增发或扣减会员积分（防负余额并记不可变流水）",
+        "operationId": "admin_manual_adjust_points_api_v1_admin_direct_points_manual_adjust_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualPointsAdjustIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_ManualPointsAdjustOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/feedbacks": {
+      "get": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端分页查询全部客户反馈",
+        "operationId": "admin_list_feedbacks_api_v1_admin_feedbacks_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "is_visible",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Visible"
+            }
+          },
+          {
+            "name": "has_reply",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Reply"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Keyword"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_PageResult_AdminFeedbackRead__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/feedbacks/{feedback_id}/reply": {
+      "put": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端回复或更新客户反馈官方答复",
+        "operationId": "admin_reply_feedback_api_v1_admin_feedbacks__feedback_id__reply_put",
+        "parameters": [
+          {
+            "name": "feedback_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Feedback Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackReplyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_AdminFeedbackRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/feedbacks/visibility/batch": {
+      "patch": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端批量控制客户反馈前台显隐",
+        "operationId": "admin_batch_feedback_visibility_api_v1_admin_feedbacks_visibility_batch_patch",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackBatchVisibilityIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/feedbacks/delete/batch": {
+      "post": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端批量永久删除客户反馈",
+        "operationId": "admin_batch_delete_feedbacks_api_v1_admin_feedbacks_delete_batch_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackBatchDeleteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/feedbacks/{feedback_id}": {
+      "delete": {
+        "tags": [
+          "积分规则与交易反馈"
+        ],
+        "summary": "管理端单条永久删除客户反馈",
+        "operationId": "admin_delete_feedback_api_v1_admin_feedbacks__feedback_id__delete",
+        "parameters": [
+          {
+            "name": "feedback_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Feedback Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_bool_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/users/{user_id}/overview": {
       "get": {
         "tags": [
@@ -21803,6 +22686,117 @@
         ],
         "title": "AdminDirectOrderPage"
       },
+      "AdminFeedbackRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "评价文本内容"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackImageRead"
+            },
+            "type": "array",
+            "title": "Images",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "is_visible": {
+            "type": "boolean",
+            "title": "Is Visible",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "admin_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Reply",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "replied_by_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied By Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "资源并发控制版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "author_name",
+          "content",
+          "images",
+          "is_visible",
+          "admin_reply",
+          "replied_at",
+          "replied_by_id",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AdminFeedbackRead"
+      },
       "AdminLoginIn": {
         "properties": {
           "username": {
@@ -23751,6 +24745,21 @@
           "scene"
         ],
         "title": "Body_upload_asset_api_v1_assets_upload_post"
+      },
+      "Body_upload_feedback_image_api_v1_feedbacks_images_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "反馈附图文件"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_feedback_image_api_v1_feedbacks_images_post"
       },
       "BrandInput": {
         "properties": {
@@ -30276,6 +31285,175 @@
         ],
         "title": "ExistingDescription"
       },
+      "FeedbackBatchDeleteIn": {
+        "properties": {
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/VersionedTarget"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Targets",
+            "description": "待永久删除的反馈与版本"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "targets"
+        ],
+        "title": "FeedbackBatchDeleteIn"
+      },
+      "FeedbackBatchVisibilityIn": {
+        "properties": {
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/VersionedTarget"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Targets",
+            "description": "目标反馈与乐观锁版本"
+          },
+          "is_visible": {
+            "type": "boolean",
+            "title": "Is Visible",
+            "description": "目标可见状态：true 公开 / false 隐藏"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "targets",
+          "is_visible"
+        ],
+        "title": "FeedbackBatchVisibilityIn"
+      },
+      "FeedbackCreateIn": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 2,
+            "title": "Content",
+            "description": "交易后反馈正文"
+          },
+          "image_asset_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Image Asset Ids",
+            "description": "附图资产 UUID 列表，最多 6 张"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "FeedbackCreateIn"
+      },
+      "FeedbackEligibilityRead": {
+        "properties": {
+          "can_submit": {
+            "type": "boolean",
+            "title": "Can Submit",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "completed_direct_count": {
+            "type": "integer",
+            "title": "Completed Direct Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "申请原因"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "can_submit",
+          "completed_direct_count"
+        ],
+        "title": "FeedbackEligibilityRead"
+      },
+      "FeedbackImageRead": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Asset Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "文件的公开访问 URL 或站内路径"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "asset_id",
+          "url"
+        ],
+        "title": "FeedbackImageRead"
+      },
+      "FeedbackReplyIn": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision",
+            "description": "当前编辑乐观锁版本"
+          },
+          "admin_reply": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Reply",
+            "description": "官方客服回复，传空则清空回复"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "title": "FeedbackReplyIn"
+      },
       "FreightQuote": {
         "properties": {
           "template_id": {
@@ -30822,6 +32000,322 @@
           "occurred_at"
         ],
         "title": "LoginEventRead"
+      },
+      "ManualPointsAdjustIn": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "目标会员用户 ID"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "add",
+              "reduce"
+            ],
+            "title": "Direction",
+            "description": "调整方向：add 人工加分 / reduce 人工扣减"
+          },
+          "points": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Points",
+            "description": "正整数变动积分数"
+          },
+          "rule_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{1,47}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Code",
+            "description": "关联积分规则编码，不传时默认 manual_add 或 manual_reduce"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Reason",
+            "description": "客服人工调分说明（必填，记入审计与流水）"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id",
+            "description": "客户端幂等请求 UUID"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "direction",
+          "points",
+          "reason",
+          "request_id"
+        ],
+        "title": "ManualPointsAdjustIn"
+      },
+      "ManualPointsAdjustOut": {
+        "properties": {
+          "ledger_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Ledger Id",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "add",
+              "reduce"
+            ],
+            "title": "Direction",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "available_delta": {
+            "type": "integer",
+            "title": "Available Delta",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "balance_after": {
+            "type": "integer",
+            "title": "Balance After",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "rule_code": {
+            "type": "string",
+            "title": "Rule Code",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ledger_id",
+          "user_id",
+          "direction",
+          "available_delta",
+          "balance_after",
+          "rule_code",
+          "created_at"
+        ],
+        "title": "ManualPointsAdjustOut"
+      },
+      "MemberDirectSummaryRead": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "用户标识"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "description": "登录用户名"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name",
+            "description": "展示名称"
+          },
+          "phone_e164": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone E164",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "available_points": {
+            "type": "integer",
+            "title": "Available Points",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "level_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Code",
+            "description": "会员等级代码"
+          },
+          "level_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Name",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "discount_factor": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Discount Factor",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "level_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Rank",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "next_level_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Level Name",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "next_level_threshold": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Level Threshold",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "completed_direct_count": {
+            "type": "integer",
+            "title": "Completed Direct Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "completed_direct_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Completed Direct Amount",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "amount_to_next_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount To Next Level",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_order_count": {
+            "type": "integer",
+            "title": "Pending Order Count",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_original_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Pending Original Amount",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_member_discount_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Pending Member Discount Amount",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_points_deducted": {
+            "type": "integer",
+            "title": "Pending Points Deducted",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "pending_cash_payable_amount": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Pending Cash Payable Amount",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "recent_pending_orders": {
+            "items": {
+              "$ref": "#/components/schemas/DirectOrderRead"
+            },
+            "type": "array",
+            "title": "Recent Pending Orders",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "username",
+          "display_name",
+          "phone_e164",
+          "available_points",
+          "level_code",
+          "level_name",
+          "discount_factor",
+          "level_rank",
+          "next_level_name",
+          "next_level_threshold",
+          "completed_direct_count",
+          "completed_direct_amount",
+          "amount_to_next_level",
+          "pending_order_count",
+          "pending_original_amount",
+          "pending_member_discount_amount",
+          "pending_points_deducted",
+          "pending_cash_payable_amount",
+          "recent_pending_orders"
+        ],
+        "title": "MemberDirectSummaryRead"
       },
       "MemberLevelConditionCreate": {
         "properties": {
@@ -31453,6 +32947,106 @@
           "revision"
         ],
         "title": "MemberLevelUpdate"
+      },
+      "MemberPointsLedgerRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "entry_type": {
+            "type": "string",
+            "title": "Entry Type",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "available_delta": {
+            "type": "integer",
+            "title": "Available Delta",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "source_type": {
+            "type": "string",
+            "title": "Source Type",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "rule_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Code",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "rule_label": {
+            "type": "string",
+            "title": "Rule Label",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id",
+            "description": "订单标识"
+          },
+          "order_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order No",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "balance_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance After",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "entry_type",
+          "available_delta",
+          "source_type",
+          "rule_code",
+          "rule_label",
+          "order_id",
+          "order_no",
+          "balance_after",
+          "created_at"
+        ],
+        "title": "MemberPointsLedgerRead"
       },
       "MemberPriceRuleCreate": {
         "properties": {
@@ -32815,6 +34409,53 @@
         ],
         "title": "PageResult[AdminAddressRead]"
       },
+      "PageResult_AdminFeedbackRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminFeedbackRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[AdminFeedbackRead]"
+      },
       "PageResult_AdminOrderSummary_": {
         "properties": {
           "items": {
@@ -34037,6 +35678,53 @@
         ],
         "title": "PageResult[MemberLevelRead]"
       },
+      "PageResult_MemberPointsLedgerRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberPointsLedgerRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[MemberPointsLedgerRead]"
+      },
       "PageResult_MemberPriceRuleRead_": {
         "properties": {
           "items": {
@@ -34319,6 +36007,53 @@
         ],
         "title": "PageResult[PointsLedgerRead]"
       },
+      "PageResult_PointsRuleRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PointsRuleRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[PointsRuleRead]"
+      },
       "PageResult_ProductRead_": {
         "properties": {
           "items": {
@@ -34412,6 +36147,53 @@
           "total_pages"
         ],
         "title": "PageResult[ProductReviewRead]"
+      },
+      "PageResult_PublicFeedbackRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PublicFeedbackRead"
+            },
+            "type": "array",
+            "title": "Items",
+            "description": "当前分页中的资源列表"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page",
+            "description": "当前页码，从 1 开始"
+          },
+          "page_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Page Size",
+            "description": "每页资源数量"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total",
+            "description": "符合条件的资源总数"
+          },
+          "total_pages": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total Pages",
+            "description": "符合条件的总页数"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "page",
+          "page_size",
+          "total",
+          "total_pages"
+        ],
+        "title": "PageResult[PublicFeedbackRead]"
       },
       "PageResult_PublicProductRead_": {
         "properties": {
@@ -35474,6 +37256,192 @@
           "idempotency_key"
         ],
         "title": "PointsManualAdjustment"
+      },
+      "PointsRuleCreateIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{1,47}$",
+            "title": "Code",
+            "description": "唯一规则业务编码，如 register / direct_complete"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "规则显示名称"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "debit"
+            ],
+            "title": "Direction",
+            "description": "积分变动方向：credit 增加 / debit 扣减"
+          },
+          "default_points": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Default Points",
+            "description": "默认固定积分数",
+            "default": 0
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用",
+            "default": true
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "description": "规则说明",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "direction"
+        ],
+        "title": "PointsRuleCreateIn"
+      },
+      "PointsRuleRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "资源名称"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "debit"
+            ],
+            "title": "Direction",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "default_points": {
+            "type": "integer",
+            "title": "Default Points",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "资源当前是否启用"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "资源说明文本"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "资源并发控制版本"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At",
+            "description": "最近更新时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "direction",
+          "default_points",
+          "is_active",
+          "description",
+          "revision",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PointsRuleRead"
+      },
+      "PointsRuleUpdateIn": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision",
+            "description": "当前编辑乐观锁版本"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "规则显示名称"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "credit",
+              "debit"
+            ],
+            "title": "Direction",
+            "description": "积分变动方向"
+          },
+          "default_points": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Default Points",
+            "description": "默认固定积分数"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "description": "是否启用"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Description",
+            "description": "规则说明",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "name",
+          "direction",
+          "default_points",
+          "is_active"
+        ],
+        "title": "PointsRuleUpdateIn"
       },
       "ProductCreate": {
         "properties": {
@@ -36743,6 +38711,77 @@
           "height"
         ],
         "title": "PublicDetailImageRead"
+      },
+      "PublicFeedbackRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "资源唯一标识"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "description": "评价文本内容"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackImageRead"
+            },
+            "type": "array",
+            "title": "Images",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "admin_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Reply",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "创建时间"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "author_name",
+          "content",
+          "images",
+          "admin_reply",
+          "replied_at",
+          "created_at"
+        ],
+        "title": "PublicFeedbackRead"
       },
       "PublicProductDetailRead": {
         "properties": {
@@ -38363,6 +40402,38 @@
         ],
         "title": "ResponseModel[AdminDirectOrderPage]"
       },
+      "ResponseModel_AdminFeedbackRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AdminFeedbackRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[AdminFeedbackRead]"
+      },
       "ResponseModel_AdminRead_": {
         "properties": {
           "code": {
@@ -39739,6 +41810,38 @@
         ],
         "title": "ResponseModel[DirectProductDetailRead]"
       },
+      "ResponseModel_FeedbackEligibilityRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/FeedbackEligibilityRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[FeedbackEligibilityRead]"
+      },
       "ResponseModel_FreightQuote_": {
         "properties": {
           "code": {
@@ -39866,6 +41969,70 @@
           "request_id"
         ],
         "title": "ResponseModel[InventoryRead]"
+      },
+      "ResponseModel_ManualPointsAdjustOut_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ManualPointsAdjustOut",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[ManualPointsAdjustOut]"
+      },
+      "ResponseModel_MemberDirectSummaryRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemberDirectSummaryRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[MemberDirectSummaryRead]"
       },
       "ResponseModel_MemberLevelConditionRead_": {
         "properties": {
@@ -40283,6 +42450,38 @@
           "request_id"
         ],
         "title": "ResponseModel[PageResult[AdminAddressRead]]"
+      },
+      "ResponseModel_PageResult_AdminFeedbackRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_AdminFeedbackRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[AdminFeedbackRead]]"
       },
       "ResponseModel_PageResult_AdminOrderSummary__": {
         "properties": {
@@ -41116,6 +43315,38 @@
         ],
         "title": "ResponseModel[PageResult[MemberLevelRead]]"
       },
+      "ResponseModel_PageResult_MemberPointsLedgerRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_MemberPointsLedgerRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[MemberPointsLedgerRead]]"
+      },
       "ResponseModel_PageResult_MemberPriceRuleRead__": {
         "properties": {
           "code": {
@@ -41308,6 +43539,38 @@
         ],
         "title": "ResponseModel[PageResult[PointsLedgerRead]]"
       },
+      "ResponseModel_PageResult_PointsRuleRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_PointsRuleRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[PointsRuleRead]]"
+      },
       "ResponseModel_PageResult_ProductRead__": {
         "properties": {
           "code": {
@@ -41371,6 +43634,38 @@
           "request_id"
         ],
         "title": "ResponseModel[PageResult[ProductReviewRead]]"
+      },
+      "ResponseModel_PageResult_PublicFeedbackRead__": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PageResult_PublicFeedbackRead_",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PageResult[PublicFeedbackRead]]"
       },
       "ResponseModel_PageResult_PublicProductRead__": {
         "properties": {
@@ -41788,6 +44083,38 @@
         ],
         "title": "ResponseModel[PointsAccountRead]"
       },
+      "ResponseModel_PointsRuleRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PointsRuleRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PointsRuleRead]"
+      },
       "ResponseModel_ProductDeleteCheckRead_": {
         "properties": {
           "code": {
@@ -42011,6 +44338,38 @@
           "request_id"
         ],
         "title": "ResponseModel[PublicContentPageRead]"
+      },
+      "ResponseModel_PublicFeedbackRead_": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "面向调用方的中文结果消息"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PublicFeedbackRead",
+            "description": "响应业务数据"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id",
+            "description": "用于定位本次请求的唯一标识"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "request_id"
+        ],
+        "title": "ResponseModel[PublicFeedbackRead]"
       },
       "ResponseModel_PublicProductDetailRead_": {
         "properties": {

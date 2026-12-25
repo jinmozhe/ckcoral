@@ -77,7 +77,8 @@ export function DirectShopView({ siteProfile }: { siteProfile?: SiteProfileRead 
         <SiteBrand profile={siteProfile} />
         <nav>
           <Link href="/direct">直購首頁</Link> · <Link href="/direct/orders">我的直購訂單</Link> ·{" "}
-          <Link href="/account">會員中心</Link>
+          <Link href="/direct/member">會員直購中心</Link> · <Link href="/feedback">交易反饋板</Link> ·{" "}
+          <Link href="/account">賬號設置</Link>
         </nav>
       </header>
 
