@@ -1,0 +1,48 @@
+{
+  "name": "@ckcoral/admin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/run-umi.mjs",
+    "build": "max build",
+    "preview": "node scripts/run-umi.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/run-umi.node-test.mjs && vitest run --config vitest.config.ts --coverage --pool=threads --maxWorkers=1 --no-file-parallelism"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.2",
+    "@ant-design/pro-components": "^3.1.14-2",
+    "@ckcoral/api-client": "workspace:*",
+    "@tanstack/react-query": "^5.101.4",
+    "@tiptap/extension-color": "^3.31.3",
+    "@tiptap/extension-link": "^3.31.3",
+    "@tiptap/extension-placeholder": "^3.31.3",
+    "@tiptap/extension-text-style": "^3.31.3",
+    "@tiptap/extension-underline": "^3.31.3",
+    "@tiptap/pm": "^3.31.3",
+    "@tiptap/react": "^3.31.3",
+    "@tiptap/starter-kit": "^3.31.3",
+    "@umijs/max": "^4.7.3",
+    "@vant/area-data": "2.2.0",
+    "antd": "^6.6.0",
+    "antd-style": "^4.1.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7"
+  },
+  "devDependencies": {
+    "@ckcoral/eslint-config": "workspace:*",
+    "@ckcoral/typescript-config": "workspace:*",
+    "@testing-library/jest-dom": "^6.8.0",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitest/coverage-v8": "4.1.11",
+    "eslint": "^9.0.0",
+    "jsdom": "^27.1.0",
+    "msw": "^2.10.5",
+    "typescript": "^7.0.2",
+    "vitest": "4.1.11"
+  }
+}

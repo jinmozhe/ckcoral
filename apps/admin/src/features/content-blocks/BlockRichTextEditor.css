@@ -1,0 +1,259 @@
+/**
+ * 内容碎片增强富文本编辑器样式
+ * 使用 CSS 变量对接 Ant Design 主题 token，支持图文混排、纯图、对齐与超链接展示
+ */
+
+.brte-wrapper {
+  border: 1px solid var(--brte-border);
+  border-radius: var(--brte-radius);
+  background: var(--brte-bg);
+  transition: border-color 0.2s;
+  overflow: hidden;
+}
+
+.brte-wrapper:focus-within {
+  border-color: var(--brte-border-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brte-border-focus) 20%, transparent);
+}
+
+.brte-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px;
+  background: var(--brte-toolbar-bg);
+  border-bottom: 1px solid var(--brte-border);
+  flex-wrap: wrap;
+}
+
+.brte-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--brte-text);
+  cursor: pointer;
+  font-size: 13px;
+  gap: 4px;
+  transition: background 0.15s;
+  opacity: 0.82;
+}
+
+.brte-toolbar-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brte-text) 10%, transparent);
+  opacity: 1;
+}
+
+.brte-toolbar-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.brte-toolbar-btn--active {
+  background: color-mix(in srgb, var(--brte-border-focus) 15%, transparent);
+  color: var(--brte-border-focus);
+  opacity: 1;
+}
+
+.brte-toolbar-divider {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  background: var(--brte-border);
+  margin: 0 4px;
+}
+
+.brte-color-picker-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.brte-color-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1;
+}
+
+.brte-color-icon-a {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.brte-color-icon-bar {
+  display: block;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.brte-color-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--brte-bg);
+  border: 1px solid var(--brte-border);
+  border-radius: 6px;
+  padding: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  z-index: 1050;
+  min-width: 140px;
+}
+
+.brte-color-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.brte-color-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s, border-color 0.1s;
+}
+
+.brte-color-swatch:hover {
+  transform: scale(1.2);
+  border-color: var(--brte-border);
+}
+
+.brte-color-swatch--active {
+  border-color: var(--brte-border-focus) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brte-border-focus) 30%, transparent);
+}
+
+.brte-color-swatch--default {
+  background: #fff;
+  border-color: var(--brte-border);
+  position: relative;
+  overflow: hidden;
+}
+
+.brte-color-swatch-slash {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.brte-color-swatch-slash::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -2px;
+  right: -2px;
+  height: 1.5px;
+  background: #e03131;
+  transform: rotate(-45deg);
+  transform-origin: center;
+}
+
+.brte-content {
+  min-height: var(--brte-min-height);
+  max-height: 460px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  color: var(--brte-text);
+  font-size: 14px;
+  line-height: 1.75;
+  outline: none;
+}
+
+.brte-content .ProseMirror {
+  min-height: var(--brte-min-height);
+  outline: none;
+}
+
+.brte-content .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--brte-placeholder);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+
+.brte-content .ProseMirror p {
+  margin: 0 0 0.5em;
+}
+
+.brte-content .ProseMirror p:last-child {
+  margin-bottom: 0;
+}
+
+.brte-content .ProseMirror h2 {
+  margin: 0.4em 0 0.35em;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.brte-content .ProseMirror h3 {
+  margin: 0.35em 0 0.3em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.brte-content .ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.4em;
+  margin: 0.3em 0;
+}
+
+.brte-content .ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+  margin: 0.3em 0;
+}
+
+.brte-content .ProseMirror li {
+  margin: 0.1em 0;
+}
+
+.brte-content .ProseMirror a {
+  color: #0b6ca6;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.brte-content .ProseMirror img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  vertical-align: middle;
+  margin: 4px 0;
+}
+
+.brte-content .ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--brte-border-focus);
+  outline-offset: 2px;
+}
+
+.brte-content .ProseMirror a img {
+  box-shadow: 0 0 0 2px rgba(11, 108, 166, 0.35);
+}
+
+.brte-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--brte-border);
+  background: var(--brte-toolbar-bg);
+  font-size: 12px;
+  color: var(--brte-placeholder);
+  flex-wrap: wrap;
+}

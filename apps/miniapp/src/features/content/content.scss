@@ -1,0 +1,12 @@
+@use "../../styles/tokens" as *;
+
+.store-content {
+  margin: $space 0;
+  &:empty { display: none; }
+}
+.store-content-carousel, .store-content-ad { height: 280px; }
+.store-content-ad { position: relative; overflow: hidden; border-radius: $radius; }
+.store-content-caption { position: absolute; bottom: 0; left: 0; right: 0; padding: 12px; color: $surface; background: rgba($text, .8); }
+.store-content-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.store-content-single { display: grid; gap: 12px; }
+.store-content-block { margin-top: 16px; padding: $space; border-radius: $radius; background: $surface; overflow: hidden; }
