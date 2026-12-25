@@ -634,6 +634,7 @@ class DirectExcelOpsService:
             "交收联系手机",
             "商品货号",
             "商品名称",
+            "购买数量",
             "应付现金(HKD)",
             "抵扣积分",
             "会员等级",
@@ -655,6 +656,7 @@ class DirectExcelOpsService:
                     phone_val,
                     (first_item.goods_sn or first_item.sku_code) if first_item else "",
                     first_item.product_name if first_item else "",
+                    str(first_item.quantity if first_item else 1),
                     f"{order.total_amount:.2f}",
                     str(order.points_used),
                     level_name,
@@ -667,7 +669,7 @@ class DirectExcelOpsService:
             sheet_name="直购订单导出",
             headers=headers,
             rows=table_rows,
-            col_widths=[24, 20, 18, 18, 16, 30, 15, 12, 14, 12, 24],
+            col_widths=[24, 20, 18, 18, 16, 30, 10, 15, 12, 14, 12, 24],
         )
         filename = f"ckcoral_direct_orders_{datetime.now(tz).strftime('%Y%m%d_%H%M%S')}.xlsx"
         return filename, xlsx_bytes
@@ -913,17 +915,34 @@ class DirectExcelOpsService:
             elif target_status == "completed":
                 ratio = matched_item.points_earn_ratio_snapshot if matched_item else Decimal("0")
                 estimated_points = int((matched_order.total_amount * ratio).to_integral_value(rounding=ROUND_HALF_UP))
+                item_mode = str(
+                    ((matched_item.category_snapshot or {}).get("purchase_mode") if matched_item else None)
+                    or "single_direct"
+                )
+                qty = matched_item.quantity if matched_item else 1
                 will_relist = False
                 preview_status = "ready"
                 valid_count += 1
-                msg = f"将确认当面成交，预计赠分 +{estimated_points}，商品永久标记已售"
+                if item_mode == "normal_goods":
+                    msg = f"将确认当面成交（{qty} 件），预计赠分 +{estimated_points}，正常物品保持原在售态"
+                else:
+                    msg = f"将确认当面成交，预计赠分 +{estimated_points}，商品永久标记已售"
             else:
                 estimated_points = int(matched_order.points_used)
-                will_relist = bool(product is not None and not product.is_batch_sealed and not product.is_sold_out)
+                item_mode = str(
+                    ((matched_item.category_snapshot or {}).get("purchase_mode") if matched_item else None)
+                    or "single_direct"
+                )
+                qty = matched_item.quantity if matched_item else 1
                 preview_status = "ready"
                 valid_count += 1
-                relist_hint = "并恢复在售" if will_relist else "（商品已封存，保持下架锁定）"
-                msg = f"将客服取消订单，预计返还抵扣积分 +{estimated_points}，{relist_hint}"
+                if item_mode == "normal_goods":
+                    will_relist = False
+                    msg = f"将客服取消订单，预计返还抵扣积分 +{estimated_points}，并回补 {qty} 件可用库存"
+                else:
+                    will_relist = bool(product is not None and not product.is_batch_sealed and not product.is_sold_out)
+                    relist_hint = "并恢复在售" if will_relist else "（商品已封存，保持下架锁定）"
+                    msg = f"将客服取消订单，预计返还抵扣积分 +{estimated_points}，{relist_hint}"
 
             parsed_payload: dict[str, object] = (
                 {

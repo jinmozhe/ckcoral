@@ -21,7 +21,7 @@ function AdjustmentEditor({ inventory, done, close }: { inventory: InventoryRead
     await commerceApi.adjustInventory(inventory.sku_id, request.current);
     message.success("库存调整已完成"); await done(); close();
   }}>
-    <Alert type="info" title={`当前可售 ${inventory.available}，占用 ${inventory.reserved}。重试保持相同目标、版本和调整内容。`} />
+    <Alert type="info" title={`当前可售 ${inventory.available}，占用 ${inventory.reserved}。正常物品在售状态下补足库存大于 0 后，前台将自动解锁可购买；重试保持相同目标、版本和调整内容。`} />
     <Form form={form} disabled={submitted} layout="vertical">
       <Form.Item name="quantity_delta" label="调整数量，增加为正，减少为负" rules={[{ required: true }, { validator: (_, value: number) => value === 0 ? Promise.reject(new Error("调整数量不能为零")) : Promise.resolve() }]}><InputNumber min={-1000000000} max={1000000000} precision={0} /></Form.Item>
       <Form.Item name="reason" label="调整原因" rules={[{ required: true, whitespace: true, max: 200 }]}><Input.TextArea rows={3} maxLength={200} /></Form.Item>

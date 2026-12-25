@@ -471,7 +471,17 @@ export function DirectOrdersPage() {
               {
                 title: "货号 / 商品",
                 dataIndex: "product_name",
-                render: (_, row) => `${row.goods_sn ?? "-"} ${row.product_name ?? ""}`,
+                render: (_, row) => (
+                  <Space size={6}>
+                    {row.purchase_mode === "normal_goods" && <Tag color="cyan">正常物品</Tag>}
+                    <span>{`${row.goods_sn ?? "-"} ${row.product_name ?? ""}`}</span>
+                  </Space>
+                ),
+              },
+              {
+                title: "数量",
+                dataIndex: "quantity",
+                render: (_, row) => `${row.quantity ?? 1} 件`,
               },
               {
                 title: "会员",
@@ -557,7 +567,10 @@ export function DirectOrdersPage() {
                             kind: "cancel",
                             orderIds: [row.id],
                             title: "确认客服取消订单",
-                            desc: `确定取消订单 ${row.order_no ?? row.id} 吗？取消后将退还 ${row.points_used} 积分，未封存商品自动恢复可售。`,
+                            desc:
+                              row.purchase_mode === "normal_goods"
+                                ? `确定取消订单 ${row.order_no ?? row.id} 吗？取消后将退还 ${row.points_used} 积分，并回补 ${row.quantity ?? 1} 件可用库存（保持商品原上下架状态）。`
+                                : `确定取消订单 ${row.order_no ?? row.id} 吗？取消后将退还 ${row.points_used} 积分，未封存商品自动恢复可售。`,
                           })
                         }
                       >
@@ -612,6 +625,12 @@ export function DirectOrdersPage() {
               <Descriptions.Item label="等级">{detailQuery.data.member_level_name ?? "普通会员"}</Descriptions.Item>
               <Descriptions.Item label="货号">{detailQuery.data.goods_sn ?? "-"}</Descriptions.Item>
               <Descriptions.Item label="商品">{detailQuery.data.product_name ?? "-"}</Descriptions.Item>
+              <Descriptions.Item label="商品类型">
+                {detailQuery.data.purchase_mode === "normal_goods" ? "正常物品" : "单件直购"}
+              </Descriptions.Item>
+              <Descriptions.Item label="单价 / 数量">
+                {detailQuery.data.currency} {detailQuery.data.unit_price} × {detailQuery.data.quantity ?? 1} 件
+              </Descriptions.Item>
               <Descriptions.Item label="原价">
                 {detailQuery.data.currency} {detailQuery.data.original_amount}
               </Descriptions.Item>

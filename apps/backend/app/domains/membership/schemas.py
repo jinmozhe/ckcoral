@@ -14,28 +14,7 @@ class MembershipInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class MemberLevelCreate(MembershipInput):
-    code: str = Field(min_length=1, max_length=32, pattern=r"^[a-z][a-z0-9_]*$")
-    name: str = Field(min_length=1, max_length=100)
-    discount_factor: Decimal = Field(default=Decimal("1.000000"), ge=0, le=1, max_digits=7, decimal_places=6)
-    level_rank: int = Field(gt=0)
-    sort_order: int | None = Field(default=None, ge=0)
-    is_active: bool = True
-
-
-class MemberLevelUpdate(MemberLevelCreate):
-    revision: int = Field(gt=0)
-
-
-class MemberLevelRead(MemberLevelCreate):
-    model_config = ConfigDict(from_attributes=True)
-    id: UUID
-    revision: int
-    created_at: datetime
-    updated_at: datetime
-
-
-QualificationMetric = Literal["consumption", "invite_count", "points"]
+QualificationMetric = Literal["consumption", "invite_count", "points", "purchase_count"]
 QualificationAggregation = Literal["single", "cumulative"]
 
 
@@ -54,7 +33,7 @@ class MemberLevelConditionCreate(MembershipInput):
             if self.amount_threshold is None or self.count_threshold is not None:
                 raise ValueError("消费条件必须且只能提供金额门槛")
         elif self.count_threshold is None or self.amount_threshold is not None:
-            raise ValueError("邀请或积分条件必须且只能提供数量门槛")
+            raise ValueError("邀请、积分或购买数量条件必须且只能提供数量门槛")
         return self
 
 
@@ -67,6 +46,54 @@ class MemberLevelConditionRead(MemberLevelConditionCreate):
     id: UUID
     updated_by_id: UUID | None
     revision: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class MemberLevelCreate(MembershipInput):
+    code: str = Field(min_length=1, max_length=32, pattern=r"^[a-z][a-z0-9_]*$")
+    name: str = Field(min_length=1, max_length=100)
+    discount_factor: Decimal = Field(default=Decimal("1.000000"), ge=0, le=1, max_digits=7, decimal_places=6)
+    level_rank: int = Field(gt=0)
+    sort_order: int | None = Field(default=None, ge=0)
+    is_active: bool = True
+
+
+class MemberLevelUpdate(MemberLevelCreate):
+    revision: int = Field(gt=0)
+
+
+class MemberLevelConfigureCreate(MemberLevelCreate):
+    """一站式创建会员等级及核心晋升条件（消费方式/金额、购买数量、所需积分）。"""
+
+    consumption_aggregation: QualificationAggregation = Field(
+        default="cumulative", description="消费达标统计方式：single 单笔 / cumulative 累计"
+    )
+    consumption_amount: Money | None = Field(
+        default=None,
+        ge=0,
+        max_digits=15,
+        decimal_places=2,
+        description="消费金额门槛（HKD），为空时不启用消费金额条件",
+    )
+    purchase_count_aggregation: QualificationAggregation = Field(
+        default="cumulative", description="购买数量达标方式：single 单笔 / cumulative 累计"
+    )
+    purchase_count_threshold: int | None = Field(
+        default=None, ge=0, description="购买数量门槛（件），为空或 0 时不启用购买数量条件"
+    )
+    points_threshold: int | None = Field(default=None, ge=0, description="所需累计积分门槛，为空或 0 时不启用积分条件")
+
+
+class MemberLevelConfigureUpdate(MemberLevelConfigureCreate):
+    revision: int = Field(gt=0)
+
+
+class MemberLevelRead(MemberLevelCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    revision: int
+    conditions: list[MemberLevelConditionRead] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 

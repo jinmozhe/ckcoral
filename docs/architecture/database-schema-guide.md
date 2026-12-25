@@ -2609,7 +2609,7 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 
 ## 14. CK Coral 直购演进已落地标准表与迁移链路（2026-12-25）
 
-本节记录依据 [ADR 0022](../adr/0022-CKCoral直购当面交收双模隔离与消费者认证决策.md) 与全栈实施计划已落地的 6 个不可变 Alembic 迁移版本（`20261225_01` 至 `20261225_06`，当前 head：`20261225_06`）。本地开发库 `ckcoral_dev` 已完成 `alembic upgrade head`、`alembic check` 零漂移校验、125 项权限目录同步及历史数据 7 阶段标准化迁入核账。
+本节记录依据 [ADR 0022](../adr/0022-CKCoral直购当面交收双模隔离与消费者认证决策.md) 与全栈实施计划已落地的 8 个不可变 Alembic 迁移版本（`20261225_01` 至 `20261225_08`，当前 head：`20261225_08`）。本地开发库 `ckcoral_dev` 已完成 `alembic upgrade head`、`alembic check` 零漂移校验、125 项权限目录同步及历史数据 7 阶段标准化迁入核账。
 
 | 迁移版本 | 已落地对象 | 类型 | 核心字段与不变量 |
 | --- | --- | --- | --- |
@@ -2619,3 +2619,5 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 | `20261225_04` | `excel_import_batches`、`excel_import_rows`、`admin_order_notice_cursors` | 新增标准表 | 商品与订单两阶段 Excel 预检/提交审计台账，以及管理员个人直购新单提醒已读游标 |
 | `20261225_05` | `legacy_id_mappings`、`legacy_media_references`、`legacy_order_archives` | 新增标准表 | 旧库 MySQL 主键到新 UUID v7 幂等映射、旧图片/视频相对路径台账（严禁向 `assets` 伪造未复制文件）与非直购/歧义订单只读隔离归档表 |
 | `20261225_06` | 新增表公共列与 `orders` 注释对齐 | 前向元数据对齐 | 对齐 9 张新增表的 `id`/`created_at`/`updated_at` 注释与 `orders` 三列演进注释，保障 `alembic check` 零漂移 |
+| `20261225_07` | `product_categories` 扩展 `purchase_mode` | 增量列与检查约束 | 分类新增不可空 `purchase_mode`（`single_direct` 单件直购 / `normal_goods` 正常物品，默认 `single_direct`）及 `ck_product_category_purchase_mode` 约束，驱动前台库存展示、多件下单、零库存禁购保留展示与批次隔离 |
+| `20261225_08` | `member_level_conditions` 与 `membership_qualification_events` 检查约束扩展 | 约束演进 | 扩展 `metric` 检查约束支持 `purchase_count`（购买数量，使用 `count_threshold >= 0`），用于直购成交件数自动晋升评估 |

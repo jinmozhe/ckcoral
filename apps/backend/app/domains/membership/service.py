@@ -32,6 +32,8 @@ from .schemas import (
     MemberLevelConditionCreate,
     MemberLevelConditionRead,
     MemberLevelConditionUpdate,
+    MemberLevelConfigureCreate,
+    MemberLevelConfigureUpdate,
     MemberLevelCreate,
     MemberLevelEventRead,
     MemberLevelRead,
@@ -43,6 +45,8 @@ from .schemas import (
     OrderShippingSettingRead,
     OrderShippingSettingUpdate,
     OrderShippingSettingValue,
+    QualificationAggregation,
+    QualificationMetric,
     QuoteLineRead,
 )
 
@@ -77,8 +81,18 @@ class MembershipService:
 
     async def levels(self, page: int, page_size: int) -> PageResult[MemberLevelRead]:
         rows, total = await self._repository.levels_page(page, page_size)
+        conds = await self._repository.all_conditions_for_levels([row.id for row in rows])
+        conds_by_level: dict[UUID, list[MemberLevelConditionRead]] = defaultdict(list)
+        for cond in conds:
+            conds_by_level[cond.level_id].append(MemberLevelConditionRead.model_validate(cond))
         return PageResult[MemberLevelRead].create(
-            items=[MemberLevelRead.model_validate(row) for row in rows], total=total, page=page, page_size=page_size
+            items=[
+                MemberLevelRead.model_validate(row).model_copy(update={"conditions": conds_by_level.get(row.id, [])})
+                for row in rows
+            ],
+            total=total,
+            page=page,
+            page_size=page_size,
         )
 
     async def save_level(self, data: MemberLevelCreate, level_id: UUID | None = None) -> MemberLevelRead:
@@ -98,9 +112,137 @@ class MembershipService:
             row.is_active = data.is_active
             self._session.add(row)
             await self._repository.flush()
-            return MemberLevelRead.model_validate(row)
+            conds = await self._repository.all_conditions_for_levels([row.id])
+            return MemberLevelRead.model_validate(row).model_copy(
+                update={"conditions": [MemberLevelConditionRead.model_validate(item) for item in conds]}
+            )
 
         return await self._audit("member-levels.write", "member_level", level_id, {"operation": "save"}, operation)
+
+    async def configure_level(self, data: MemberLevelConfigureCreate, level_id: UUID | None = None) -> MemberLevelRead:
+        """在单一审计事务中原子保存会员等级与核心晋升条件（消费金额、购买数量、所需积分）。"""
+        actor_id = self._require_actor()
+
+        async def operation() -> MemberLevelRead:
+            now = datetime.now(UTC)
+            if level_id is None:
+                row = MemberLevel(id=new_uuid7(), revision=1)
+            else:
+                row = await self._require_level(level_id, for_update=True)
+                if not isinstance(data, MemberLevelConfigureUpdate) or row.revision != data.revision:
+                    raise self._conflict("会员等级版本已变更")
+                row.revision += 1
+            row.code = data.code
+            row.name = data.name
+            row.discount_factor = data.discount_factor
+            row.level_rank = data.level_rank
+            row.sort_order = data.sort_order
+            row.is_active = data.is_active
+            self._session.add(row)
+            await self._repository.flush()
+
+            existing_conds = await self._repository.all_conditions_for_levels([row.id], for_update=True)
+            by_key: dict[tuple[str, str], MemberLevelCondition] = {
+                (item.metric, item.aggregation): item for item in existing_conds
+            }
+
+            def sync_metric(
+                *,
+                metric: QualificationMetric,
+                target_aggregation: QualificationAggregation,
+                amount_threshold: Decimal | None,
+                count_threshold: int | None,
+                enabled: bool,
+            ) -> None:
+                other_aggregation: QualificationAggregation = (
+                    "single" if target_aggregation == "cumulative" else "cumulative"
+                )
+                other_row = by_key.get((metric, other_aggregation))
+                if other_row is not None and other_row.is_active:
+                    other_row.is_active = False
+                    other_row.updated_by_id = actor_id
+                    other_row.revision += 1
+
+                target_row = by_key.get((metric, target_aggregation))
+                if enabled:
+                    if target_row is None:
+                        created = MemberLevelCondition(
+                            id=new_uuid7(),
+                            level_id=row.id,
+                            metric=metric,
+                            aggregation=target_aggregation,
+                            amount_threshold=amount_threshold,
+                            count_threshold=count_threshold,
+                            is_active=True,
+                            effective_at=now,
+                            updated_by_id=actor_id,
+                            revision=1,
+                        )
+                        self._session.add(created)
+                        by_key[(metric, target_aggregation)] = created
+                    else:
+                        changed = (
+                            target_row.amount_threshold != amount_threshold
+                            or target_row.count_threshold != count_threshold
+                            or not target_row.is_active
+                        )
+                        if changed:
+                            target_row.amount_threshold = amount_threshold
+                            target_row.count_threshold = count_threshold
+                            target_row.is_active = True
+                            target_row.updated_by_id = actor_id
+                            target_row.revision += 1
+                elif target_row is not None and target_row.is_active:
+                    target_row.is_active = False
+                    target_row.updated_by_id = actor_id
+                    target_row.revision += 1
+
+            # 1. 消费金额门槛（允许 0 元作为基础等级门槛，None 表示停用）
+            sync_metric(
+                metric="consumption",
+                target_aggregation=data.consumption_aggregation,
+                amount_threshold=data.consumption_amount,
+                count_threshold=None,
+                enabled=data.consumption_amount is not None,
+            )
+            # 2. 购买数量门槛（大于 0 启用，0 或空表示不限）
+            purchase_enabled = data.purchase_count_threshold is not None and data.purchase_count_threshold > 0
+            sync_metric(
+                metric="purchase_count",
+                target_aggregation=data.purchase_count_aggregation,
+                amount_threshold=None,
+                count_threshold=data.purchase_count_threshold if purchase_enabled else 0,
+                enabled=purchase_enabled,
+            )
+            # 3. 所需积分门槛（大于 0 启用，0 或空表示不限）
+            points_enabled = data.points_threshold is not None and data.points_threshold > 0
+            sync_metric(
+                metric="points",
+                target_aggregation="cumulative",
+                amount_threshold=None,
+                count_threshold=data.points_threshold if points_enabled else 0,
+                enabled=points_enabled,
+            )
+
+            await self._repository.flush()
+            latest_conds = await self._repository.all_conditions_for_levels([row.id])
+            return MemberLevelRead.model_validate(row).model_copy(
+                update={"conditions": [MemberLevelConditionRead.model_validate(item) for item in latest_conds]}
+            )
+
+        return await self._audit(
+            "member-levels.write",
+            "member_level",
+            level_id,
+            {
+                "operation": "configure",
+                "consumption_aggregation": data.consumption_aggregation,
+                "consumption_amount": str(data.consumption_amount) if data.consumption_amount is not None else None,
+                "purchase_count_threshold": data.purchase_count_threshold,
+                "points_threshold": data.points_threshold,
+            },
+            operation,
+        )
 
     async def conditions(self, page: int, page_size: int) -> PageResult[MemberLevelConditionRead]:
         rows, total = await self._repository.conditions_page(page, page_size)
@@ -175,7 +317,7 @@ class MembershipService:
         self,
         *,
         user_id: UUID,
-        metric: Literal["consumption", "invite_count", "points"],
+        metric: QualificationMetric,
         source_type: str,
         source_id: UUID,
         idempotency_key: str,
@@ -284,6 +426,21 @@ class MembershipService:
             occurred_at=confirmed_at,
         )
 
+    async def record_order_purchase_count(
+        self, *, user_id: UUID, order_id: UUID, quantity: int, confirmed_at: datetime
+    ) -> MembershipQualificationEvent:
+        return await self.record_qualification_event(
+            user_id=user_id,
+            metric="purchase_count",
+            source_type="order_confirm",
+            source_id=order_id,
+            order_id=order_id,
+            idempotency_key=f"qualification:order-purchase-count:{order_id}",
+            count_delta=quantity,
+            trigger_type="order",
+            occurred_at=confirmed_at,
+        )
+
     async def reverse_order_consumption(
         self, *, user_id: UUID, order_id: UUID, refund_id: UUID, completed_at: datetime
     ) -> MembershipQualificationEvent | None:
@@ -368,7 +525,7 @@ class MembershipService:
 
     async def _qualification_values(self, user_id: UUID) -> dict[str, dict[str, str | int]]:
         values: dict[str, dict[str, str | int]] = {}
-        for metric in ("consumption", "invite_count", "points"):
+        for metric in ("consumption", "invite_count", "points", "purchase_count"):
             events = await self._repository.qualification_events(user_id, metric)
             if metric == "consumption":
                 cumulative = sum((event.amount_delta or Decimal("0")) for event in events)

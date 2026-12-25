@@ -14,6 +14,14 @@
   - 积分与交易反馈闭环：积分业务规则维护（`points_rules`）、注册自动赠分、客服防负余额人工调分、繁体中文会员直购中心（等级进度、待交易单汇总与积分流水）与已成交会员交易后公开反馈板（`customer_feedbacks`）。
   - 运营批量表格与看板：零依赖安全 `.xlsx` 引擎、商品两阶段导入（保留名称中间空格并过滤空相册）、直购订单按筛选全量导出与按表头名称防错列两阶段回导、管理员个人已读游标新单提醒及按日/周直购销量趋势看板。
   - 历史数据库标准化迁移：新增 `legacy_id_mappings`、`legacy_media_references` 与 `legacy_order_archives` 三张台账表及 `scripts/migrate_legacy_mysql.py` 7 阶段幂等迁移与 5 项平账核验 CLI（硬编码剥离明文密码、严禁向 `assets` 伪造未复制媒体文件）。
+- 新增商品分类销售类型与正常物品多件库存直购闭环（Alembic 迁移 `20261225_07`）：
+  - `product_categories` 新增 `purchase_mode`（`single_direct` 单件直购 / `normal_goods` 正常物品），管理端商品分类页同步接入商品类型与积分兑换比率（`points_earn_ratio`）一站式配置，支持子分类继承默认值且允许独立修改，并拦截存在多件库存或多件待交易单时切回单件直购。
+  - 直购下单、成交、取消、批次封存开售及 Excel 导出全面支持双模式隔离：单件直购不显库存且拍下即下架；正常物品前端实时显库存、弹窗填写购买数量确认扣库存并生成待交易单，库存为 0 时仍保留展示并禁用购买，管理端更新补货后自动解锁可买，且不受旧批一键封存与成交终态下架影响。
+  - 消费者 Web `/direct` 同步新增启用分类筛选栏，我的直购订单、会员直购中心与后台直购订单工作台补齐购买数量与单价展示。
+- 重构管理端会员等级管理为方案 A 单表一站式配置并新增“购买数量”晋升指标（Alembic 迁移 `20261225_08`）：
+  - 扩展 `member_level_conditions` 与 `membership_qualification_events` 支持 `purchase_count`（购买数量）指标；直购当面成交确认时自动记录成交商品总件数并参与等级自动评估。
+  - `GET /api/v1/admin/member-levels` 批量预加载关联条件，新增 `POST/PUT /api/v1/admin/member-levels/{level_id}/configure` 单事务一站式配置接口。
+  - 管理端 `MemberLevelsPage` 取消割裂双 TAB，改为单表总览（等级名称、消费方式、消费金额 HKD、折扣优惠、购买数量、所需积分、其他条件与状态）+ 单弹窗一站式编辑 + 行级“全部条件”高级抽屉。
 
 ### Changed
 

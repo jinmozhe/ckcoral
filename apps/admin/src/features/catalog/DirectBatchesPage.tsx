@@ -134,7 +134,7 @@ export function DirectBatchesPage() {
   return (
     <PageFrame
       title="直购批次管理"
-      description="按四态模型（上架态、批次封存态、库存占用态、已售终态）管控一物一拍货品开售，避免封存件或已占用货品被误上架。"
+      description="按四态模型（上架态、批次封存态、库存占用态、已售终态）管控单件直购货品开售，避免封存件或已占用货品被误上架；正常物品不受旧批一键封存影响。"
       action={
         canSeal || canImport ? (
           <Space>
@@ -275,6 +275,16 @@ export function DirectBatchesPage() {
               {
                 title: "分类",
                 dataIndex: "category_name",
+              },
+              {
+                title: "分类类型",
+                dataIndex: "purchase_mode",
+                render: (_, row) =>
+                  row.purchase_mode === "normal_goods" ? (
+                    <Tag color="cyan">正常物品</Tag>
+                  ) : (
+                    <Tag color="blue">单件直购</Tag>
+                  ),
               },
               {
                 title: "售价 (HKD)",

@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from typing import Literal, TypeVar
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +13,9 @@ from app.core.exceptions import AppException
 from app.core.identifiers import new_uuid7
 from app.core.pagination import PageResult
 from app.db.models.asset import Asset
+from app.db.models.inventory import InventoryAccount
+from app.db.models.order import Order, OrderItem
+from app.db.models.product import Category, Product, ProductSku
 from app.db.repositories.commerce_access import CommerceAccessRepository
 from app.db.transaction import transaction_scope
 from app.domains.addresses import AddressInput, AddressRead, AddressService, AddressUpdate
@@ -179,11 +183,55 @@ class CommerceService:
         )
 
     async def update_category(self, category_id: UUID, data: CategoryUpdate) -> CategoryRead:
-        return await self._write(
-            PermissionCode.PRODUCT_CATEGORIES_UPDATE,
-            category_id,
-            lambda: self.products.save_category(data, category_id),
-        )
+        async def operation() -> CategoryRead:
+            # 若从“正常物品”切回“单件直购”，必须先校验分类下不存在多件库存商品或进行中的多件待交易单
+            db_session = self.access.session
+            current = (
+                await db_session.scalars(select(Category).where(Category.id == category_id).with_for_update())
+            ).one_or_none()
+            if (
+                current is not None
+                and current.purchase_mode == "normal_goods"
+                and data.purchase_mode == "single_direct"
+            ):
+                multi_stock_exists = await db_session.scalar(
+                    select(Product.id)
+                    .join(ProductSku, ProductSku.product_id == Product.id)
+                    .join(InventoryAccount, InventoryAccount.sku_id == ProductSku.id)
+                    .where(
+                        Product.category_id == category_id,
+                        ProductSku.archived_at.is_(None),
+                        InventoryAccount.available > 1,
+                    )
+                    .limit(1)
+                )
+                if multi_stock_exists is not None:
+                    raise AppException(
+                        status_code=409,
+                        code=ErrorCode.CATALOG_CONFLICT,
+                        message="该分类下存在可用库存大于 1 的商品，请先将相关商品库存调整为 0 或 1 后再切回单件直购",
+                    )
+                multi_order_exists = await db_session.scalar(
+                    select(OrderItem.id)
+                    .join(Order, Order.id == OrderItem.order_id)
+                    .join(Product, Product.id == OrderItem.product_id)
+                    .where(
+                        Product.category_id == category_id,
+                        Order.order_mode == "direct_meetup",
+                        Order.status == "pending_meetup",
+                        OrderItem.quantity > 1,
+                    )
+                    .limit(1)
+                )
+                if multi_order_exists is not None:
+                    raise AppException(
+                        status_code=409,
+                        code=ErrorCode.CATALOG_CONFLICT,
+                        message="该分类下存在数量大于 1 的待交易订单，请先完成或取消相关订单后再切回单件直购",
+                    )
+            return await self.products.save_category(data, category_id)
+
+        return await self._write(PermissionCode.PRODUCT_CATEGORIES_UPDATE, category_id, operation)
 
     async def product_page(
         self,
@@ -389,7 +437,23 @@ class CommerceService:
     async def adjust_inventory(self, sku_id: UUID, data: InventoryAdjustment) -> InventoryMovementRead:
         async def operation() -> InventoryMovementRead:
             await self.products.require_current_sku(sku_id)
-            return await self.inventory.adjust(sku_id, data, self._actor())
+            movement = await self.inventory.adjust(sku_id, data, self._actor())
+            # 正常物品补货解锁兜底：若所属主分类为正常物品且可用库存大于 0，确保已售终态标记保持关闭
+            if movement.after_available > 0:
+                row = (
+                    await self.access.session.execute(
+                        select(Product, Category)
+                        .join(ProductSku, ProductSku.product_id == Product.id)
+                        .join(Category, Category.id == Product.category_id)
+                        .where(ProductSku.id == sku_id)
+                    )
+                ).one_or_none()
+                if row is not None:
+                    product, category = row
+                    if category.purchase_mode == "normal_goods" and product.is_sold_out:
+                        product.is_sold_out = False
+                        product.revision += 1
+            return movement
 
         return await self._write(PermissionCode.INVENTORY_ADJUST, sku_id, operation)
 

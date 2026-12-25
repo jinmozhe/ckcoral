@@ -174,6 +174,8 @@ class ProductService(SpecificationService):
         )
         row.icon_asset_id = data.icon_asset_id
         row.description = data.description
+        row.purchase_mode = data.purchase_mode
+        row.points_earn_ratio = data.points_earn_ratio
         await self.repository.save(row)
         # 联查图标 URL 后返回
         icon_url = await self.repository.asset_url(row.icon_asset_id)

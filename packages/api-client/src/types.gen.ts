@@ -2911,6 +2911,18 @@ export type CategoryInput = {
      */
     description?: string;
     /**
+     * Purchase Mode
+     *
+     * 分类商品销售类型：single_direct 单件直购 / normal_goods 正常物品
+     */
+    purchase_mode?: 'single_direct' | 'normal_goods';
+    /**
+     * Points Earn Ratio
+     *
+     * 成交现金换积分比率，如 0.1000 表示每 1 HKD 实付现金赠 0.1 积分
+     */
+    points_earn_ratio?: number | string;
+    /**
      * Sort Order
      *
      * 排序权重，值越小越靠前，不填则自动排最后
@@ -3013,6 +3025,18 @@ export type CategoryRead = {
      */
     description?: string;
     /**
+     * Purchase Mode
+     *
+     * 分类商品销售类型：single_direct 单件直购 / normal_goods 正常物品
+     */
+    purchase_mode?: 'single_direct' | 'normal_goods';
+    /**
+     * Points Earn Ratio
+     *
+     * 成交现金换积分比率，如 0.1000 表示每 1 HKD 实付现金赠 0.1 积分
+     */
+    points_earn_ratio?: string;
+    /**
      * Sort Order
      *
      * 排序权重，值越小越靠前，不填则自动排最后
@@ -3072,6 +3096,18 @@ export type CategoryUpdate = {
      * 分类简述，HTML 字符串
      */
     description?: string;
+    /**
+     * Purchase Mode
+     *
+     * 分类商品销售类型：single_direct 单件直购 / normal_goods 正常物品
+     */
+    purchase_mode?: 'single_direct' | 'normal_goods';
+    /**
+     * Points Earn Ratio
+     *
+     * 成交现金换积分比率，如 0.1000 表示每 1 HKD 实付现金赠 0.1 积分
+     */
+    points_earn_ratio?: number | string;
     /**
      * Sort Order
      *
@@ -5986,9 +6022,15 @@ export type DirectOrderCreateIn = {
     /**
      * Product Id
      *
-     * 直购单件商品 ID
+     * 直购商品 ID
      */
     product_id: string;
+    /**
+     * Quantity
+     *
+     * 购买数量，单件直购分类固定为 1
+     */
+    quantity?: number;
     /**
      * Request Id
      *
@@ -6115,6 +6157,24 @@ export type DirectOrderDetailRead = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     goods_image_url: string | null;
+    /**
+     * Purchase Mode
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    purchase_mode?: 'single_direct' | 'normal_goods';
+    /**
+     * Quantity
+     *
+     * 商品数量
+     */
+    quantity?: number;
+    /**
+     * Unit Price
+     *
+     * 成交单价，单位人民币元
+     */
+    unit_price: string;
     /**
      * Points Earn Ratio
      *
@@ -6422,6 +6482,24 @@ export type DirectOrderRead = {
      */
     goods_image_url: string | null;
     /**
+     * Purchase Mode
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    purchase_mode?: 'single_direct' | 'normal_goods';
+    /**
+     * Quantity
+     *
+     * 商品数量
+     */
+    quantity?: number;
+    /**
+     * Unit Price
+     *
+     * 成交单价，单位人民币元
+     */
+    unit_price: string;
+    /**
      * Points Earn Ratio
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
@@ -6596,6 +6674,12 @@ export type DirectProductCardRead = {
      */
     category_name: string;
     /**
+     * Purchase Mode
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    purchase_mode?: 'single_direct' | 'normal_goods';
+    /**
      * Price
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
@@ -6715,6 +6799,12 @@ export type DirectProductDetailRead = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     category_name: string;
+    /**
+     * Purchase Mode
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    purchase_mode?: 'single_direct' | 'normal_goods';
     /**
      * Price
      *
@@ -8170,7 +8260,7 @@ export type MemberLevelConditionCreate = {
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
-    metric: 'consumption' | 'invite_count' | 'points';
+    metric: 'consumption' | 'invite_count' | 'points' | 'purchase_count';
     /**
      * Aggregation
      *
@@ -8218,7 +8308,7 @@ export type MemberLevelConditionRead = {
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
-    metric: 'consumption' | 'invite_count' | 'points';
+    metric: 'consumption' | 'invite_count' | 'points' | 'purchase_count';
     /**
      * Aggregation
      *
@@ -8296,7 +8386,7 @@ export type MemberLevelConditionUpdate = {
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
-    metric: 'consumption' | 'invite_count' | 'points';
+    metric: 'consumption' | 'invite_count' | 'points' | 'purchase_count';
     /**
      * Aggregation
      *
@@ -8327,6 +8417,158 @@ export type MemberLevelConditionUpdate = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     effective_at: string;
+    /**
+     * Revision
+     *
+     * 资源并发控制版本
+     */
+    revision: number;
+};
+
+/**
+ * MemberLevelConfigureCreate
+ *
+ * 一站式创建会员等级及核心晋升条件（消费方式/金额、购买数量、所需积分）。
+ */
+export type MemberLevelConfigureCreate = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Name
+     *
+     * 资源名称
+     */
+    name: string;
+    /**
+     * Discount Factor
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    discount_factor?: number | string;
+    /**
+     * Level Rank
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    level_rank: number;
+    /**
+     * Sort Order
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 资源当前是否启用
+     */
+    is_active?: boolean;
+    /**
+     * Consumption Aggregation
+     *
+     * 消费达标统计方式：single 单笔 / cumulative 累计
+     */
+    consumption_aggregation?: 'single' | 'cumulative';
+    /**
+     * Consumption Amount
+     *
+     * 消费金额门槛（HKD），为空时不启用消费金额条件
+     */
+    consumption_amount?: number | string | null;
+    /**
+     * Purchase Count Aggregation
+     *
+     * 购买数量达标方式：single 单笔 / cumulative 累计
+     */
+    purchase_count_aggregation?: 'single' | 'cumulative';
+    /**
+     * Purchase Count Threshold
+     *
+     * 购买数量门槛（件），为空或 0 时不启用购买数量条件
+     */
+    purchase_count_threshold?: number | null;
+    /**
+     * Points Threshold
+     *
+     * 所需累计积分门槛，为空或 0 时不启用积分条件
+     */
+    points_threshold?: number | null;
+};
+
+/**
+ * MemberLevelConfigureUpdate
+ */
+export type MemberLevelConfigureUpdate = {
+    /**
+     * Code
+     *
+     * 稳定程序代码
+     */
+    code: string;
+    /**
+     * Name
+     *
+     * 资源名称
+     */
+    name: string;
+    /**
+     * Discount Factor
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    discount_factor?: number | string;
+    /**
+     * Level Rank
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    level_rank: number;
+    /**
+     * Sort Order
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    sort_order?: number | null;
+    /**
+     * Is Active
+     *
+     * 资源当前是否启用
+     */
+    is_active?: boolean;
+    /**
+     * Consumption Aggregation
+     *
+     * 消费达标统计方式：single 单笔 / cumulative 累计
+     */
+    consumption_aggregation?: 'single' | 'cumulative';
+    /**
+     * Consumption Amount
+     *
+     * 消费金额门槛（HKD），为空时不启用消费金额条件
+     */
+    consumption_amount?: number | string | null;
+    /**
+     * Purchase Count Aggregation
+     *
+     * 购买数量达标方式：single 单笔 / cumulative 累计
+     */
+    purchase_count_aggregation?: 'single' | 'cumulative';
+    /**
+     * Purchase Count Threshold
+     *
+     * 购买数量门槛（件），为空或 0 时不启用购买数量条件
+     */
+    purchase_count_threshold?: number | null;
+    /**
+     * Points Threshold
+     *
+     * 所需累计积分门槛，为空或 0 时不启用积分条件
+     */
+    points_threshold?: number | null;
     /**
      * Revision
      *
@@ -8509,6 +8751,12 @@ export type MemberLevelRead = {
      * 资源并发控制版本
      */
     revision: number;
+    /**
+     * Conditions
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    conditions?: Array<MemberLevelConditionRead>;
     /**
      * Created At
      *
@@ -8928,7 +9176,7 @@ export type MembershipQualificationEventRead = {
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
-    metric: 'consumption' | 'invite_count' | 'points';
+    metric: 'consumption' | 'invite_count' | 'points' | 'purchase_count';
     /**
      * Source Type
      *
@@ -28080,6 +28328,61 @@ export type UpdateMemberLevelApiV1AdminMemberLevelsLevelIdPutResponses = {
 };
 
 export type UpdateMemberLevelApiV1AdminMemberLevelsLevelIdPutResponse = UpdateMemberLevelApiV1AdminMemberLevelsLevelIdPutResponses[keyof UpdateMemberLevelApiV1AdminMemberLevelsLevelIdPutResponses];
+
+export type ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostData = {
+    body: MemberLevelConfigureCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/member-levels/configure';
+};
+
+export type ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostError = ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostErrors[keyof ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostErrors];
+
+export type ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostResponses = {
+    /**
+     * 请求成功
+     */
+    201: ResponseModelMemberLevelRead;
+};
+
+export type ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostResponse = ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostResponses[keyof ConfigureNewMemberLevelApiV1AdminMemberLevelsConfigurePostResponses];
+
+export type ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutData = {
+    body: MemberLevelConfigureUpdate;
+    path: {
+        /**
+         * Level Id
+         */
+        level_id: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/member-levels/{level_id}/configure';
+};
+
+export type ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutErrors = {
+    /**
+     * 请求参数校验失败
+     */
+    422: HttpValidationError;
+};
+
+export type ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutError = ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutErrors[keyof ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutErrors];
+
+export type ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutResponses = {
+    /**
+     * 请求成功
+     */
+    200: ResponseModelMemberLevelRead;
+};
+
+export type ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutResponse = ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutResponses[keyof ConfigureMemberLevelApiV1AdminMemberLevelsLevelIdConfigurePutResponses];
 
 export type MemberLevelConditionsApiV1AdminMemberLevelConditionsGetData = {
     body?: never;

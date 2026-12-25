@@ -80,13 +80,16 @@ class MemberLevelCondition(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "member_level_conditions"
     __table_args__ = (
         UniqueConstraint("level_id", "metric", "aggregation", name="uq_member_level_condition"),
-        CheckConstraint("metric IN ('consumption', 'invite_count', 'points')", name="ck_member_level_condition_metric"),
+        CheckConstraint(
+            "metric IN ('consumption', 'invite_count', 'points', 'purchase_count')",
+            name="ck_member_level_condition_metric",
+        ),
         CheckConstraint("aggregation IN ('single', 'cumulative')", name="ck_member_level_condition_aggregation"),
         CheckConstraint(
             "(metric = 'consumption' AND amount_threshold IS NOT NULL AND amount_threshold >= 0 "
             "AND count_threshold IS NULL) OR "
-            "(metric IN ('invite_count', 'points') AND count_threshold IS NOT NULL AND count_threshold >= 0 "
-            "AND amount_threshold IS NULL)",
+            "(metric IN ('invite_count', 'points', 'purchase_count') AND count_threshold IS NOT NULL "
+            "AND count_threshold >= 0 AND amount_threshold IS NULL)",
             name="ck_member_level_condition_threshold",
         ),
         CheckConstraint("revision > 0", name="ck_member_level_condition_revision"),
@@ -113,7 +116,8 @@ class MembershipQualificationEvent(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         UniqueConstraint("idempotency_key", name="uq_membership_qualification_event_idempotency"),
         UniqueConstraint("user_id", "source_type", "source_id", "metric", name="uq_membership_qualification_source"),
         CheckConstraint(
-            "metric IN ('consumption', 'invite_count', 'points')", name="ck_membership_qualification_metric"
+            "metric IN ('consumption', 'invite_count', 'points', 'purchase_count')",
+            name="ck_membership_qualification_metric",
         ),
         CheckConstraint(
             "source_type IN ('order_confirm', 'refund', 'invite_validated', 'points_grant', 'points_reverse', 'manual')",

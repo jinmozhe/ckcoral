@@ -92,7 +92,7 @@ async def public_direct_product_detail(
     response_model=ResponseModel[DirectOrderRead],
     status_code=201,
     dependencies=[Depends(require_web_origin), Depends(require_web_csrf_pair)],
-    summary="会员确认单件直购下单（原子打折、自动积分抵扣并下架商品）",
+    summary="会员确认直购下单（支持单件直购自动下架与正常物品按数量扣库存）",
 )
 async def create_direct_order(
     payload: DirectOrderCreateIn,

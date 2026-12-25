@@ -11,6 +11,7 @@ from app.core.restricted_html import restricted_html
 from .catalog_schemas import AdoptionRead, SkuFields, SpecificationSet, WholesalePrice
 
 RestrictedDescription = Annotated[str, AfterValidator(restricted_html)]
+CategoryPurchaseMode = Literal["single_direct", "normal_goods"]
 
 
 class CategoryInput(BaseModel):
@@ -20,6 +21,19 @@ class CategoryInput(BaseModel):
     parent_id: UUID | None = Field(default=None, description="父分类 ID，根分类为空")
     icon_asset_id: UUID | None = Field(default=None, description="分类图标资产 ID")
     description: str = Field(default="", max_length=20000, description="分类简述，HTML 字符串")
+    purchase_mode: CategoryPurchaseMode = Field(
+        default="single_direct",
+        description="分类商品销售类型：single_direct 单件直购 / normal_goods 正常物品",
+    )
+    points_earn_ratio: Decimal = Field(
+        default=Decimal("0.0000"),
+        ge=Decimal("0"),
+        le=Decimal("10"),
+        max_digits=5,
+        decimal_places=4,
+        allow_inf_nan=False,
+        description="成交现金换积分比率，如 0.1000 表示每 1 HKD 实付现金赠 0.1 积分",
+    )
     sort_order: int | None = Field(default=None, ge=0, description="排序权重，值越小越靠前，不填则自动排最后")
     is_active: bool = Field(default=True, strict=True, description="分类是否启用")
 

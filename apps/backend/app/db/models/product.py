@@ -28,6 +28,7 @@ class Category(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("revision > 0", name="ck_product_category_revision"),
         CheckConstraint("sort_order >= 0", name="ck_product_category_sort"),
         CheckConstraint("points_earn_ratio >= 0 AND points_earn_ratio <= 10", name="ck_product_category_points_ratio"),
+        CheckConstraint("purchase_mode IN ('single_direct', 'normal_goods')", name="ck_product_category_purchase_mode"),
         Index("ix_product_category_parent_sort", "parent_id", "sort_order", "id"),
         Index("ix_product_categories_icon", "icon_asset_id", postgresql_where=text("icon_asset_id IS NOT NULL")),
         Index("uq_product_categories_slug", "slug", unique=True, postgresql_where=text("slug IS NOT NULL")),
@@ -47,6 +48,12 @@ class Category(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=False,
         default=Decimal("0.0000"),
         comment="成交现金换积分比率，如 0.1000 表示每元赠 0.1 分",
+    )
+    purchase_mode: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default="single_direct",
+        comment="分类商品销售类型：single_direct 单件直购 / normal_goods 正常物品",
     )
     sort_order: Mapped[int | None] = mapped_column(
         Integer, nullable=True, default=None, comment="排序权重，值越小越靠前，NULL 表示未人工设置自动排最后"

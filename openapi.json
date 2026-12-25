@@ -2342,7 +2342,7 @@
         "tags": [
           "单件直购与当面交收"
         ],
-        "summary": "会员确认单件直购下单（原子打折、自动积分抵扣并下架商品）",
+        "summary": "会员确认直购下单（支持单件直购自动下架与正常物品按数量扣库存）",
         "operationId": "create_direct_order_api_v1_direct_orders_post",
         "requestBody": {
           "content": {
@@ -16048,6 +16048,134 @@
         }
       }
     },
+    "/api/v1/admin/member-levels/configure": {
+      "post": {
+        "tags": [
+          "会员价格与运费"
+        ],
+        "summary": "一站式创建会员等级及核心晋升条件",
+        "operationId": "configure_new_member_level_api_v1_admin_member_levels_configure_post",
+        "parameters": [
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberLevelConfigureCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_MemberLevelRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/member-levels/{level_id}/configure": {
+      "put": {
+        "tags": [
+          "会员价格与运费"
+        ],
+        "summary": "一站式更新会员等级及核心晋升条件",
+        "operationId": "configure_member_level_api_v1_admin_member_levels__level_id__configure_put",
+        "parameters": [
+          {
+            "name": "level_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Level Id"
+            }
+          },
+          {
+            "name": "ckcoral_admin_access",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ckcoral Admin Access"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberLevelConfigureUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseModel_MemberLevelRead_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求参数校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/member-level-conditions": {
       "get": {
         "tags": [
@@ -25928,6 +26056,32 @@
             "description": "分类简述，HTML 字符串",
             "default": ""
           },
+          "purchase_mode": {
+            "type": "string",
+            "enum": [
+              "single_direct",
+              "normal_goods"
+            ],
+            "title": "Purchase Mode",
+            "description": "分类商品销售类型：single_direct 单件直购 / normal_goods 正常物品",
+            "default": "single_direct"
+          },
+          "points_earn_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,1}|(?=[\\d.]{1,6}0*$)\\d{0,1}\\.\\d{0,4}0*$)"
+              }
+            ],
+            "title": "Points Earn Ratio",
+            "description": "成交现金换积分比率，如 0.1000 表示每 1 HKD 实付现金赠 0.1 积分",
+            "default": "0.0000"
+          },
           "sort_order": {
             "anyOf": [
               {
@@ -26091,6 +26245,23 @@
             "description": "分类简述，HTML 字符串",
             "default": ""
           },
+          "purchase_mode": {
+            "type": "string",
+            "enum": [
+              "single_direct",
+              "normal_goods"
+            ],
+            "title": "Purchase Mode",
+            "description": "分类商品销售类型：single_direct 单件直购 / normal_goods 正常物品",
+            "default": "single_direct"
+          },
+          "points_earn_ratio": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,1}|(?=[\\d.]{1,6}0*$)\\d{0,1}\\.\\d{0,4}0*$)",
+            "title": "Points Earn Ratio",
+            "description": "成交现金换积分比率，如 0.1000 表示每 1 HKD 实付现金赠 0.1 积分",
+            "default": "0.0000"
+          },
           "sort_order": {
             "anyOf": [
               {
@@ -26184,6 +26355,32 @@
             "title": "Description",
             "description": "分类简述，HTML 字符串",
             "default": ""
+          },
+          "purchase_mode": {
+            "type": "string",
+            "enum": [
+              "single_direct",
+              "normal_goods"
+            ],
+            "title": "Purchase Mode",
+            "description": "分类商品销售类型：single_direct 单件直购 / normal_goods 正常物品",
+            "default": "single_direct"
+          },
+          "points_earn_ratio": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,1}|(?=[\\d.]{1,6}0*$)\\d{0,1}\\.\\d{0,4}0*$)"
+              }
+            ],
+            "title": "Points Earn Ratio",
+            "description": "成交现金换积分比率，如 0.1000 表示每 1 HKD 实付现金赠 0.1 积分",
+            "default": "0.0000"
           },
           "sort_order": {
             "anyOf": [
@@ -30525,7 +30722,15 @@
             "type": "string",
             "format": "uuid",
             "title": "Product Id",
-            "description": "直购单件商品 ID"
+            "description": "直购商品 ID"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 999.0,
+            "minimum": 1.0,
+            "title": "Quantity",
+            "description": "购买数量，单件直购分类固定为 1",
+            "default": 1
           },
           "request_id": {
             "type": "string",
@@ -30706,6 +30911,28 @@
             "title": "Goods Image Url",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
+          "purchase_mode": {
+            "type": "string",
+            "enum": [
+              "single_direct",
+              "normal_goods"
+            ],
+            "title": "Purchase Mode",
+            "default": "single_direct",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "default": 1,
+            "description": "商品数量"
+          },
+          "unit_price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Unit Price",
+            "description": "成交单价，单位人民币元"
+          },
           "points_earn_ratio": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -30829,6 +31056,7 @@
           "goods_sn",
           "product_name",
           "goods_image_url",
+          "unit_price",
           "points_earn_ratio",
           "admin_remark",
           "completed_at",
@@ -31180,6 +31408,28 @@
             "title": "Goods Image Url",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
+          "purchase_mode": {
+            "type": "string",
+            "enum": [
+              "single_direct",
+              "normal_goods"
+            ],
+            "title": "Purchase Mode",
+            "default": "single_direct",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "default": 1,
+            "description": "商品数量"
+          },
+          "unit_price": {
+            "type": "string",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Unit Price",
+            "description": "成交单价，单位人民币元"
+          },
           "points_earn_ratio": {
             "type": "string",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -31295,6 +31545,7 @@
           "goods_sn",
           "product_name",
           "goods_image_url",
+          "unit_price",
           "points_earn_ratio",
           "admin_remark",
           "completed_at",
@@ -31432,6 +31683,16 @@
           "category_name": {
             "type": "string",
             "title": "Category Name",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "purchase_mode": {
+            "type": "string",
+            "enum": [
+              "single_direct",
+              "normal_goods"
+            ],
+            "title": "Purchase Mode",
+            "default": "single_direct",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
           "price": {
@@ -31606,6 +31867,16 @@
           "category_name": {
             "type": "string",
             "title": "Category Name",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "purchase_mode": {
+            "type": "string",
+            "enum": [
+              "single_direct",
+              "normal_goods"
+            ],
+            "title": "Purchase Mode",
+            "default": "single_direct",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
           "price": {
@@ -33642,7 +33913,8 @@
             "enum": [
               "consumption",
               "invite_count",
-              "points"
+              "points",
+              "purchase_count"
             ],
             "title": "Metric",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
@@ -33722,7 +33994,8 @@
             "enum": [
               "consumption",
               "invite_count",
-              "points"
+              "points",
+              "purchase_count"
             ],
             "title": "Metric",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
@@ -33839,7 +34112,8 @@
             "enum": [
               "consumption",
               "invite_count",
-              "points"
+              "points",
+              "purchase_count"
             ],
             "title": "Metric",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
@@ -33912,6 +34186,276 @@
           "revision"
         ],
         "title": "MemberLevelConditionUpdate"
+      },
+      "MemberLevelConfigureCreate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "资源名称"
+          },
+          "discount_factor": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,1}|(?=[\\d.]{1,8}0*$)\\d{0,1}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Discount Factor",
+            "default": "1.000000",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "level_rank": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Level Rank",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true,
+            "description": "资源当前是否启用"
+          },
+          "consumption_aggregation": {
+            "type": "string",
+            "enum": [
+              "single",
+              "cumulative"
+            ],
+            "title": "Consumption Aggregation",
+            "description": "消费达标统计方式：single 单笔 / cumulative 累计",
+            "default": "cumulative"
+          },
+          "consumption_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumption Amount",
+            "description": "消费金额门槛（HKD），为空时不启用消费金额条件"
+          },
+          "purchase_count_aggregation": {
+            "type": "string",
+            "enum": [
+              "single",
+              "cumulative"
+            ],
+            "title": "Purchase Count Aggregation",
+            "description": "购买数量达标方式：single 单笔 / cumulative 累计",
+            "default": "cumulative"
+          },
+          "purchase_count_threshold": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Count Threshold",
+            "description": "购买数量门槛（件），为空或 0 时不启用购买数量条件"
+          },
+          "points_threshold": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points Threshold",
+            "description": "所需累计积分门槛，为空或 0 时不启用积分条件"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "level_rank"
+        ],
+        "title": "MemberLevelConfigureCreate",
+        "description": "一站式创建会员等级及核心晋升条件（消费方式/金额、购买数量、所需积分）。"
+      },
+      "MemberLevelConfigureUpdate": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Code",
+            "description": "稳定程序代码"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "description": "资源名称"
+          },
+          "discount_factor": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,1}|(?=[\\d.]{1,8}0*$)\\d{0,1}\\.\\d{0,6}0*$)"
+              }
+            ],
+            "title": "Discount Factor",
+            "default": "1.000000",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "level_rank": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Level Rank",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "sort_order": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sort Order",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true,
+            "description": "资源当前是否启用"
+          },
+          "consumption_aggregation": {
+            "type": "string",
+            "enum": [
+              "single",
+              "cumulative"
+            ],
+            "title": "Consumption Aggregation",
+            "description": "消费达标统计方式：single 单笔 / cumulative 累计",
+            "default": "cumulative"
+          },
+          "consumption_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,13}|(?=[\\d.]{1,16}0*$)\\d{0,13}\\.\\d{0,2}0*$)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumption Amount",
+            "description": "消费金额门槛（HKD），为空时不启用消费金额条件"
+          },
+          "purchase_count_aggregation": {
+            "type": "string",
+            "enum": [
+              "single",
+              "cumulative"
+            ],
+            "title": "Purchase Count Aggregation",
+            "description": "购买数量达标方式：single 单笔 / cumulative 累计",
+            "default": "cumulative"
+          },
+          "purchase_count_threshold": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchase Count Threshold",
+            "description": "购买数量门槛（件），为空或 0 时不启用购买数量条件"
+          },
+          "points_threshold": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points Threshold",
+            "description": "所需累计积分门槛，为空或 0 时不启用积分条件"
+          },
+          "revision": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Revision",
+            "description": "资源并发控制版本"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "level_rank",
+          "revision"
+        ],
+        "title": "MemberLevelConfigureUpdate"
       },
       "MemberLevelCreate": {
         "properties": {
@@ -34158,6 +34702,14 @@
             "type": "integer",
             "title": "Revision",
             "description": "资源并发控制版本"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/MemberLevelConditionRead"
+            },
+            "type": "array",
+            "title": "Conditions",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
           "created_at": {
             "type": "string",
@@ -34855,7 +35407,8 @@
             "enum": [
               "consumption",
               "invite_count",
-              "points"
+              "points",
+              "purchase_count"
             ],
             "title": "Metric",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"

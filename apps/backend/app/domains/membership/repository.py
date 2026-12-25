@@ -78,6 +78,21 @@ class MembershipRepository:
             )
         )
 
+    async def all_conditions_for_levels(
+        self, level_ids: list[UUID], *, for_update: bool = False
+    ) -> list[MemberLevelCondition]:
+        if not level_ids:
+            return []
+        statement = (
+            select(MemberLevelCondition)
+            .where(MemberLevelCondition.level_id.in_(level_ids))
+            .order_by(MemberLevelCondition.id)
+            .execution_options(populate_existing=True)
+        )
+        if for_update:
+            statement = statement.with_for_update()
+        return list(await self.session.scalars(statement))
+
     async def qualification_event(
         self, event_id: UUID, *, for_update: bool = False
     ) -> MembershipQualificationEvent | None:
