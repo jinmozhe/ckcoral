@@ -478,6 +478,8 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             ratio = _to_decimal(row.get("money_points"), "0.00")
             if ratio < Decimal("0"):
                 ratio = Decimal("0.00")
+            if ratio > Decimal("10"):
+                ratio = Decimal("10.00")
             cid = new_uuid7()
             session.add(
                 Category(
@@ -485,7 +487,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                     name=(row.get("name") or f"分类{lid}").strip()[:100],
                     slug=slug,
                     parent_id=None,
-                    depth=1,
+                    description=(row.get("description") or "").strip(),
                     sort_order=max(0, _to_int(row.get("sort"), 100)),
                     points_earn_ratio=ratio,
                     is_active=_to_int(row.get("status"), 1) == 1,
@@ -498,7 +500,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             stats["m1_categories_created"] += 1
         await session.flush()
 
-        # 第二遍补齐父级分类（仅限 3 级以内，避免循环引用）
+        # 第二遍补齐父级分类（避免自引用和循环引用）
         for row in cat_rows:
             lid = str(row.get("id") or "").strip()
             pid = str(row.get("pid") or "0").strip()
@@ -506,22 +508,16 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                 continue
             cid = mappings.get(("pin_category", lid, "category"))
             parent_uuid = mappings.get(("pin_category", pid, "category"))
-            if cid and parent_uuid:
+            if cid and parent_uuid and cid != parent_uuid:
                 cat_obj = await session.get(Category, cid)
-                parent_obj = await session.get(Category, parent_uuid)
-                if (
-                    cat_obj is not None
-                    and parent_obj is not None
-                    and parent_obj.depth < 3
-                    and cat_obj.parent_id is None
-                ):
+                if cat_obj is not None and cat_obj.parent_id is None:
                     cat_obj.parent_id = parent_uuid
-                    cat_obj.depth = parent_obj.depth + 1
 
-        # 会员等级与累计消费升级门槛
+        # 会员等级与累计消费升级门槛（先插 MemberLevel 并 flush，再插子表 MemberLevelCondition）
         used_rank_codes = {c for c in (await session.scalars(select(MemberLevel.code))).all()}
         used_ranks = {r for r in (await session.scalars(select(MemberLevel.level_rank))).all()}
         next_rank_seq = (max(used_ranks) + 1) if used_ranks else 1
+        pending_conditions: list[MemberLevelCondition] = []
         for row in sorted(data["pin_user_rank"], key=lambda r: (_to_int(r.get("sort"), 10), _to_int(r.get("id"), 0))):
             lid = str(row.get("id") or "").strip()
             if not lid or ("pin_user_rank", lid, "member_level") in mappings:
@@ -556,7 +552,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             )
             consume_threshold = _to_decimal(row.get("consume"), "0.00")
             if consume_threshold > Decimal("0"):
-                session.add(
+                pending_conditions.append(
                     MemberLevelCondition(
                         id=new_uuid7(),
                         level_id=lvl_id,
@@ -570,6 +566,10 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                     )
                 )
             stats["m1_member_levels_created"] += 1
+        await session.flush()
+        if pending_conditions:
+            session.add_all(pending_conditions)
+            await session.flush()
 
         # 积分规则
         used_rule_codes = {c for c in (await session.scalars(select(PointsRule.code))).all()}
@@ -618,12 +618,14 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                 ContentPage(
                     id=pid,
                     slug=slug,
-                    title=(row.get("name") or row.get("title") or slug).strip()[:200],
-                    content=row.get("content") or "",
-                    version="legacy-v1",
+                    category_code="legal" if slug == "term" else "general",
+                    title=(row.get("name") or row.get("title") or slug).strip()[:150],
+                    content_format="page_html_v1",
+                    content_html=row.get("content") or "",
+                    version=1,
                     is_active=_to_int(row.get("status"), 1) == 1,
-                    is_system_protected=(slug == "term"),
                     sort_order=max(0, _to_int(row.get("sort"), 100)),
+                    remark="旧库 pin_page 迁移",
                     revision=1,
                 )
             )
@@ -633,11 +635,15 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             stats["m1_pages_created"] += 1
         await session.flush()
 
-        # ---------------- M2: 会员账号、档案与积分/钱包账户（不迁明文密码） ----------------
+        # ---------------- M2: 会员账号、档案与积分/钱包账户（先插 users 并 flush，再插子表） ----------------
         used_usernames = {u.lower() for u in (await session.scalars(select(User.username))).all()}
         used_phones = {p for p in (await session.scalars(select(User.phone_e164))).all() if p}
         used_inv_codes = {c for c in (await session.scalars(select(MemberProfile.invitation_code))).all()}
         now = datetime.now(UTC)
+        m2_users: list[User] = []
+        m2_profiles: list[MemberProfile] = []
+        m2_points_accounts: list[PointsAccount] = []
+        m2_wallets: list[WalletAccount] = []
         for row in data["pin_user"]:
             lid = str(row.get("id") or "").strip()
             if not lid or ("pin_user", lid, "user") in mappings:
@@ -657,7 +663,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
 
             uid = new_uuid7()
             created_dt = _to_utc(row.get("create_time"))
-            session.add(
+            m2_users.append(
                 User(
                     id=uid,
                     username=uname,
@@ -666,7 +672,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                     password_hash=None,
                     phone_e164=norm_phone,
                     phone_verified_at=created_dt if norm_phone else None,
-                    phone_verification_source="legacy_migration" if norm_phone else None,
+                    phone_verification_source="tencent_sms" if norm_phone else None,
                     is_active=_to_int(row.get("status"), 1) == 1,
                     credential_version=1,
                     created_at=created_dt,
@@ -682,7 +688,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
 
             rank_lid = str(row.get("rank_id") or "").strip()
             level_id = mappings.get(("pin_user_rank", rank_lid, "member_level")) if rank_lid else None
-            session.add(
+            m2_profiles.append(
                 MemberProfile(
                     id=new_uuid7(),
                     user_id=uid,
@@ -693,7 +699,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                 )
             )
             legacy_pts = max(0, _to_int(row.get("points"), 0))
-            session.add(
+            m2_points_accounts.append(
                 PointsAccount(
                     id=new_uuid7(),
                     user_id=uid,
@@ -704,7 +710,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                 )
             )
             for wtype in ("commission", "consumption"):
-                session.add(
+                m2_wallets.append(
                     WalletAccount(
                         id=new_uuid7(),
                         user_id=uid,
@@ -716,9 +722,15 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                     )
                 )
             stats["m2_users_created"] += 1
-        await session.flush()
+        if m2_users:
+            session.add_all(m2_users)
+            await session.flush()
+            session.add_all(m2_profiles)
+            session.add_all(m2_points_accounts)
+            session.add_all(m2_wallets)
+            await session.flush()
 
-        # ---------------- M3: 商品、默认 SKU、库存四态与扩展分类 ----------------
+        # ---------------- M3: 商品、默认 SKU、库存四态与扩展分类（分批批量写入） ----------------
         default_cat_id = next(iter(cat_id for (_, _, et), cat_id in mappings.items() if et == "category"), None)
         if default_cat_id is None:
             default_cat_id = await session.scalar(select(Category.id).limit(1))
@@ -730,7 +742,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                     name="历史默认分类",
                     slug="legacy-default",
                     parent_id=None,
-                    depth=1,
+                    description="",
                     sort_order=999,
                     points_earn_ratio=Decimal("0.00"),
                     is_active=True,
@@ -740,6 +752,9 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             await session.flush()
 
         used_sku_codes = {c for c in (await session.scalars(select(ProductSku.code))).all()}
+        batch_products: list[Product] = []
+        batch_skus: list[ProductSku] = []
+        batch_invs: list[InventoryAccount] = []
         for row in data["pin_goods"]:
             lid = str(row.get("id") or "").strip()
             if not lid or ("pin_goods", lid, "product") in mappings:
@@ -760,15 +775,15 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             status_str = "on_sale" if (is_on_sale and not sealed and not is_sold) else "off_sale"
             stock_available = 1 if (not is_sold and not is_deleted and _to_int(row.get("number"), 1) > 0) else 0
 
-            price = _to_decimal(row.get("shop_price"), "0.00")
-            market = _to_decimal(row.get("market_price"), "0.00")
+            price = max(Decimal("0.00"), _to_decimal(row.get("shop_price"), "0.00"))
+            market = max(Decimal("0.00"), _to_decimal(row.get("market_price"), "0.00"))
             if market <= Decimal("0.00") and price > Decimal("0.00"):
                 market = (price * Decimal("1.2")).quantize(Decimal("0.01"))
 
             pid = new_uuid7()
             sid = new_uuid7()
             created_dt = _to_utc(row.get("create_time"))
-            session.add(
+            batch_products.append(
                 Product(
                     id=pid,
                     sn=sn,
@@ -790,8 +805,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                     updated_at=now,
                 )
             )
-            await session.flush()
-            session.add(
+            batch_skus.append(
                 ProductSku(
                     id=sid,
                     product_id=pid,
@@ -807,8 +821,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                     is_active=not is_deleted,
                 )
             )
-            await session.flush()
-            session.add(
+            batch_invs.append(
                 InventoryAccount(
                     id=new_uuid7(),
                     sku_id=sid,
@@ -822,7 +835,23 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             )
             _record_mapping(session, mappings, legacy_table="pin_goods", legacy_id=lid, entity_type="sku", new_id=sid)
             stats["m3_products_created"] += 1
-        await session.flush()
+            if len(batch_products) >= 4000:
+                session.add_all(batch_products)
+                await session.flush()
+                session.add_all(batch_skus)
+                await session.flush()
+                session.add_all(batch_invs)
+                await session.flush()
+                batch_products.clear()
+                batch_skus.clear()
+                batch_invs.clear()
+        if batch_products:
+            session.add_all(batch_products)
+            await session.flush()
+            session.add_all(batch_skus)
+            await session.flush()
+            session.add_all(batch_invs)
+            await session.flush()
 
         # 商品扩展分类
         seen_extra_cats: set[tuple[UUID, UUID]] = set()
@@ -845,6 +874,10 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
 
         existing_order_nos = {o for o in (await session.scalars(select(Order.order_no))).all() if o}
         existing_archived_ids = {a for a in (await session.scalars(select(LegacyOrderArchive.legacy_order_id))).all()}
+
+        batch_orders: list[Order] = []
+        batch_order_items: list[OrderItem] = []
+        batch_order_events: list[OrderEvent] = []
 
         for row in data["pin_order"]:
             lid = str(row.get("id") or "").strip()
@@ -920,7 +953,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             oid = new_uuid7()
             req_id = new_uuid7()
             req_hash = hashlib.sha256(f"legacy-order:{lid}".encode()).hexdigest()
-            session.add(
+            batch_orders.append(
                 Order(
                     id=oid,
                     user_id=user_uuid,
@@ -961,7 +994,6 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                     updated_at=now,
                 )
             )
-            await session.flush()
 
             og_list = order_goods_by_order.get(lid, [])
             seen_sku_in_order: set[UUID] = set()
@@ -974,7 +1006,7 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                 seen_sku_in_order.add(sid)
                 qty = max(1, min(999, _to_int(og.get("goods_number"), 1)))
                 unit_p = max(Decimal("0.00"), _to_decimal(og.get("goods_price"), "0.00"))
-                session.add(
+                batch_order_items.append(
                     OrderItem(
                         id=new_uuid7(),
                         order_id=oid,
@@ -989,10 +1021,16 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                         quantity=qty,
                         line_amount=(unit_p * qty).quantize(Decimal("0.01")),
                         points_earn_ratio_snapshot=Decimal("0.0000"),
+                        price_snapshot={"legacy_import": True, "unit_price": str(unit_p)},
+                        commission_snapshot={"legacy_import": True},
+                        category_snapshot={"legacy_import": True},
+                        brand_snapshot=None,
+                        weight_grams=None,
+                        product_revision=1,
                     )
                 )
 
-            session.add(
+            batch_order_events.append(
                 OrderEvent(
                     id=new_uuid7(),
                     order_id=oid,
@@ -1010,7 +1048,21 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             )
             _record_mapping(session, mappings, legacy_table="pin_order", legacy_id=lid, entity_type="order", new_id=oid)
             stats["m4_direct_orders_created"] += 1
-        await session.flush()
+            if len(batch_orders) >= 3000:
+                session.add_all(batch_orders)
+                await session.flush()
+                session.add_all(batch_order_items)
+                session.add_all(batch_order_events)
+                await session.flush()
+                batch_orders.clear()
+                batch_order_items.clear()
+                batch_order_events.clear()
+        if batch_orders:
+            session.add_all(batch_orders)
+            await session.flush()
+            session.add_all(batch_order_items)
+            session.add_all(batch_order_events)
+            await session.flush()
 
         # ---------------- M5: 积分流水迁入与余额平账 ----------------
         accounts_by_user = {acc.user_id: acc for acc in (await session.scalars(select(PointsAccount))).all()}
