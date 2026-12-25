@@ -36,6 +36,7 @@ export default [
       { path: "/content/ad-categories", name: "广告分类", component: "../features/advertising/AdCategoriesPage", access: "canAds" },
       { path: "/content/blocks", name: "内容碎片", component: "../features/content-blocks/ContentBlocksPage", access: "canBlocks" },
       { path: "/content/pages", name: "独立单页", component: "../features/content-pages/ContentPagesPage", access: "canPages" },
+      { path: "/content/feedbacks", name: "客户反馈", component: "../features/content/FeedbacksPage", access: "canFeedbacks" },
     ],
   },
   {
@@ -63,6 +64,7 @@ export default [
       { path: "/membership/levels", name: "会员等级", component: "../features/membership/MemberLevelsPage", access: "canMemberLevels" },
       { path: "/membership/prices", name: "会员价格", component: "../features/membership/MemberPricesPage", access: "canMemberPrices" },
       { path: "/membership/points", name: "积分管理", component: "../features/membership/PointsPage", access: "canPoints" },
+      { path: "/membership/points-rules", name: "积分规则与调分", component: "../features/membership/PointsRulesPage", access: "canPointsRules" },
       { path: "/users", redirect: "/membership/users" },
       { path: "/distribution/members", redirect: "/membership/members" },
     ],

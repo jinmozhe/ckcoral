@@ -7,6 +7,7 @@ from uuid import UUID
 
 import httpx
 from redis.asyncio import Redis
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -19,6 +20,8 @@ from app.core.rate_limit import acquire_refresh_lock, enforce_rate_limit, releas
 from app.core.request_metadata import RequestMetadata
 from app.core.security import PasswordManager, create_access_token, new_opaque_token, token_digest
 from app.db.models import User, UserRefreshToken, UserSession
+from app.db.models.ckcoral_ops import PointsRule
+from app.db.models.distribution import PointsAccount, PointsLedger
 from app.db.repositories import SecurityRepository, SessionRepository, UserRepository
 from app.db.repositories.content_page import ContentPageRepository
 from app.db.transaction import transaction_scope
@@ -144,6 +147,45 @@ class WebAuthService:
         )
         return self._artifacts(user, current, raw, csrf)
 
+    async def _grant_register_points_in_open_transaction(self, user_id: UUID) -> None:
+        register_rule = (
+            await self.session.scalars(
+                select(PointsRule).where(
+                    PointsRule.code == "register",
+                    PointsRule.direction == "credit",
+                    PointsRule.is_active.is_(True),
+                )
+            )
+        ).one_or_none()
+        if register_rule is None or register_rule.default_points <= 0:
+            return
+        account = (
+            await self.session.scalars(
+                select(PointsAccount)
+                .where(PointsAccount.user_id == user_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).one()
+        account.available_points += register_rule.default_points
+        account.revision += 1
+        self.session.add(
+            PointsLedger(
+                id=new_uuid7(),
+                account_id=account.id,
+                entry_type="grant",
+                available_delta=register_rule.default_points,
+                frozen_delta=0,
+                debt_delta=0,
+                source_type="register",
+                source_id=user_id,
+                rule_code=register_rule.code,
+                balance_after=account.available_points,
+                idempotency_key=f"register_bonus:{user_id}",
+                note=register_rule.name,
+            )
+        )
+
     async def send_sms(self, phone: str, *, purpose: SmsPurpose = "login") -> UUID:
         if purpose == "register":
             if not self.settings.web_registration_enabled:
@@ -222,6 +264,7 @@ class WebAuthService:
                         message="用户名或手机号已被使用",
                     ) from exc
                 await CustomerAccountsService(self.session).initialize_in_open_transaction(user.id)
+                await self._grant_register_points_in_open_transaction(user.id)
                 artifacts = self._issue_session(user, hmac_key=key)
                 self._event(user.id, "web_password_register", "REGISTERED")
             return user, artifacts
@@ -405,6 +448,7 @@ class WebAuthService:
             async with transaction_scope(self.session):
                 await self.users.lock_phone(phone)
                 user = await self.users.get_by_phone(phone)
+                is_new_user = user is None
                 if user is None:
                     if not self.settings.web_registration_enabled:
                         raise AppException(
@@ -430,6 +474,8 @@ class WebAuthService:
                 if not user.is_active or user.deleted_at is not None:
                     raise AppException(status_code=403, code=ErrorCode.AUTH_ACCOUNT_DISABLED, message="账户已停用")
                 await CustomerAccountsService(self.session).initialize_in_open_transaction(user.id)
+                if is_new_user:
+                    await self._grant_register_points_in_open_transaction(user.id)
                 artifacts = self._issue_session(user, hmac_key=key)
                 self._event(user.id, "web_sms_login", "AUTHENTICATED")
             return user, artifacts

@@ -65,7 +65,12 @@ export function AccountCenter({ initialUser, siteProfile }: { initialUser: Consu
     <header className="home-header"><SiteBrand profile={siteProfile} /><nav><Link href="/orders">我的订单</Link> · <Link href="/addresses">收货地址</Link> · <Link href="/cart">购物车</Link></nav></header>
     <section className="shop-container">
       <h1>我的账户</h1>
-      <nav className="shop-row"><Link href="/benefits">会员、钱包与积分</Link><Link href="/help">帮助与联系客服</Link></nav>
+      <nav className="shop-row">
+        <Link href="/direct/member">會員直購摘要與積分明細</Link>
+        <Link href="/direct/orders">我的直購訂單</Link>
+        <Link href="/feedback">交易反饋板</Link>
+        <Link href="/help">幫助與聯繫客服</Link>
+      </nav>
       <StoreContent placement="mine" />
       {error && <p role="alert" className="form-alert">{error}</p>}
       {success && <p role="status" className="form-success">{success}</p>}
