@@ -67,7 +67,6 @@ export default [
       { path: "/content/ad-categories", name: "广告分类", component: "../features/advertising/AdCategoriesPage", access: "canAds" },
       { path: "/content/blocks", name: "内容碎片", component: "../features/content-blocks/ContentBlocksPage", access: "canBlocks" },
       { path: "/content/pages", name: "独立单页", component: "../features/content-pages/ContentPagesPage", access: "canPages" },
-      { path: "/content/feedbacks", name: "客户反馈", component: "../features/content/FeedbacksPage", access: "canFeedbacks", hideInMenu: true },
     ],
   },
   {

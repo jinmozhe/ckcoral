@@ -28,6 +28,7 @@ class DirectProductCardRead(BaseModel):
     market_price: Decimal | None
     currency: Literal["HKD", "CNY"] = "HKD"
     thumb_url: str | None
+    detail_image_url: str | None = None
     original_image_url: str | None
     has_video: bool
     video_url: str | None
@@ -45,6 +46,7 @@ class DirectProductGalleryItem(BaseModel):
 
     asset_id: UUID
     url: str
+    detail_url: str | None = None
     thumb_url: str | None
 
 

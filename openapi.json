@@ -4130,7 +4130,7 @@
     "/api/v1/direct/me/summary": {
       "get": {
         "tags": [
-          "积分规则与交易反馈"
+          "积分规则与会员直购"
         ],
         "summary": "获取当前会员直购摘要、等级进度与待交易单汇总",
         "operationId": "get_member_direct_summary_api_v1_direct_me_summary_get",
@@ -4156,7 +4156,7 @@
     "/api/v1/direct/me/points/ledgers": {
       "get": {
         "tags": [
-          "积分规则与交易反馈"
+          "积分规则与会员直购"
         ],
         "summary": "分页查询本人不可变积分流水（屏蔽后台内部备注）",
         "operationId": "list_member_points_ledgers_api_v1_direct_me_points_ledgers_get",
@@ -4214,182 +4214,10 @@
         }
       }
     },
-    "/api/v1/feedbacks": {
-      "get": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "分页查询公开的会员交易后反馈",
-        "operationId": "list_public_feedbacks_api_v1_feedbacks_get",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1,
-              "title": "Page"
-            }
-          },
-          {
-            "name": "page_size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 12,
-              "title": "Page Size"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_PageResult_PublicFeedbackRead__"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "请求参数校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "已成交会员发表交易后公开反馈（最多附 6 张图）",
-        "operationId": "create_feedback_api_v1_feedbacks_post",
-        "security": [
-          {
-            "ConsumerBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeedbackCreateIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_PublicFeedbackRead_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "请求参数校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/feedbacks/eligibility": {
-      "get": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "检查当前会员是否具备发表交易反馈的资格（需至少有一笔已完成直购单）",
-        "operationId": "get_feedback_eligibility_api_v1_feedbacks_eligibility_get",
-        "responses": {
-          "200": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_FeedbackEligibilityRead_"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "ConsumerBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/feedbacks/images": {
-      "post": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "已成交会员上传交易反馈附图（单张 JPG/PNG/WebP，最大 5MB）",
-        "operationId": "upload_feedback_image_api_v1_feedbacks_images_post",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_upload_feedback_image_api_v1_feedbacks_images_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_AssetRead_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "请求参数校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "ConsumerBearer": []
-          }
-        ]
-      }
-    },
     "/api/v1/admin/points-rules": {
       "get": {
         "tags": [
-          "积分规则与交易反馈"
+          "积分规则与会员直购"
         ],
         "summary": "管理端分页查询积分业务规则",
         "operationId": "admin_list_points_rules_api_v1_admin_points_rules_get",
@@ -4459,7 +4287,7 @@
       },
       "post": {
         "tags": [
-          "积分规则与交易反馈"
+          "积分规则与会员直购"
         ],
         "summary": "管理端创建积分业务规则",
         "operationId": "admin_create_points_rule_api_v1_admin_points_rules_post",
@@ -4518,7 +4346,7 @@
     "/api/v1/admin/points-rules/{rule_id}": {
       "put": {
         "tags": [
-          "积分规则与交易反馈"
+          "积分规则与会员直购"
         ],
         "summary": "管理端更新积分业务规则",
         "operationId": "admin_update_points_rule_api_v1_admin_points_rules__rule_id__put",
@@ -4587,7 +4415,7 @@
     "/api/v1/admin/direct/points/manual-adjust": {
       "post": {
         "tags": [
-          "积分规则与交易反馈"
+          "积分规则与会员直购"
         ],
         "summary": "管理端客服人工增发或扣减会员积分（防负余额并记不可变流水）",
         "operationId": "admin_manual_adjust_points_api_v1_admin_direct_points_manual_adjust_post",
@@ -4626,373 +4454,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ResponseModel_ManualPointsAdjustOut_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "请求参数校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/feedbacks": {
-      "get": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "管理端分页查询全部客户反馈",
-        "operationId": "admin_list_feedbacks_api_v1_admin_feedbacks_get",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1,
-              "title": "Page"
-            }
-          },
-          {
-            "name": "page_size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 20,
-              "title": "Page Size"
-            }
-          },
-          {
-            "name": "is_visible",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Is Visible"
-            }
-          },
-          {
-            "name": "has_reply",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Has Reply"
-            }
-          },
-          {
-            "name": "keyword",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Keyword"
-            }
-          },
-          {
-            "name": "ckcoral_admin_access",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Ckcoral Admin Access"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_PageResult_AdminFeedbackRead__"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "请求参数校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/feedbacks/{feedback_id}/reply": {
-      "put": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "管理端回复或更新客户反馈官方答复",
-        "operationId": "admin_reply_feedback_api_v1_admin_feedbacks__feedback_id__reply_put",
-        "parameters": [
-          {
-            "name": "feedback_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Feedback Id"
-            }
-          },
-          {
-            "name": "ckcoral_admin_access",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Ckcoral Admin Access"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeedbackReplyIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_AdminFeedbackRead_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "请求参数校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/feedbacks/visibility/batch": {
-      "patch": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "管理端批量控制客户反馈前台显隐",
-        "operationId": "admin_batch_feedback_visibility_api_v1_admin_feedbacks_visibility_batch_patch",
-        "parameters": [
-          {
-            "name": "ckcoral_admin_access",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Ckcoral Admin Access"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeedbackBatchVisibilityIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "请求参数校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/feedbacks/delete/batch": {
-      "post": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "管理端批量永久删除客户反馈",
-        "operationId": "admin_batch_delete_feedbacks_api_v1_admin_feedbacks_delete_batch_post",
-        "parameters": [
-          {
-            "name": "ckcoral_admin_access",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Ckcoral Admin Access"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeedbackBatchDeleteIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_BatchCompleted_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "请求参数校验失败",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/feedbacks/{feedback_id}": {
-      "delete": {
-        "tags": [
-          "积分规则与交易反馈"
-        ],
-        "summary": "管理端单条永久删除客户反馈",
-        "operationId": "admin_delete_feedback_api_v1_admin_feedbacks__feedback_id__delete",
-        "parameters": [
-          {
-            "name": "feedback_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Feedback Id"
-            }
-          },
-          {
-            "name": "ckcoral_admin_access",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Ckcoral Admin Access"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "请求成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_bool_"
                 }
               }
             }
@@ -6954,6 +6415,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -7116,6 +6617,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -7292,6 +6831,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -7454,6 +7033,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -7630,6 +7247,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -7792,6 +7449,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -7968,6 +7663,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -8130,6 +7865,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -8306,6 +8079,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -8468,6 +8281,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -8701,6 +8552,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -8863,6 +8754,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -9039,6 +8968,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -9201,6 +9170,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -9377,6 +9384,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -9539,6 +9586,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -9797,6 +9882,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -9959,6 +10084,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -10075,6 +10238,46 @@
             "description": "用户标识，佣金列表使用受益人标识"
           },
           {
+            "name": "username",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "用户名筛选",
+              "title": "Username"
+            },
+            "description": "用户名筛选"
+          },
+          {
+            "name": "phone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "手机号筛选（不含国际区号前缀）",
+              "title": "Phone"
+            },
+            "description": "手机号筛选（不含国际区号前缀）"
+          },
+          {
             "name": "order_id",
             "in": "query",
             "required": false,
@@ -10237,6 +10440,44 @@
               "title": "Business Key"
             },
             "description": "业务键"
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间起始（含，ISO 8601 带时区时间）",
+              "title": "Created From"
+            },
+            "description": "创建时间起始（含，ISO 8601 带时区时间）"
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "创建时间截止（含，ISO 8601 带时区时间）",
+              "title": "Created To"
+            },
+            "description": "创建时间截止（含，ISO 8601 带时区时间）"
           },
           {
             "name": "ckcoral_admin_access",
@@ -23551,117 +23792,6 @@
         ],
         "title": "AdminDirectOrderPage"
       },
-      "AdminFeedbackRead": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id",
-            "description": "资源唯一标识"
-          },
-          "user_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "User Id",
-            "description": "用户标识"
-          },
-          "author_name": {
-            "type": "string",
-            "title": "Author Name",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "content": {
-            "type": "string",
-            "title": "Content",
-            "description": "评价文本内容"
-          },
-          "images": {
-            "items": {
-              "$ref": "#/components/schemas/FeedbackImageRead"
-            },
-            "type": "array",
-            "title": "Images",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "is_visible": {
-            "type": "boolean",
-            "title": "Is Visible",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "admin_reply": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Reply",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "replied_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Replied At",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "replied_by_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Replied By Id",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "revision": {
-            "type": "integer",
-            "title": "Revision",
-            "description": "资源并发控制版本"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At",
-            "description": "创建时间"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At",
-            "description": "最近更新时间"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "user_id",
-          "author_name",
-          "content",
-          "images",
-          "is_visible",
-          "admin_reply",
-          "replied_at",
-          "replied_by_id",
-          "revision",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "AdminFeedbackRead"
-      },
       "AdminLoginIn": {
         "properties": {
           "username": {
@@ -24914,6 +25044,31 @@
             "title": "Url",
             "description": "文件的公开访问 URL 或站内路径"
           },
+          "detail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Url",
+            "description": "1000x668 居中裁剪 WebP 详情图地址；无派生图时使用主图"
+          },
+          "detail_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Size",
+            "description": "派生详情图字节数"
+          },
           "thumb_url": {
             "anyOf": [
               {
@@ -25704,21 +25859,6 @@
           "scene"
         ],
         "title": "Body_upload_asset_api_v1_assets_upload_post"
-      },
-      "Body_upload_feedback_image_api_v1_feedbacks_images_post": {
-        "properties": {
-          "file": {
-            "type": "string",
-            "contentMediaType": "application/octet-stream",
-            "title": "File",
-            "description": "反馈附图文件"
-          }
-        },
-        "type": "object",
-        "required": [
-          "file"
-        ],
-        "title": "Body_upload_feedback_image_api_v1_feedbacks_images_post"
       },
       "BrandInput": {
         "properties": {
@@ -31880,6 +32020,18 @@
             "title": "Thumb Url",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
+          "detail_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Image Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
           "original_image_url": {
             "anyOf": [
               {
@@ -32064,6 +32216,18 @@
             "title": "Thumb Url",
             "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
+          "detail_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Image Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
+          },
           "original_image_url": {
             "anyOf": [
               {
@@ -32205,6 +32369,18 @@
             "type": "string",
             "title": "Url",
             "description": "文件的公开访问 URL 或站内路径"
+          },
+          "detail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
           "thumb_url": {
             "anyOf": [
@@ -32817,175 +32993,6 @@
           "value"
         ],
         "title": "ExistingDescription"
-      },
-      "FeedbackBatchDeleteIn": {
-        "properties": {
-          "targets": {
-            "items": {
-              "$ref": "#/components/schemas/VersionedTarget"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Targets",
-            "description": "待永久删除的反馈与版本"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "targets"
-        ],
-        "title": "FeedbackBatchDeleteIn"
-      },
-      "FeedbackBatchVisibilityIn": {
-        "properties": {
-          "targets": {
-            "items": {
-              "$ref": "#/components/schemas/VersionedTarget"
-            },
-            "type": "array",
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Targets",
-            "description": "目标反馈与乐观锁版本"
-          },
-          "is_visible": {
-            "type": "boolean",
-            "title": "Is Visible",
-            "description": "目标可见状态：true 公开 / false 隐藏"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "targets",
-          "is_visible"
-        ],
-        "title": "FeedbackBatchVisibilityIn"
-      },
-      "FeedbackCreateIn": {
-        "properties": {
-          "content": {
-            "type": "string",
-            "maxLength": 2000,
-            "minLength": 2,
-            "title": "Content",
-            "description": "交易后反馈正文"
-          },
-          "image_asset_ids": {
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "type": "array",
-            "maxItems": 6,
-            "title": "Image Asset Ids",
-            "description": "附图资产 UUID 列表，最多 6 张"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "content"
-        ],
-        "title": "FeedbackCreateIn"
-      },
-      "FeedbackEligibilityRead": {
-        "properties": {
-          "can_submit": {
-            "type": "boolean",
-            "title": "Can Submit",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "completed_direct_count": {
-            "type": "integer",
-            "title": "Completed Direct Count",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reason",
-            "description": "申请原因"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "can_submit",
-          "completed_direct_count"
-        ],
-        "title": "FeedbackEligibilityRead"
-      },
-      "FeedbackImageRead": {
-        "properties": {
-          "asset_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Asset Id",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "url": {
-            "type": "string",
-            "title": "Url",
-            "description": "文件的公开访问 URL 或站内路径"
-          },
-          "thumb_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Thumb Url",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "asset_id",
-          "url"
-        ],
-        "title": "FeedbackImageRead"
-      },
-      "FeedbackReplyIn": {
-        "properties": {
-          "revision": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Revision",
-            "description": "当前编辑乐观锁版本"
-          },
-          "admin_reply": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2000
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Reply",
-            "description": "官方客服回复，传空则清空回复"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "revision"
-        ],
-        "title": "FeedbackReplyIn"
       },
       "FreightQuote": {
         "properties": {
@@ -36611,53 +36618,6 @@
         ],
         "title": "PageResult[AdminAddressRead]"
       },
-      "PageResult_AdminFeedbackRead_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/AdminFeedbackRead"
-            },
-            "type": "array",
-            "title": "Items",
-            "description": "当前分页中的资源列表"
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Page",
-            "description": "当前页码，从 1 开始"
-          },
-          "page_size": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Page Size",
-            "description": "每页资源数量"
-          },
-          "total": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Total",
-            "description": "符合条件的资源总数"
-          },
-          "total_pages": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Total Pages",
-            "description": "符合条件的总页数"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "items",
-          "page",
-          "page_size",
-          "total",
-          "total_pages"
-        ],
-        "title": "PageResult[AdminFeedbackRead]"
-      },
       "PageResult_AdminOrderSummary_": {
         "properties": {
           "items": {
@@ -38397,53 +38357,6 @@
         ],
         "title": "PageResult[ProductReviewRead]"
       },
-      "PageResult_PublicFeedbackRead_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/PublicFeedbackRead"
-            },
-            "type": "array",
-            "title": "Items",
-            "description": "当前分页中的资源列表"
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Page",
-            "description": "当前页码，从 1 开始"
-          },
-          "page_size": {
-            "type": "integer",
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Page Size",
-            "description": "每页资源数量"
-          },
-          "total": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Total",
-            "description": "符合条件的资源总数"
-          },
-          "total_pages": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Total Pages",
-            "description": "符合条件的总页数"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "items",
-          "page",
-          "page_size",
-          "total",
-          "total_pages"
-        ],
-        "title": "PageResult[PublicFeedbackRead]"
-      },
       "PageResult_PublicProductRead_": {
         "properties": {
           "items": {
@@ -40024,6 +39937,42 @@
             "title": "Home Recommend Sort",
             "description": "首页推荐排序，空值排最后"
           },
+          "cover_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Image Url",
+            "description": "商品主图原图 URL，未绑定主图时为空"
+          },
+          "cover_detail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Detail Url",
+            "description": "商品主图详情图 URL，未派生或未绑定主图时为空"
+          },
+          "cover_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Thumb Url",
+            "description": "商品主图缩略图 URL，未派生或未绑定主图时为空"
+          },
           "skus": {
             "items": {
               "$ref": "#/components/schemas/SkuRead"
@@ -40098,6 +40047,18 @@
             "type": "string",
             "title": "Url",
             "description": "文件的公开访问 URL 或站内路径"
+          },
+          "detail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail Url",
+            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
           },
           "thumb_url": {
             "anyOf": [
@@ -40279,6 +40240,42 @@
             ],
             "title": "Home Recommend Sort",
             "description": "首页推荐排序，空值排最后"
+          },
+          "cover_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Image Url",
+            "description": "商品主图原图 URL，未绑定主图时为空"
+          },
+          "cover_detail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Detail Url",
+            "description": "商品主图详情图 URL，未派生或未绑定主图时为空"
+          },
+          "cover_thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover Thumb Url",
+            "description": "商品主图缩略图 URL，未派生或未绑定主图时为空"
           },
           "skus": {
             "items": {
@@ -40996,77 +40993,6 @@
           "height"
         ],
         "title": "PublicDetailImageRead"
-      },
-      "PublicFeedbackRead": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id",
-            "description": "资源唯一标识"
-          },
-          "author_name": {
-            "type": "string",
-            "title": "Author Name",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "content": {
-            "type": "string",
-            "title": "Content",
-            "description": "评价文本内容"
-          },
-          "images": {
-            "items": {
-              "$ref": "#/components/schemas/FeedbackImageRead"
-            },
-            "type": "array",
-            "title": "Images",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "admin_reply": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Reply",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "replied_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Replied At",
-            "description": "当前业务字段，具体语义由所属请求或响应模型定义"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At",
-            "description": "创建时间"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id",
-          "author_name",
-          "content",
-          "images",
-          "admin_reply",
-          "replied_at",
-          "created_at"
-        ],
-        "title": "PublicFeedbackRead"
       },
       "PublicProductDetailRead": {
         "properties": {
@@ -42687,38 +42613,6 @@
         ],
         "title": "ResponseModel[AdminDirectOrderPage]"
       },
-      "ResponseModel_AdminFeedbackRead_": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code",
-            "description": "稳定程序代码"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "面向调用方的中文结果消息"
-          },
-          "data": {
-            "$ref": "#/components/schemas/AdminFeedbackRead",
-            "description": "响应业务数据"
-          },
-          "request_id": {
-            "type": "string",
-            "title": "Request Id",
-            "description": "用于定位本次请求的唯一标识"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "data",
-          "request_id"
-        ],
-        "title": "ResponseModel[AdminFeedbackRead]"
-      },
       "ResponseModel_AdminRead_": {
         "properties": {
           "code": {
@@ -44223,38 +44117,6 @@
         ],
         "title": "ResponseModel[ExcelBatchCommitOut]"
       },
-      "ResponseModel_FeedbackEligibilityRead_": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code",
-            "description": "稳定程序代码"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "面向调用方的中文结果消息"
-          },
-          "data": {
-            "$ref": "#/components/schemas/FeedbackEligibilityRead",
-            "description": "响应业务数据"
-          },
-          "request_id": {
-            "type": "string",
-            "title": "Request Id",
-            "description": "用于定位本次请求的唯一标识"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "data",
-          "request_id"
-        ],
-        "title": "ResponseModel[FeedbackEligibilityRead]"
-      },
       "ResponseModel_FreightQuote_": {
         "properties": {
           "code": {
@@ -44927,38 +44789,6 @@
           "request_id"
         ],
         "title": "ResponseModel[PageResult[AdminAddressRead]]"
-      },
-      "ResponseModel_PageResult_AdminFeedbackRead__": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code",
-            "description": "稳定程序代码"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "面向调用方的中文结果消息"
-          },
-          "data": {
-            "$ref": "#/components/schemas/PageResult_AdminFeedbackRead_",
-            "description": "响应业务数据"
-          },
-          "request_id": {
-            "type": "string",
-            "title": "Request Id",
-            "description": "用于定位本次请求的唯一标识"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "data",
-          "request_id"
-        ],
-        "title": "ResponseModel[PageResult[AdminFeedbackRead]]"
       },
       "ResponseModel_PageResult_AdminOrderSummary__": {
         "properties": {
@@ -46144,38 +45974,6 @@
         ],
         "title": "ResponseModel[PageResult[ProductReviewRead]]"
       },
-      "ResponseModel_PageResult_PublicFeedbackRead__": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code",
-            "description": "稳定程序代码"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "面向调用方的中文结果消息"
-          },
-          "data": {
-            "$ref": "#/components/schemas/PageResult_PublicFeedbackRead_",
-            "description": "响应业务数据"
-          },
-          "request_id": {
-            "type": "string",
-            "title": "Request Id",
-            "description": "用于定位本次请求的唯一标识"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "data",
-          "request_id"
-        ],
-        "title": "ResponseModel[PageResult[PublicFeedbackRead]]"
-      },
       "ResponseModel_PageResult_PublicProductRead__": {
         "properties": {
           "code": {
@@ -46847,38 +46645,6 @@
           "request_id"
         ],
         "title": "ResponseModel[PublicContentPageRead]"
-      },
-      "ResponseModel_PublicFeedbackRead_": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code",
-            "description": "稳定程序代码"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "面向调用方的中文结果消息"
-          },
-          "data": {
-            "$ref": "#/components/schemas/PublicFeedbackRead",
-            "description": "响应业务数据"
-          },
-          "request_id": {
-            "type": "string",
-            "title": "Request Id",
-            "description": "用于定位本次请求的唯一标识"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "code",
-          "message",
-          "data",
-          "request_id"
-        ],
-        "title": "ResponseModel[PublicFeedbackRead]"
       },
       "ResponseModel_PublicProductDetailRead_": {
         "properties": {
@@ -50068,7 +49834,6 @@
           "article",
           "product",
           "product_video",
-          "feedback",
           "document",
           "attachment",
           "temp"

@@ -117,6 +117,24 @@ class ProductRepository(CatalogRepository):
             result.setdefault(product_id, []).append(url)
         return result
 
+    async def cover_images_for_products(
+        self, product_ids: list[UUID]
+    ) -> dict[UUID, tuple[str, str | None, str | None]]:
+        """批量查询商品首张主图的原图、详情图和缩略图地址。"""
+        if not product_ids:
+            return {}
+        rows = await self.session.execute(
+            select(ProductImage.product_id, Asset.url, Asset.detail_url, Asset.thumb_url)
+            .join(Asset, ProductImage.asset_id == Asset.id)
+            .where(ProductImage.product_id.in_(product_ids))
+            .order_by(ProductImage.product_id, ProductImage.position)
+        )
+        result: dict[UUID, tuple[str, str | None, str | None]] = {}
+        for product_id, url, detail_url, thumb_url in rows.tuples():
+            if product_id not in result:
+                result[product_id] = (url, detail_url, thumb_url)
+        return result
+
     async def sku_image_urls(self, sku_ids: list[UUID]) -> dict[UUID, tuple[str, str]]:
         rows = await self.session.execute(
             select(ProductSku.id, Asset.url, func.coalesce(Asset.thumb_url, Asset.url))

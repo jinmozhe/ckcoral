@@ -1,4 +1,4 @@
-"""CK Coral 阶段 3 请求与响应模型：积分规则、人工调分、会员直购摘要与公开反馈板。"""
+"""CK Coral 阶段 3 请求与响应模型：积分规则、人工调分与会员直购摘要。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.core.batch import VersionedTarget
 from app.services.direct_commerce_schemas import DirectOrderRead
 
 PointsRuleDirection = Literal["credit", "debit"]
@@ -138,109 +137,7 @@ class MemberPointsLedgerRead(BaseModel):
     created_at: datetime
 
 
-class FeedbackImageRead(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    asset_id: UUID
-    url: str
-    thumb_url: str | None = None
-
-
-class FeedbackCreateIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    content: str = Field(min_length=2, max_length=2000, description="交易后反馈正文")
-    image_asset_ids: list[UUID] = Field(default_factory=list, max_length=6, description="附图资产 UUID 列表，最多 6 张")
-
-    @field_validator("content")
-    @classmethod
-    def clean_content(cls, value: str) -> str:
-        cleaned = value.strip()
-        if len(cleaned) < 2:
-            raise ValueError("反馈内容不能少于 2 个字符")
-        return cleaned
-
-    @field_validator("image_asset_ids")
-    @classmethod
-    def unique_images(cls, value: list[UUID]) -> list[UUID]:
-        if len(value) != len(set(value)):
-            raise ValueError("附图资产 ID 不能重复")
-        return value
-
-
-class PublicFeedbackRead(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    id: UUID
-    author_name: str
-    content: str
-    images: list[FeedbackImageRead]
-    admin_reply: str | None
-    replied_at: datetime | None
-    created_at: datetime
-
-
-class AdminFeedbackRead(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    id: UUID
-    user_id: UUID
-    author_name: str
-    content: str
-    images: list[FeedbackImageRead]
-    is_visible: bool
-    admin_reply: str | None
-    replied_at: datetime | None
-    replied_by_id: UUID | None
-    revision: int
-    created_at: datetime
-    updated_at: datetime
-
-
-class FeedbackReplyIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    revision: int = Field(ge=1, description="当前编辑乐观锁版本")
-    admin_reply: str | None = Field(default=None, max_length=2000, description="官方客服回复，传空则清空回复")
-
-    @field_validator("admin_reply")
-    @classmethod
-    def clean_reply(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        cleaned = value.strip()
-        return cleaned or None
-
-
-class FeedbackBatchVisibilityIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    targets: list[VersionedTarget] = Field(min_length=1, max_length=100, description="目标反馈与乐观锁版本")
-    is_visible: bool = Field(description="目标可见状态：true 公开 / false 隐藏")
-
-
-class FeedbackBatchDeleteIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    targets: list[VersionedTarget] = Field(min_length=1, max_length=100, description="待永久删除的反馈与版本")
-
-
-class FeedbackEligibilityRead(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    can_submit: bool
-    completed_direct_count: int
-    reason: str | None = None
-
-
 __all__ = [
-    "AdminFeedbackRead",
-    "FeedbackBatchDeleteIn",
-    "FeedbackBatchVisibilityIn",
-    "FeedbackCreateIn",
-    "FeedbackEligibilityRead",
-    "FeedbackImageRead",
-    "FeedbackReplyIn",
     "ManualAdjustDirection",
     "ManualPointsAdjustIn",
     "ManualPointsAdjustOut",
@@ -250,5 +147,4 @@ __all__ = [
     "PointsRuleDirection",
     "PointsRuleRead",
     "PointsRuleUpdateIn",
-    "PublicFeedbackRead",
 ]

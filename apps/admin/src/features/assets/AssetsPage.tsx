@@ -9,7 +9,7 @@ import {
 } from "@ant-design/icons";
 import { ProTable } from "@ant-design/pro-components";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Drawer, Image, Input, Select, Space, Tag, Tooltip, Typography, App } from "antd";
+import { Button, Drawer, Image, Input, Modal, Select, Space, Tag, Tooltip, Typography, App } from "antd";
 import { useState } from "react";
 
 import { PageFrame, QueryState, formatTime } from "@/components/PageFrame";
@@ -25,7 +25,6 @@ const sceneLabels: Record<UploadScene, string> = {
   article: "文章",
   product: "商品",
   product_video: "商品视频",
-  feedback: "客户反馈",
   document: "文档",
   attachment: "附件",
   temp: "临时文件",
@@ -59,6 +58,7 @@ export function AssetsPage() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [previewAsset, setPreviewAsset] = useState<AssetRead | null>(null);
+  const [previewOriginalMode, setPreviewOriginalMode] = useState(false);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const canDelete = canAccess(current, "assets:delete");
   const activeFilterCount = Number(Boolean(scene)) + Number(Boolean(uploaderType));
@@ -237,20 +237,37 @@ export function AssetsPage() {
             {
               title: "文件",
               dataIndex: "original_name",
-              minWidth: 260,
-              render: (_, row) => (
-                <div className="asset-file-cell">
-                  {isImage(row) ? (
-                    <Image className="asset-thumbnail" src={row.url} alt={row.original_name} width={44} height={44} />
-                  ) : (
-                    <span className="asset-file-icon"><FileOutlined /></span>
-                  )}
-                  <div className="table-primary-cell">
-                    <Typography.Text strong ellipsis={{ tooltip: row.original_name }}>{row.original_name}</Typography.Text>
-                    <Typography.Text type="secondary">{formatBytes(row.file_size)} · {row.mime_type}</Typography.Text>
+              minWidth: 280,
+              render: (_, row) => {
+                const detailLine = [
+                  row.width && row.height ? `${row.width}×${row.height}` : null,
+                  `原图 ${formatBytes(row.file_size)}`,
+                  row.detail_size ? `详情 ${formatBytes(row.detail_size)}` : null,
+                  row.thumb_size ? `缩略 ${formatBytes(row.thumb_size)}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div className="asset-file-cell">
+                    {isImage(row) ? (
+                      <Image
+                        className="asset-thumbnail"
+                        src={row.thumb_url ?? row.detail_url ?? row.url}
+                        preview={{ src: row.detail_url ?? row.url }}
+                        alt={row.original_name}
+                        width={44}
+                        height={44}
+                      />
+                    ) : (
+                      <span className="asset-file-icon"><FileOutlined /></span>
+                    )}
+                    <div className="table-primary-cell">
+                      <Typography.Text strong ellipsis={{ tooltip: row.original_name }}>{row.original_name}</Typography.Text>
+                      <Typography.Text type="secondary">{detailLine}</Typography.Text>
+                    </div>
                   </div>
-                </div>
-              ),
+                );
+              },
             },
             { title: "场景", dataIndex: "scene", width: 110, render: (_, row) => <Tag>{sceneLabels[row.scene]}</Tag> },
             {
@@ -295,7 +312,10 @@ export function AssetsPage() {
                       type="link"
                       size="small"
                       icon={<EyeOutlined />}
-                      onClick={() => setPreviewAsset(row)}
+                      onClick={() => {
+                        setPreviewOriginalMode(false);
+                        setPreviewAsset(row);
+                      }}
                     >
                       打开
                     </Button>
@@ -375,19 +395,62 @@ export function AssetsPage() {
           <Button block icon={<ReloadOutlined />} onClick={resetFilters}>清空筛选</Button>
         </div>
       </Drawer>
-      {previewAsset && (
-        <Image
-          alt={previewAsset.original_name}
-          src={previewAsset.url}
-          style={{ display: "none" }}
-          preview={{
-            open: true,
-            onOpenChange: (open) => {
-              if (!open) setPreviewAsset(null);
-            },
-          }}
-        />
-      )}
+      <Modal
+        open={Boolean(previewAsset)}
+        title={previewAsset ? `${previewAsset.original_name}（${previewOriginalMode ? "最高清原图" : previewAsset.detail_url ? "1000×668 详情图" : "原图"}）` : "图片预览"}
+        width={760}
+        destroyOnHidden
+        footer={
+          previewAsset ? (
+            <Space wrap>
+              {previewAsset.detail_url && !previewOriginalMode && (
+                <Button type="primary" onClick={() => setPreviewOriginalMode(true)}>
+                  查看最高清原图（{formatBytes(previewAsset.file_size)}）
+                </Button>
+              )}
+              {previewAsset.detail_url && previewOriginalMode && (
+                <Button onClick={() => setPreviewOriginalMode(false)}>切回详情图</Button>
+              )}
+              {previewAsset.thumb_url && (
+                <Button icon={<CopyOutlined />} onClick={() => void copyUrl(previewAsset.thumb_url ?? previewAsset.url)}>
+                  复制缩略图
+                </Button>
+              )}
+              {previewAsset.detail_url && (
+                <Button icon={<CopyOutlined />} onClick={() => void copyUrl(previewAsset.detail_url ?? previewAsset.url)}>
+                  复制详情图
+                </Button>
+              )}
+              <Button icon={<CopyOutlined />} onClick={() => void copyUrl(previewAsset.url)}>
+                复制原图
+              </Button>
+              <Button onClick={() => { setPreviewAsset(null); setPreviewOriginalMode(false); }}>关闭</Button>
+            </Space>
+          ) : null
+        }
+        onCancel={() => {
+          setPreviewAsset(null);
+          setPreviewOriginalMode(false);
+        }}
+      >
+        {previewAsset && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ textAlign: "center", background: "#f5f5f5", borderRadius: 6, padding: 12 }}>
+              <img
+                alt={previewAsset.original_name}
+                src={previewOriginalMode ? previewAsset.url : (previewAsset.detail_url ?? previewAsset.url)}
+                style={{ maxWidth: "100%", maxHeight: "60vh", objectFit: "contain", borderRadius: 4 }}
+              />
+            </div>
+            <Typography.Text type="secondary">
+              {previewAsset.width && previewAsset.height ? `原始分辨率：${previewAsset.width} × ${previewAsset.height} · ` : ""}
+              原图：{formatBytes(previewAsset.file_size)}
+              {previewAsset.detail_size ? ` · 详情图（1000×668 WebP）：${formatBytes(previewAsset.detail_size)}` : ""}
+              {previewAsset.thumb_size ? ` · 缩略图（480×321 WebP）：${formatBytes(previewAsset.thumb_size)}` : ""}
+            </Typography.Text>
+          </div>
+        )}
+      </Modal>
       <StandardConfirmModal
         description={confirmation?.description ?? ""}
         loading={batchDeleteMutation.isPending || deleteAssetMutation.isPending}

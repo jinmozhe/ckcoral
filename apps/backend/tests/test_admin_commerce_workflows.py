@@ -1166,9 +1166,29 @@ async def test_real_reporting_routes_export_filters_and_wallet_ledger(shop):
                 "user_id": str(shop.users[0]),
                 "status": "paid",
                 "product_type": "virtual",
+                "created_from": (order.created_at - timedelta(minutes=1)).isoformat(),
+                "created_to": (order.created_at + timedelta(minutes=1)).isoformat(),
             },
         )
         assert response.json()["data"]["total"] == 1
+        assert (
+            await client.get(
+                "/api/v1/admin/orders",
+                params={"created_from": (order.created_at + timedelta(minutes=1)).isoformat()},
+            )
+        ).json()["data"]["total"] == 0
+        assert (
+            await client.get(
+                "/api/v1/admin/orders",
+                params={"created_to": (order.created_at - timedelta(minutes=1)).isoformat()},
+            )
+        ).json()["data"]["total"] == 0
+        assert (
+            await client.get(
+                "/api/v1/admin/payments",
+                params={"created_from": (order.created_at - timedelta(minutes=1)).isoformat()},
+            )
+        ).status_code == 422
         assert (await client.get("/api/v1/admin/orders", params={"user_id": str(shop.users[1])})).json()["data"][
             "total"
         ] == 0

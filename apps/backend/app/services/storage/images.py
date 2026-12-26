@@ -25,10 +25,22 @@ class ImageProfile:
     max_bytes: int
     thumbnail: bool = False
     detail: bool = False
+    keep_original: bool = False
+    center_crop_detail: tuple[int, int] | None = None
+    center_crop_thumb: tuple[int, int] | None = None
 
 
 IMAGE_PROFILES = {
-    "product_gallery": ImageProfile(1200, 1200, 300 * 1024, thumbnail=True),
+    # 商品主图统一保留原始高清原字节，同时按 1000:668 居中裁剪派生详情图（<=200KB）与缩略图（480x321 <=80KB）
+    "product_gallery": ImageProfile(
+        1000,
+        668,
+        200 * 1024,
+        thumbnail=True,
+        keep_original=True,
+        center_crop_detail=(1000, 668),
+        center_crop_thumb=(480, 321),
+    ),
     "product_detail": ImageProfile(1200, 2400, 400 * 1024, detail=True),
     "ad_banner": ImageProfile(1440, 1440, 400 * 1024, thumbnail=True),
     "content_block": ImageProfile(1440, 2880, 500 * 1024, thumbnail=True),
@@ -46,14 +58,16 @@ class ImageVariant:
 
 @dataclass(frozen=True, slots=True)
 class ProcessedImage:
-    primary: ImageVariant
+    primary: ImageVariant | None
     thumbnail: ImageVariant | None
+    detail: ImageVariant | None = None
+    original_metadata: ImageMetadata | None = None
 
 
 def _webp(image: Image.Image, budget: int) -> ImageVariant:
-    # Clear source metadata before encoding; orientation is already baked into pixels.
+    # 编码前清空源图元数据，方向与色彩已在像素层烘焙完成。
     image.info.clear()
-    for quality in (85, 78, 70, 62, 55):
+    for quality in (85, 78, 70, 62, 55, 48, 42):
         buffer = io.BytesIO()
         image.save(buffer, format="WEBP", quality=quality, method=4, exif=b"", icc_profile=b"")
         payload = buffer.getvalue()
@@ -63,7 +77,7 @@ def _webp(image: Image.Image, budget: int) -> ImageVariant:
 
 
 def process_image_bytes(payload: bytes, mime_type: str, profile: str) -> ProcessedImage:
-    """Convert only new uploads, preserving aspect ratio and existing decode budgets."""
+    """按受控档位处理新上传图片，保留原图或等比例/居中裁剪生成 WebP 变体。"""
     metadata = inspect_image_bytes(payload, mime_type)
     if metadata.frame_count != 1:
         raise ValueError("animated_image_not_allowed")
@@ -93,6 +107,27 @@ def process_image_bytes(payload: bytes, mime_type: str, profile: str) -> Process
             minimum = alpha.getextrema()[0]
             if isinstance(minimum, (int, float)) and minimum < 255:
                 image.putalpha(alpha)
+
+            if spec.keep_original and spec.center_crop_detail is not None:
+                # 宽够高多裁上下、高够宽长裁左右，严格截取正中间并输出 1000x668 详情图与 480x321 缩略图
+                detail_canvas = ImageOps.fit(
+                    image,
+                    spec.center_crop_detail,
+                    method=Image.Resampling.LANCZOS,
+                    centering=(0.5, 0.5),
+                )
+                detail_variant = _webp(detail_canvas, spec.max_bytes)
+                thumbnail_variant: ImageVariant | None = None
+                if spec.thumbnail and spec.center_crop_thumb is not None:
+                    thumb_canvas = detail_canvas.resize(spec.center_crop_thumb, Image.Resampling.LANCZOS)
+                    thumbnail_variant = _webp(thumb_canvas, 80 * 1024)
+                return ProcessedImage(
+                    primary=None,
+                    thumbnail=thumbnail_variant,
+                    detail=detail_variant,
+                    original_metadata=metadata,
+                )
+
             if spec.detail:
                 if image.width > spec.width:
                     image = image.resize(
@@ -108,7 +143,7 @@ def process_image_bytes(payload: bytes, mime_type: str, profile: str) -> Process
             if spec.thumbnail and max(image.size) > 480:
                 image.thumbnail((480, 480), Image.Resampling.LANCZOS)
                 thumbnail = _webp(image, 80 * 1024)
-            return ProcessedImage(primary, thumbnail)
+            return ProcessedImage(primary=primary, thumbnail=thumbnail, detail=None, original_metadata=metadata)
     except (OSError, ImageCms.PyCMSError) as exc:
         raise ValueError("image_processing_failed") from exc
 

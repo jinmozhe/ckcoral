@@ -481,16 +481,19 @@ erDiagram
 | `height` | INTEGER | 是 | 完整解码或显式回填 | EXIF 展示方向下的高度，像素 |
 | `frame_count` | INTEGER | 是 | 逐帧完整解码 | 可信帧数，详情只允许 1 |
 | `file_hash` | VARCHAR(64) | 否 | 计算生成 | SHA-256 内容哈希（固定 64 字符） |
-| `url` | VARCHAR(1000) | 否 | 服务端拼接 | 公开访问 URL 或站内绝对路径 |
-| `scene` | VARCHAR(50) | 否 | 业务声明 | 受控场景（商品轮播、详情及品牌图片均使用 `product`） |
+| `url` | VARCHAR(1000) | 否 | 服务端拼接 | 公开访问 URL 或站内绝对路径（商品主图保留最高清原图） |
+| `detail_file_key` | VARCHAR(500) | 是 | 派生详情图存储键 | 全局唯一，可空；`20261226_02` 新增 |
+| `detail_url` | VARCHAR(1000) | 是 | 服务端生成 | `1000×668` 居中裁剪 WebP 详情图地址（≤ 200 KB） |
+| `detail_size` | BIGINT | 是 | 实际字节数 | 非空时大于 0 |
 | `thumb_file_key` | VARCHAR(500) | 是 | 派生缩略图存储键 | 全局唯一，可空；旧图片不自动回填 |
-| `thumb_url` | VARCHAR(1000) | 是 | 服务端生成 | 最长边 480px 以内缩略图地址 |
+| `thumb_url` | VARCHAR(1000) | 是 | 服务端生成 | 最长边 480px 以内（商品主图为 `480×321`）缩略图地址 |
 | `thumb_size` | BIGINT | 是 | 实际字节数 | 非空时大于 0 |
+| `scene` | VARCHAR(50) | 否 | 业务声明 | 受控场景（商品轮播、详情及品牌图片均使用 `product`） |
 | `created_at` | TIMESTAMPTZ | 否 | 应用当前 UTC 时间 | 创建时间 |
 | `updated_at` | TIMESTAMPTZ | 否 | 系统写入 | 最近更新时间 |
 
 - 约束：唯一约束 `UNIQUE(uploader_type, uploader_id, scene, file_hash)` 防止同一主体重复上传相同文件。width、height、frame_count 必须三者同时为空或同时大于 0；历史资产通过显式工具回填，查询不猜测元数据。
-- `uq_assets_thumb_file_key` 保证缩略图键唯一；`ck_assets_thumbnail` 要求三个缩略图字段全空或全有且大小大于 0。`20261207_03` 新增字段，`20261208_01` 将其移至公共时间字段之前；主图和缩略图的文件补偿、引用保护见[资产存储](file-asset-storage.md)。
+- `uq_assets_detail_file_key` 与 `ck_assets_detail_variant`（`20261226_02` 新增）保证详情图键唯一且三列全空或全有且大小大于 0；`uq_assets_thumb_file_key` 与 `ck_assets_thumbnail` 保证缩略图键唯一且三列全空或全有且大小大于 0。主图、详情图和缩略图的文件补偿与引用保护见[资产存储](file-asset-storage.md)。
 
 #### 4.04.2 商品图片关联表 `product_images`
 
@@ -2607,17 +2610,20 @@ PostgreSQL 语义核验来源：[约束与 NULL 规则](https://www.postgresql.o
 
 ---
 
-## 14. CK Coral 直购演进已落地标准表与迁移链路（2026-12-25）
+## 14. CK Coral 直购演进已落地标准表与迁移链路（2026-12-25 至 2026-12-26）
 
-本节记录依据 [ADR 0022](../adr/0022-CKCoral直购当面交收双模隔离与消费者认证决策.md) 与全栈实施计划已落地的 8 个不可变 Alembic 迁移版本（`20261225_01` 至 `20261225_08`，当前 head：`20261225_08`）。本地开发库 `ckcoral_dev` 已完成 `alembic upgrade head`、`alembic check` 零漂移校验、125 项权限目录同步及历史数据 7 阶段标准化迁入核账。
+本节记录依据 [ADR 0022](../adr/0022-CKCoral直购当面交收双模隔离与消费者认证决策.md) 与全栈实施计划已落地的不可变 Alembic 迁移链路（`20261225_01` 至 `20261226_03`，当前 head：`20261226_03`）。本地开发库 `ckcoral_dev` 已完成 `alembic upgrade head`、`alembic check` 零漂移校验、122 项权限目录同步（版本 `2026-12-26.1`）及历史业务与三层商品图片资产迁入核账。
 
 | 迁移版本 | 已落地对象 | 类型 | 核心字段与不变量 |
 | --- | --- | --- | --- |
 | `20261225_01` | `content_pages`、`users` 扩展 | 新增标准表 + 增量列 | `content_pages` 维护独立单页与受保护 `term` 协议；`users` 新增 `agreed_terms_version` 与 `agreed_terms_at` 留痕列 |
 | `20261225_02` | `product_categories` / `products` / `orders` / `order_items` / `order_events` / `points_ledgers` 扩展与 `product_extra_categories` | 增量列 + 关联表 | 分类增 `slug`/`points_earn_ratio`；商品增 `sn`/`video_asset_id`/`sale_mode`/`is_batch_sealed`/`batch_code`/`is_sold_out`；订单放开 `currency IN ('HKD','CNY')`、`order_mode`、`pending_meetup`/`completed` 与拆分金额列；明细增货号/图快照与赠分比率；积分流水增 `rule_code`/`order_id`/`balance_after`/`operator_id` |
-| `20261225_03` | `points_rules`、`customer_feedbacks` | 新增标准表 | 积分业务规则配置表（支持注册奖励、直购抵扣/赠分/返分、人工调分）与已成交会员公开反馈板（含 `image_asset_ids` 删除引用保护与官方客服回复） |
+| `20261225_03` | `points_rules`、`customer_feedbacks`（已于 `20261226_03` 移除） | 新增标准表 | 积分业务规则配置表（支持注册奖励、直购抵扣/赠分/返分、人工调分）；`customer_feedbacks` 公开反馈板已于 `20261226_03` 彻底移除 |
 | `20261225_04` | `excel_import_batches`、`excel_import_rows`、`admin_order_notice_cursors` | 新增标准表 | 商品与订单两阶段 Excel 预检/提交审计台账，以及管理员个人直购新单提醒已读游标 |
 | `20261225_05` | `legacy_id_mappings`、`legacy_media_references`、`legacy_order_archives` | 新增标准表 | 旧库 MySQL 主键到新 UUID v7 幂等映射、旧图片/视频相对路径台账（严禁向 `assets` 伪造未复制文件）与非直购/歧义订单只读隔离归档表 |
 | `20261225_06` | 新增表公共列与 `orders` 注释对齐 | 前向元数据对齐 | 对齐 9 张新增表的 `id`/`created_at`/`updated_at` 注释与 `orders` 三列演进注释，保障 `alembic check` 零漂移 |
 | `20261225_07` | `product_categories` 扩展 `purchase_mode` | 增量列与检查约束 | 分类新增不可空 `purchase_mode`（`single_direct` 单件直购 / `normal_goods` 正常物品，默认 `single_direct`）及 `ck_product_category_purchase_mode` 约束，驱动前台库存展示、多件下单、零库存禁购保留展示与批次隔离 |
 | `20261225_08` | `member_level_conditions` 与 `membership_qualification_events` 检查约束扩展 | 约束演进 | 扩展 `metric` 检查约束支持 `purchase_count`（购买数量，使用 `count_threshold >= 0`），用于直购成交件数自动晋升评估 |
+| `20261226_01` | `users` 手机号验证来源约束扩展 | 约束演进 | 扩展 `ck_users_verified_phone` 允许管理端维护 `admin_managed` 手机号来源 |
+| `20261226_02` | `assets` 扩展 `detail_file_key`/`detail_url`/`detail_size` | 增量列与检查约束 | 为统一文件资产新增 `1000×668` 居中裁剪 WebP 详情图变体列、唯一键 `uq_assets_detail_file_key` 与对称非空约束 `ck_assets_detail_variant` |
+| `20261226_03` | 移除 `customer_feedbacks` 表与 `feedbacks:*` 权限码 | 彻底移除表与权限 | 清理 `role_permissions` 与 `permissions` 中的 `feedbacks:read/update/delete`，清理 `legacy_media_references` / `legacy_id_mappings` 反馈台账并 `DROP TABLE customer_feedbacks` |

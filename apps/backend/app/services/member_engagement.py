@@ -1,42 +1,29 @@
-"""CK Coral 阶段 3 会员互动、积分规则、人工调分与公开反馈板应用服务。"""
+"""CK Coral 阶段 3 会员互动、积分规则与人工调分应用服务。"""
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal, TypeVar, cast
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.sql.elements import ColumnElement
 
-from app.core.batch import BatchCompleted
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.identifiers import new_uuid7
 from app.core.pagination import PageResult
-from app.db.models.asset import Asset
-from app.db.models.ckcoral_ops import CustomerFeedback, PointsRule
+from app.db.models.ckcoral_ops import PointsRule
 from app.db.models.distribution import MemberLevel, MemberLevelCondition, MemberProfile, PointsAccount, PointsLedger
 from app.db.models.identity import User
 from app.db.models.order import Order, OrderItem
-from app.db.transaction import transaction_scope
 from app.domains.admin.permissions import PermissionCode
-from app.domains.assets.schemas import UploaderType, UploadScene
 from app.services.admin_audit import AdminAuditCoordinator
 from app.services.customer_accounts import CustomerAccountsService
 from app.services.direct_commerce_schemas import DirectOrderRead, DirectOrderStatus
 from app.services.member_engagement_schemas import (
-    AdminFeedbackRead,
-    FeedbackBatchDeleteIn,
-    FeedbackBatchVisibilityIn,
-    FeedbackCreateIn,
-    FeedbackEligibilityRead,
-    FeedbackImageRead,
-    FeedbackReplyIn,
     ManualPointsAdjustIn,
     ManualPointsAdjustOut,
     MemberDirectSummaryRead,
@@ -45,7 +32,6 @@ from app.services.member_engagement_schemas import (
     PointsRuleDirection,
     PointsRuleRead,
     PointsRuleUpdateIn,
-    PublicFeedbackRead,
 )
 
 T = TypeVar("T")
@@ -547,383 +533,6 @@ class MemberEngagementService:
                 "reason": payload.reason,
                 "request_id": str(payload.request_id),
             },
-            operation=operation,
-        )
-
-    async def feedback_eligibility(self, *, user_id: UUID) -> FeedbackEligibilityRead:
-        completed_count = int(
-            (
-                await self.session.scalar(
-                    select(func.count(Order.id)).where(
-                        Order.user_id == user_id,
-                        Order.order_mode == "direct_meetup",
-                        Order.status == "completed",
-                    )
-                )
-            )
-            or 0
-        )
-        if completed_count > 0:
-            return FeedbackEligibilityRead(can_submit=True, completed_direct_count=completed_count)
-        return FeedbackEligibilityRead(
-            can_submit=False,
-            completed_direct_count=0,
-            reason="僅限已有已完成交易訂單的會員發表評價",
-        )
-
-    async def _resolve_feedback_images(self, rows: list[CustomerFeedback]) -> dict[UUID, list[FeedbackImageRead]]:
-        asset_ids: list[UUID] = []
-        parsed_by_feedback: dict[UUID, list[UUID]] = {}
-        for row in rows:
-            ids: list[UUID] = []
-            for raw_id in row.image_asset_ids or []:
-                try:
-                    parsed = UUID(str(raw_id))
-                except ValueError:
-                    continue
-                ids.append(parsed)
-                asset_ids.append(parsed)
-            parsed_by_feedback[row.id] = ids
-
-        assets_by_id: dict[UUID, Asset] = {}
-        if asset_ids:
-            unique_ids = list(set(asset_ids))
-            assets_by_id = {
-                asset.id: asset
-                for asset in (await self.session.scalars(select(Asset).where(Asset.id.in_(unique_ids)))).all()
-            }
-
-        result: dict[UUID, list[FeedbackImageRead]] = {}
-        for row in rows:
-            images: list[FeedbackImageRead] = []
-            for asset_id in parsed_by_feedback.get(row.id, []):
-                asset = assets_by_id.get(asset_id)
-                if asset is not None:
-                    images.append(FeedbackImageRead(asset_id=asset.id, url=asset.url, thumb_url=asset.thumb_url))
-            result[row.id] = images
-        return result
-
-    async def list_public_feedbacks(self, *, page: int, page_size: int) -> PageResult[PublicFeedbackRead]:
-        total = int(
-            (
-                await self.session.scalar(
-                    select(func.count()).select_from(CustomerFeedback).where(CustomerFeedback.is_visible.is_(True))
-                )
-            )
-            or 0
-        )
-        rows = list(
-            (
-                await self.session.scalars(
-                    select(CustomerFeedback)
-                    .where(CustomerFeedback.is_visible.is_(True))
-                    .order_by(CustomerFeedback.id.desc())
-                    .offset((page - 1) * page_size)
-                    .limit(page_size)
-                )
-            ).all()
-        )
-        images_map = await self._resolve_feedback_images(rows)
-        items = [
-            PublicFeedbackRead(
-                id=row.id,
-                author_name=row.author_name_snapshot,
-                content=row.content,
-                images=images_map.get(row.id, []),
-                admin_reply=row.admin_reply,
-                replied_at=row.replied_at,
-                created_at=row.created_at,
-            )
-            for row in rows
-        ]
-        return PageResult.create(items=items, total=total, page=page, page_size=page_size)
-
-    async def create_feedback(self, *, user_id: UUID, payload: FeedbackCreateIn) -> PublicFeedbackRead:
-        async with transaction_scope(self.session):
-            user = (
-                await self.session.scalars(select(User).where(User.id == user_id, User.deleted_at.is_(None)))
-            ).one_or_none()
-            if user is None or not user.is_active:
-                raise AppException(status_code=403, code=ErrorCode.AUTH_ACCOUNT_DISABLED, message="当前账号不可用")
-
-            completed_count = int(
-                (
-                    await self.session.scalar(
-                        select(func.count(Order.id)).where(
-                            Order.user_id == user_id,
-                            Order.order_mode == "direct_meetup",
-                            Order.status == "completed",
-                        )
-                    )
-                )
-                or 0
-            )
-            if completed_count <= 0:
-                raise AppException(
-                    status_code=403,
-                    code=ErrorCode.PERMISSION_DENIED,
-                    message="僅限已有已完成交易訂單的會員發表評價",
-                )
-
-            images: list[FeedbackImageRead] = []
-            if payload.image_asset_ids:
-                assets = list(
-                    (
-                        await self.session.scalars(
-                            select(Asset)
-                            .where(Asset.id.in_(payload.image_asset_ids))
-                            .with_for_update()
-                            .execution_options(populate_existing=True)
-                        )
-                    ).all()
-                )
-                assets_by_id = {asset.id: asset for asset in assets}
-                for asset_id in payload.image_asset_ids:
-                    asset = assets_by_id.get(asset_id)
-                    if (
-                        asset is None
-                        or asset.scene != UploadScene.FEEDBACK.value
-                        or asset.uploader_type != UploaderType.USER.value
-                        or asset.uploader_id != user_id
-                    ):
-                        raise AppException(
-                            status_code=422,
-                            code=ErrorCode.VALIDATION_ERROR,
-                            message="反馈附图无效或不属于当前会员上传的反馈图片",
-                        )
-                    images.append(FeedbackImageRead(asset_id=asset.id, url=asset.url, thumb_url=asset.thumb_url))
-
-            feedback = CustomerFeedback(
-                id=new_uuid7(),
-                user_id=user.id,
-                author_name_snapshot=(user.display_name or user.username)[:100],
-                content=payload.content,
-                image_asset_ids=[str(item) for item in payload.image_asset_ids],
-                is_visible=True,
-                revision=1,
-            )
-            self.session.add(feedback)
-            await self.session.flush()
-            return PublicFeedbackRead(
-                id=feedback.id,
-                author_name=feedback.author_name_snapshot,
-                content=feedback.content,
-                images=images,
-                admin_reply=feedback.admin_reply,
-                replied_at=feedback.replied_at,
-                created_at=feedback.created_at,
-            )
-
-    async def admin_list_feedbacks(
-        self,
-        *,
-        page: int,
-        page_size: int,
-        is_visible: bool | None = None,
-        has_reply: bool | None = None,
-        keyword: str | None = None,
-    ) -> PageResult[AdminFeedbackRead]:
-        filters: list[ColumnElement[bool]] = []
-        if is_visible is not None:
-            filters.append(CustomerFeedback.is_visible.is_(is_visible))
-        if has_reply is True:
-            filters.append(CustomerFeedback.admin_reply.is_not(None))
-        elif has_reply is False:
-            filters.append(CustomerFeedback.admin_reply.is_(None))
-        if keyword and keyword.strip():
-            pattern = f"%{keyword.strip()}%"
-            filters.append(
-                or_(
-                    CustomerFeedback.author_name_snapshot.ilike(pattern),
-                    CustomerFeedback.content.ilike(pattern),
-                    CustomerFeedback.admin_reply.ilike(pattern),
-                )
-            )
-        total = int(
-            (await self.session.scalar(select(func.count()).select_from(CustomerFeedback).where(*filters))) or 0
-        )
-        rows = list(
-            (
-                await self.session.scalars(
-                    select(CustomerFeedback)
-                    .where(*filters)
-                    .order_by(CustomerFeedback.id.desc())
-                    .offset((page - 1) * page_size)
-                    .limit(page_size)
-                )
-            ).all()
-        )
-        images_map = await self._resolve_feedback_images(rows)
-        items = [
-            AdminFeedbackRead(
-                id=row.id,
-                user_id=row.user_id,
-                author_name=row.author_name_snapshot,
-                content=row.content,
-                images=images_map.get(row.id, []),
-                is_visible=row.is_visible,
-                admin_reply=row.admin_reply,
-                replied_at=row.replied_at,
-                replied_by_id=row.replied_by_id,
-                revision=row.revision,
-                created_at=row.created_at,
-                updated_at=row.updated_at,
-            )
-            for row in rows
-        ]
-        return PageResult.create(items=items, total=total, page=page, page_size=page_size)
-
-    async def admin_reply_feedback(self, feedback_id: UUID, payload: FeedbackReplyIn) -> AdminFeedbackRead:
-        async def operation() -> AdminFeedbackRead:
-            row = (
-                await self.session.scalars(
-                    select(CustomerFeedback)
-                    .where(CustomerFeedback.id == feedback_id)
-                    .with_for_update()
-                    .execution_options(populate_existing=True)
-                )
-            ).one_or_none()
-            if row is None:
-                raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="客户反馈不存在")
-            if row.revision != payload.revision:
-                raise AppException(
-                    status_code=409, code=ErrorCode.STATE_CONFLICT, message="该反馈已被其他管理员修改，请刷新后重试"
-                )
-            row.admin_reply = payload.admin_reply
-            if payload.admin_reply is not None:
-                row.replied_at = datetime.now(UTC)
-                row.replied_by_id = self.actor_id
-            else:
-                row.replied_at = None
-                row.replied_by_id = None
-            row.revision += 1
-            await self.session.flush()
-            images_map = await self._resolve_feedback_images([row])
-            return AdminFeedbackRead(
-                id=row.id,
-                user_id=row.user_id,
-                author_name=row.author_name_snapshot,
-                content=row.content,
-                images=images_map.get(row.id, []),
-                is_visible=row.is_visible,
-                admin_reply=row.admin_reply,
-                replied_at=row.replied_at,
-                replied_by_id=row.replied_by_id,
-                revision=row.revision,
-                created_at=row.created_at,
-                updated_at=row.updated_at,
-            )
-
-        return await self._admin_write(
-            action="feedback.reply",
-            permission=PermissionCode.FEEDBACKS_UPDATE,
-            target_type="customer_feedback",
-            target_id=feedback_id,
-            changed_fields={"has_reply": payload.admin_reply is not None},
-            operation=operation,
-        )
-
-    async def admin_batch_visibility(self, payload: FeedbackBatchVisibilityIn) -> BatchCompleted:
-        target_ids = [item.id for item in payload.targets]
-        if len(target_ids) != len(set(target_ids)):
-            raise AppException(status_code=422, code=ErrorCode.VALIDATION_ERROR, message="批量目标中存在重复 ID")
-        revision_by_id = {item.id: item.revision for item in payload.targets}
-
-        async def operation() -> BatchCompleted:
-            rows = list(
-                (
-                    await self.session.scalars(
-                        select(CustomerFeedback)
-                        .where(CustomerFeedback.id.in_(target_ids))
-                        .order_by(CustomerFeedback.id)
-                        .with_for_update()
-                        .execution_options(populate_existing=True)
-                    )
-                ).all()
-            )
-            if len(rows) != len(target_ids):
-                raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="部分客户反馈不存在")
-            for row in rows:
-                if row.revision != revision_by_id[row.id]:
-                    raise AppException(
-                        status_code=409, code=ErrorCode.STATE_CONFLICT, message="部分客户反馈版本已变更，请刷新后重试"
-                    )
-            for row in rows:
-                row.is_visible = payload.is_visible
-                row.revision += 1
-            await self.session.flush()
-            return BatchCompleted(completed_count=len(rows))
-
-        return await self._admin_write(
-            action="feedback.visibility_batch",
-            permission=PermissionCode.FEEDBACKS_UPDATE,
-            target_type="customer_feedback_batch",
-            target_id=None,
-            changed_fields={"ids": [str(item) for item in target_ids], "is_visible": payload.is_visible},
-            operation=operation,
-        )
-
-    async def admin_delete_feedback(self, feedback_id: UUID) -> bool:
-        async def operation() -> bool:
-            row = (
-                await self.session.scalars(
-                    select(CustomerFeedback)
-                    .where(CustomerFeedback.id == feedback_id)
-                    .with_for_update()
-                    .execution_options(populate_existing=True)
-                )
-            ).one_or_none()
-            if row is None:
-                raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="客户反馈不存在")
-            await self.session.delete(row)
-            await self.session.flush()
-            return True
-
-        return await self._admin_write(
-            action="feedback.delete",
-            permission=PermissionCode.FEEDBACKS_DELETE,
-            target_type="customer_feedback",
-            target_id=feedback_id,
-            changed_fields={"deleted": True},
-            operation=operation,
-        )
-
-    async def admin_batch_delete_feedbacks(self, payload: FeedbackBatchDeleteIn) -> BatchCompleted:
-        target_ids = [item.id for item in payload.targets]
-        if len(target_ids) != len(set(target_ids)):
-            raise AppException(status_code=422, code=ErrorCode.VALIDATION_ERROR, message="批量目标中存在重复 ID")
-        revision_by_id = {item.id: item.revision for item in payload.targets}
-
-        async def operation() -> BatchCompleted:
-            rows = list(
-                (
-                    await self.session.scalars(
-                        select(CustomerFeedback)
-                        .where(CustomerFeedback.id.in_(target_ids))
-                        .order_by(CustomerFeedback.id)
-                        .with_for_update()
-                        .execution_options(populate_existing=True)
-                    )
-                ).all()
-            )
-            if len(rows) != len(target_ids):
-                raise AppException(status_code=404, code=ErrorCode.NOT_FOUND, message="部分客户反馈不存在")
-            for row in rows:
-                if row.revision != revision_by_id[row.id]:
-                    raise AppException(
-                        status_code=409, code=ErrorCode.STATE_CONFLICT, message="部分客户反馈版本已变更，请刷新后重试"
-                    )
-            for row in rows:
-                await self.session.delete(row)
-            await self.session.flush()
-            return BatchCompleted(completed_count=len(rows))
-
-        return await self._admin_write(
-            action="feedback.delete_batch",
-            permission=PermissionCode.FEEDBACKS_DELETE,
-            target_type="customer_feedback_batch",
-            target_id=None,
-            changed_fields={"ids": [str(item) for item in target_ids], "deleted": True},
             operation=operation,
         )
 

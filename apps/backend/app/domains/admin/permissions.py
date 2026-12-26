@@ -55,9 +55,6 @@ class PermissionCode(StrEnum):
     POINTS_ADJUST = "points:adjust"
     POINTS_RULES_READ = "points-rules:read"
     POINTS_RULES_UPDATE = "points-rules:update"
-    FEEDBACKS_READ = "feedbacks:read"
-    FEEDBACKS_UPDATE = "feedbacks:update"
-    FEEDBACKS_DELETE = "feedbacks:delete"
     ORDERS_EXPORT = "orders:export"
     REFUNDS_EXPORT = "refunds:export"
     WITHDRAWALS_EXPORT = "withdrawals:export"
@@ -188,9 +185,6 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
     PermissionDefinition("points:adjust", "调整积分", "人工授予或冲销积分并记录审计"),
     PermissionDefinition("points-rules:read", "查看积分规则", "查看积分业务规则配置"),
     PermissionDefinition("points-rules:update", "维护积分规则", "创建或修改积分业务规则配置"),
-    PermissionDefinition("feedbacks:read", "查看客户反馈", "查询会员交易后公开反馈列表"),
-    PermissionDefinition("feedbacks:update", "管理客户反馈", "控制反馈前台显隐及提交官方回复"),
-    PermissionDefinition("feedbacks:delete", "删除客户反馈", "永久删除不合规客户反馈"),
     PermissionDefinition("orders:export", "导出订单", "导出选中订单摘要"),
     PermissionDefinition("refunds:export", "导出退款", "导出选中退款申请"),
     PermissionDefinition("withdrawals:export", "导出提现", "导出选中提现申请"),
@@ -273,7 +267,7 @@ PERMISSION_CATALOG: tuple[PermissionDefinition, ...] = (
 
 PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG)
 ROLE_ASSIGNABLE_PERMISSION_CODES = frozenset(item.code for item in PERMISSION_CATALOG if item.assignable_to_roles)
-CATALOG_VERSION = "2026-12-25.4"
+CATALOG_VERSION = "2026-12-26.1"
 
 __all__ = [
     "CATALOG_VERSION",

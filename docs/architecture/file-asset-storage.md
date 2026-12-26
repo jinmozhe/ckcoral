@@ -21,8 +21,8 @@ Router 不处理文件系统或数据库事务。Repository 只读写资产元�
 1. Admin 使用 `/api/v1/assets/upload`；Web 和小程序头像使用 `/api/v1/users/me/avatar-assets`，固定本人 avatar 场景。
 2. 依赖层验证当前凭据 Profile；Cookie 写入校验 Origin、CSRF Cookie/Header 配对及 Session 摘要，Bearer 按小程序会话校验。
 3. Service 校验受控 `scene`、扩展名、场景体积上限和上传主体可用场景。
-4. 本地驱动以 64 KiB 分块在线程池读取，通过 Magic Number 与 OOXML ZIP 结构探测真实类型。指定图片档位的新上传在私有 staging 完整解码，处理 EXIF 方向、色彩与透明度、限制解码资源并转 WebP；按最终字节计算 SHA-256。历史资产不自动重写。
-5. 主图和可选缩略图先写入私有 staging，完成 `fsync` 后逐文件以 `os.replace` 提交；主图提交失败清理本次缩略图，数据库失败补偿本次已提交文件。跨文件生命周期由服务补偿保证，不能视为一次文件系统原子操作。
+4. 本地驱动以 64 KiB 分块在线程池读取，通过 Magic Number 与 OOXML ZIP 结构探测真实类型。指定图片档位的新上传在私有 staging 完整解码，处理 EXIF 方向、色彩与透明度并限制解码资源：其中 `product_gallery` 商品主图档位原封不动保留原始高清原图字节作为主文件，同时按 `1000:668` 比例居中裁剪派生 `1000×668` WebP 详情图（≤ 200 KB）与 `480×321` WebP 缩略图（≤ 80 KB）；其余压缩档位转 WebP。按最终主文件字节计算 SHA-256。历史资产不自动重写。
+5. 主文件、可选详情图和可选缩略图先写入私有 staging，完成 `fsync` 后逐文件以 `os.replace` 提交；任一文件提交失败反向清理本次变体文件，数据库失败补偿本次已提交文件。跨文件生命周期由服务补偿保证，不能视为一次文件系统原子操作。
 6. 元数据写入 PostgreSQL；提交失败时对已经落盘的文件执行补偿删除。
 7. 返回 `/static/uploads/{scene}/{YYYYMMDD}/{hash}_{uuid}.{ext}` 站内路径。
 
@@ -46,9 +46,8 @@ Router 不处理文件系统或数据库事务。Repository 只读写资产元�
 
 - `avatar`：JPEG、PNG、WebP，最多 2 MB。
 - `article`：JPEG、PNG、WebP、GIF，最多 5 MB。
-- `product`：JPEG、PNG、WebP，最多 10 MB。
-- `product_video`（CK Coral 演进规划场景）：MP4、WebM，通过真实容器魔数校验，受独立场景大小与总上传体积上限控制，复用统一 `StorageProvider` 暂存、去重与删除补偿。
-- `feedback`（CK Coral 演进规划场景）：JPEG、PNG、WebP，面向已成交会员反馈附图，限制单图体积与数量。
+- `product`：JPEG、PNG、WebP，最多 10 MB。商品主图（`product_gallery`）保留原始高清图主文件并派生 `1000×668` 居中裁剪 WebP 详情图与 `480×321` 缩略图。
+- `product_video`：MP4、WebM，通过真实容器魔数校验，受独立场景大小与总上传体积上限控制，复用统一 `StorageProvider` 暂存、去重与删除补偿。
 - `document`：PDF、DOC、DOCX、XLS、XLSX，最多 30 MB。
 - `attachment` 与 `temp`：受全局扩展名和总大小上限控制。
 - 消费者仅通过本人头像端点上传 avatar；Admin 按场景权限操作。

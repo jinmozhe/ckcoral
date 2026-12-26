@@ -1209,84 +1209,6 @@ export type AdminDirectOrderPage = {
 };
 
 /**
- * AdminFeedbackRead
- */
-export type AdminFeedbackRead = {
-    /**
-     * Id
-     *
-     * 资源唯一标识
-     */
-    id: string;
-    /**
-     * User Id
-     *
-     * 用户标识
-     */
-    user_id: string;
-    /**
-     * Author Name
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    author_name: string;
-    /**
-     * Content
-     *
-     * 评价文本内容
-     */
-    content: string;
-    /**
-     * Images
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    images: Array<FeedbackImageRead>;
-    /**
-     * Is Visible
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    is_visible: boolean;
-    /**
-     * Admin Reply
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    admin_reply: string | null;
-    /**
-     * Replied At
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    replied_at: string | null;
-    /**
-     * Replied By Id
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    replied_by_id: string | null;
-    /**
-     * Revision
-     *
-     * 资源并发控制版本
-     */
-    revision: number;
-    /**
-     * Created At
-     *
-     * 创建时间
-     */
-    created_at: string;
-    /**
-     * Updated At
-     *
-     * 最近更新时间
-     */
-    updated_at: string;
-};
-
-/**
  * AdminLoginIn
  */
 export type AdminLoginIn = {
@@ -2127,6 +2049,18 @@ export type AssetRead = {
      */
     url: string;
     /**
+     * Detail Url
+     *
+     * 1000x668 居中裁剪 WebP 详情图地址；无派生图时使用主图
+     */
+    detail_url?: string | null;
+    /**
+     * Detail Size
+     *
+     * 派生详情图字节数
+     */
+    detail_size?: number | null;
+    /**
      * Thumb Url
      *
      * 派生缩略图地址；无派生图时使用主图
@@ -2610,18 +2544,6 @@ export type BodyUploadAssetApiV1AssetsUploadPost = {
      * 图片压缩档位，仅处理本次上传
      */
     image_profile?: 'product_gallery' | 'product_detail' | 'ad_banner' | 'content_block' | 'logo_icon' | 'avatar' | null;
-};
-
-/**
- * Body_upload_feedback_image_api_v1_feedbacks_images_post
- */
-export type BodyUploadFeedbackImageApiV1FeedbacksImagesPost = {
-    /**
-     * File
-     *
-     * 反馈附图文件
-     */
-    file: Blob | File;
 };
 
 /**
@@ -6740,6 +6662,12 @@ export type DirectProductCardRead = {
      */
     thumb_url: string | null;
     /**
+     * Detail Image Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    detail_image_url?: string | null;
+    /**
      * Original Image Url
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
@@ -6866,6 +6794,12 @@ export type DirectProductDetailRead = {
      */
     thumb_url: string | null;
     /**
+     * Detail Image Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    detail_image_url?: string | null;
+    /**
      * Original Image Url
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
@@ -6967,6 +6901,12 @@ export type DirectProductGalleryItem = {
      * 文件的公开访问 URL 或站内路径
      */
     url: string;
+    /**
+     * Detail Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    detail_url?: string | null;
     /**
      * Thumb Url
      *
@@ -7411,120 +7351,6 @@ export type ExistingDescription = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     value: string | Array<string> | null;
-};
-
-/**
- * FeedbackBatchDeleteIn
- */
-export type FeedbackBatchDeleteIn = {
-    /**
-     * Targets
-     *
-     * 待永久删除的反馈与版本
-     */
-    targets: Array<VersionedTarget>;
-};
-
-/**
- * FeedbackBatchVisibilityIn
- */
-export type FeedbackBatchVisibilityIn = {
-    /**
-     * Targets
-     *
-     * 目标反馈与乐观锁版本
-     */
-    targets: Array<VersionedTarget>;
-    /**
-     * Is Visible
-     *
-     * 目标可见状态：true 公开 / false 隐藏
-     */
-    is_visible: boolean;
-};
-
-/**
- * FeedbackCreateIn
- */
-export type FeedbackCreateIn = {
-    /**
-     * Content
-     *
-     * 交易后反馈正文
-     */
-    content: string;
-    /**
-     * Image Asset Ids
-     *
-     * 附图资产 UUID 列表，最多 6 张
-     */
-    image_asset_ids?: Array<string>;
-};
-
-/**
- * FeedbackEligibilityRead
- */
-export type FeedbackEligibilityRead = {
-    /**
-     * Can Submit
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    can_submit: boolean;
-    /**
-     * Completed Direct Count
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    completed_direct_count: number;
-    /**
-     * Reason
-     *
-     * 申请原因
-     */
-    reason?: string | null;
-};
-
-/**
- * FeedbackImageRead
- */
-export type FeedbackImageRead = {
-    /**
-     * Asset Id
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    asset_id: string;
-    /**
-     * Url
-     *
-     * 文件的公开访问 URL 或站内路径
-     */
-    url: string;
-    /**
-     * Thumb Url
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    thumb_url?: string | null;
-};
-
-/**
- * FeedbackReplyIn
- */
-export type FeedbackReplyIn = {
-    /**
-     * Revision
-     *
-     * 当前编辑乐观锁版本
-     */
-    revision: number;
-    /**
-     * Admin Reply
-     *
-     * 官方客服回复，传空则清空回复
-     */
-    admin_reply?: string | null;
 };
 
 /**
@@ -9986,42 +9812,6 @@ export type PageResultAdminAddressRead = {
 };
 
 /**
- * PageResult[AdminFeedbackRead]
- */
-export type PageResultAdminFeedbackRead = {
-    /**
-     * Items
-     *
-     * 当前分页中的资源列表
-     */
-    items: Array<AdminFeedbackRead>;
-    /**
-     * Page
-     *
-     * 当前页码，从 1 开始
-     */
-    page: number;
-    /**
-     * Page Size
-     *
-     * 每页资源数量
-     */
-    page_size: number;
-    /**
-     * Total
-     *
-     * 符合条件的资源总数
-     */
-    total: number;
-    /**
-     * Total Pages
-     *
-     * 符合条件的总页数
-     */
-    total_pages: number;
-};
-
-/**
  * PageResult[AdminOrderSummary]
  */
 export type PageResultAdminOrderSummary = {
@@ -11354,42 +11144,6 @@ export type PageResultProductReviewRead = {
 };
 
 /**
- * PageResult[PublicFeedbackRead]
- */
-export type PageResultPublicFeedbackRead = {
-    /**
-     * Items
-     *
-     * 当前分页中的资源列表
-     */
-    items: Array<PublicFeedbackRead>;
-    /**
-     * Page
-     *
-     * 当前页码，从 1 开始
-     */
-    page: number;
-    /**
-     * Page Size
-     *
-     * 每页资源数量
-     */
-    page_size: number;
-    /**
-     * Total
-     *
-     * 符合条件的资源总数
-     */
-    total: number;
-    /**
-     * Total Pages
-     *
-     * 符合条件的总页数
-     */
-    total_pages: number;
-};
-
-/**
  * PageResult[PublicProductRead]
  */
 export type PageResultPublicProductRead = {
@@ -12578,6 +12332,24 @@ export type ProductDetailRead = {
      */
     home_recommend_sort: number | null;
     /**
+     * Cover Image Url
+     *
+     * 商品主图原图 URL，未绑定主图时为空
+     */
+    cover_image_url?: string | null;
+    /**
+     * Cover Detail Url
+     *
+     * 商品主图详情图 URL，未派生或未绑定主图时为空
+     */
+    cover_detail_url?: string | null;
+    /**
+     * Cover Thumb Url
+     *
+     * 商品主图缩略图 URL，未派生或未绑定主图时为空
+     */
+    cover_thumb_url?: string | null;
+    /**
      * Skus
      *
      * 商品全部 SKU
@@ -12625,6 +12397,12 @@ export type ProductImageRead = {
      * 文件的公开访问 URL 或站内路径
      */
     url: string;
+    /**
+     * Detail Url
+     *
+     * 当前业务字段，具体语义由所属请求或响应模型定义
+     */
+    detail_url?: string | null;
     /**
      * Thumb Url
      *
@@ -12745,6 +12523,24 @@ export type ProductRead = {
      * 首页推荐排序，空值排最后
      */
     home_recommend_sort: number | null;
+    /**
+     * Cover Image Url
+     *
+     * 商品主图原图 URL，未绑定主图时为空
+     */
+    cover_image_url?: string | null;
+    /**
+     * Cover Detail Url
+     *
+     * 商品主图详情图 URL，未派生或未绑定主图时为空
+     */
+    cover_detail_url?: string | null;
+    /**
+     * Cover Thumb Url
+     *
+     * 商品主图缩略图 URL，未派生或未绑定主图时为空
+     */
+    cover_thumb_url?: string | null;
     /**
      * Skus
      *
@@ -13231,54 +13027,6 @@ export type PublicDetailImageRead = {
      * 当前业务字段，具体语义由所属请求或响应模型定义
      */
     height: number;
-};
-
-/**
- * PublicFeedbackRead
- */
-export type PublicFeedbackRead = {
-    /**
-     * Id
-     *
-     * 资源唯一标识
-     */
-    id: string;
-    /**
-     * Author Name
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    author_name: string;
-    /**
-     * Content
-     *
-     * 评价文本内容
-     */
-    content: string;
-    /**
-     * Images
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    images: Array<FeedbackImageRead>;
-    /**
-     * Admin Reply
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    admin_reply: string | null;
-    /**
-     * Replied At
-     *
-     * 当前业务字段，具体语义由所属请求或响应模型定义
-     */
-    replied_at: string | null;
-    /**
-     * Created At
-     *
-     * 创建时间
-     */
-    created_at: string;
 };
 
 /**
@@ -14469,34 +14217,6 @@ export type ResponseModelAdminDirectOrderPage = {
      * 响应业务数据
      */
     data: AdminDirectOrderPage;
-    /**
-     * Request Id
-     *
-     * 用于定位本次请求的唯一标识
-     */
-    request_id: string;
-};
-
-/**
- * ResponseModel[AdminFeedbackRead]
- */
-export type ResponseModelAdminFeedbackRead = {
-    /**
-     * Code
-     *
-     * 稳定程序代码
-     */
-    code: string;
-    /**
-     * Message
-     *
-     * 面向调用方的中文结果消息
-     */
-    message: string;
-    /**
-     * 响应业务数据
-     */
-    data: AdminFeedbackRead;
     /**
      * Request Id
      *
@@ -15822,34 +15542,6 @@ export type ResponseModelExcelBatchCommitOut = {
 };
 
 /**
- * ResponseModel[FeedbackEligibilityRead]
- */
-export type ResponseModelFeedbackEligibilityRead = {
-    /**
-     * Code
-     *
-     * 稳定程序代码
-     */
-    code: string;
-    /**
-     * Message
-     *
-     * 面向调用方的中文结果消息
-     */
-    message: string;
-    /**
-     * 响应业务数据
-     */
-    data: FeedbackEligibilityRead;
-    /**
-     * Request Id
-     *
-     * 用于定位本次请求的唯一标识
-     */
-    request_id: string;
-};
-
-/**
  * ResponseModel[FreightQuote]
  */
 export type ResponseModelFreightQuote = {
@@ -16431,34 +16123,6 @@ export type ResponseModelPageResultAdminAddressRead = {
      * 响应业务数据
      */
     data: PageResultAdminAddressRead;
-    /**
-     * Request Id
-     *
-     * 用于定位本次请求的唯一标识
-     */
-    request_id: string;
-};
-
-/**
- * ResponseModel[PageResult[AdminFeedbackRead]]
- */
-export type ResponseModelPageResultAdminFeedbackRead = {
-    /**
-     * Code
-     *
-     * 稳定程序代码
-     */
-    code: string;
-    /**
-     * Message
-     *
-     * 面向调用方的中文结果消息
-     */
-    message: string;
-    /**
-     * 响应业务数据
-     */
-    data: PageResultAdminFeedbackRead;
     /**
      * Request Id
      *
@@ -17504,34 +17168,6 @@ export type ResponseModelPageResultProductReviewRead = {
 };
 
 /**
- * ResponseModel[PageResult[PublicFeedbackRead]]
- */
-export type ResponseModelPageResultPublicFeedbackRead = {
-    /**
-     * Code
-     *
-     * 稳定程序代码
-     */
-    code: string;
-    /**
-     * Message
-     *
-     * 面向调用方的中文结果消息
-     */
-    message: string;
-    /**
-     * 响应业务数据
-     */
-    data: PageResultPublicFeedbackRead;
-    /**
-     * Request Id
-     *
-     * 用于定位本次请求的唯一标识
-     */
-    request_id: string;
-};
-
-/**
  * ResponseModel[PageResult[PublicProductRead]]
  */
 export type ResponseModelPageResultPublicProductRead = {
@@ -18111,34 +17747,6 @@ export type ResponseModelPublicContentPageRead = {
      * 响应业务数据
      */
     data: PublicContentPageRead;
-    /**
-     * Request Id
-     *
-     * 用于定位本次请求的唯一标识
-     */
-    request_id: string;
-};
-
-/**
- * ResponseModel[PublicFeedbackRead]
- */
-export type ResponseModelPublicFeedbackRead = {
-    /**
-     * Code
-     *
-     * 稳定程序代码
-     */
-    code: string;
-    /**
-     * Message
-     *
-     * 面向调用方的中文结果消息
-     */
-    message: string;
-    /**
-     * 响应业务数据
-     */
-    data: PublicFeedbackRead;
     /**
      * Request Id
      *
@@ -20460,7 +20068,7 @@ export type TemplateUpdate = {
 /**
  * UploadScene
  */
-export type UploadScene = 'avatar' | 'article' | 'product' | 'product_video' | 'feedback' | 'document' | 'attachment' | 'temp';
+export type UploadScene = 'avatar' | 'article' | 'product' | 'product_video' | 'document' | 'attachment' | 'temp';
 
 /**
  * UploaderType
@@ -23036,106 +22644,6 @@ export type ListMemberPointsLedgersApiV1DirectMePointsLedgersGetResponses = {
 
 export type ListMemberPointsLedgersApiV1DirectMePointsLedgersGetResponse = ListMemberPointsLedgersApiV1DirectMePointsLedgersGetResponses[keyof ListMemberPointsLedgersApiV1DirectMePointsLedgersGetResponses];
 
-export type ListPublicFeedbacksApiV1FeedbacksGetData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Page
-         */
-        page?: number;
-        /**
-         * Page Size
-         */
-        page_size?: number;
-    };
-    url: '/api/v1/feedbacks';
-};
-
-export type ListPublicFeedbacksApiV1FeedbacksGetErrors = {
-    /**
-     * 请求参数校验失败
-     */
-    422: HttpValidationError;
-};
-
-export type ListPublicFeedbacksApiV1FeedbacksGetError = ListPublicFeedbacksApiV1FeedbacksGetErrors[keyof ListPublicFeedbacksApiV1FeedbacksGetErrors];
-
-export type ListPublicFeedbacksApiV1FeedbacksGetResponses = {
-    /**
-     * 请求成功
-     */
-    200: ResponseModelPageResultPublicFeedbackRead;
-};
-
-export type ListPublicFeedbacksApiV1FeedbacksGetResponse = ListPublicFeedbacksApiV1FeedbacksGetResponses[keyof ListPublicFeedbacksApiV1FeedbacksGetResponses];
-
-export type CreateFeedbackApiV1FeedbacksPostData = {
-    body: FeedbackCreateIn;
-    path?: never;
-    query?: never;
-    url: '/api/v1/feedbacks';
-};
-
-export type CreateFeedbackApiV1FeedbacksPostErrors = {
-    /**
-     * 请求参数校验失败
-     */
-    422: HttpValidationError;
-};
-
-export type CreateFeedbackApiV1FeedbacksPostError = CreateFeedbackApiV1FeedbacksPostErrors[keyof CreateFeedbackApiV1FeedbacksPostErrors];
-
-export type CreateFeedbackApiV1FeedbacksPostResponses = {
-    /**
-     * 请求成功
-     */
-    201: ResponseModelPublicFeedbackRead;
-};
-
-export type CreateFeedbackApiV1FeedbacksPostResponse = CreateFeedbackApiV1FeedbacksPostResponses[keyof CreateFeedbackApiV1FeedbacksPostResponses];
-
-export type GetFeedbackEligibilityApiV1FeedbacksEligibilityGetData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/feedbacks/eligibility';
-};
-
-export type GetFeedbackEligibilityApiV1FeedbacksEligibilityGetResponses = {
-    /**
-     * 请求成功
-     */
-    200: ResponseModelFeedbackEligibilityRead;
-};
-
-export type GetFeedbackEligibilityApiV1FeedbacksEligibilityGetResponse = GetFeedbackEligibilityApiV1FeedbacksEligibilityGetResponses[keyof GetFeedbackEligibilityApiV1FeedbacksEligibilityGetResponses];
-
-export type UploadFeedbackImageApiV1FeedbacksImagesPostData = {
-    body: BodyUploadFeedbackImageApiV1FeedbacksImagesPost;
-    path?: never;
-    query?: never;
-    url: '/api/v1/feedbacks/images';
-};
-
-export type UploadFeedbackImageApiV1FeedbacksImagesPostErrors = {
-    /**
-     * 请求参数校验失败
-     */
-    422: HttpValidationError;
-};
-
-export type UploadFeedbackImageApiV1FeedbacksImagesPostError = UploadFeedbackImageApiV1FeedbacksImagesPostErrors[keyof UploadFeedbackImageApiV1FeedbacksImagesPostErrors];
-
-export type UploadFeedbackImageApiV1FeedbacksImagesPostResponses = {
-    /**
-     * 请求成功
-     */
-    201: ResponseModelAssetRead;
-};
-
-export type UploadFeedbackImageApiV1FeedbacksImagesPostResponse = UploadFeedbackImageApiV1FeedbacksImagesPostResponses[keyof UploadFeedbackImageApiV1FeedbacksImagesPostResponses];
-
 export type AdminListPointsRulesApiV1AdminPointsRulesGetData = {
     body?: never;
     path?: never;
@@ -23249,162 +22757,6 @@ export type AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostRespons
 };
 
 export type AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostResponse = AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostResponses[keyof AdminManualAdjustPointsApiV1AdminDirectPointsManualAdjustPostResponses];
-
-export type AdminListFeedbacksApiV1AdminFeedbacksGetData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Page
-         */
-        page?: number;
-        /**
-         * Page Size
-         */
-        page_size?: number;
-        /**
-         * Is Visible
-         */
-        is_visible?: boolean | null;
-        /**
-         * Has Reply
-         */
-        has_reply?: boolean | null;
-        /**
-         * Keyword
-         */
-        keyword?: string | null;
-    };
-    url: '/api/v1/admin/feedbacks';
-};
-
-export type AdminListFeedbacksApiV1AdminFeedbacksGetErrors = {
-    /**
-     * 请求参数校验失败
-     */
-    422: HttpValidationError;
-};
-
-export type AdminListFeedbacksApiV1AdminFeedbacksGetError = AdminListFeedbacksApiV1AdminFeedbacksGetErrors[keyof AdminListFeedbacksApiV1AdminFeedbacksGetErrors];
-
-export type AdminListFeedbacksApiV1AdminFeedbacksGetResponses = {
-    /**
-     * 请求成功
-     */
-    200: ResponseModelPageResultAdminFeedbackRead;
-};
-
-export type AdminListFeedbacksApiV1AdminFeedbacksGetResponse = AdminListFeedbacksApiV1AdminFeedbacksGetResponses[keyof AdminListFeedbacksApiV1AdminFeedbacksGetResponses];
-
-export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutData = {
-    body: FeedbackReplyIn;
-    path: {
-        /**
-         * Feedback Id
-         */
-        feedback_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/feedbacks/{feedback_id}/reply';
-};
-
-export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutErrors = {
-    /**
-     * 请求参数校验失败
-     */
-    422: HttpValidationError;
-};
-
-export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutError = AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutErrors[keyof AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutErrors];
-
-export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutResponses = {
-    /**
-     * 请求成功
-     */
-    200: ResponseModelAdminFeedbackRead;
-};
-
-export type AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutResponse = AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutResponses[keyof AdminReplyFeedbackApiV1AdminFeedbacksFeedbackIdReplyPutResponses];
-
-export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchData = {
-    body: FeedbackBatchVisibilityIn;
-    path?: never;
-    query?: never;
-    url: '/api/v1/admin/feedbacks/visibility/batch';
-};
-
-export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchErrors = {
-    /**
-     * 请求参数校验失败
-     */
-    422: HttpValidationError;
-};
-
-export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchError = AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchErrors[keyof AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchErrors];
-
-export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchResponses = {
-    /**
-     * 请求成功
-     */
-    200: ResponseModelBatchCompleted;
-};
-
-export type AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchResponse = AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchResponses[keyof AdminBatchFeedbackVisibilityApiV1AdminFeedbacksVisibilityBatchPatchResponses];
-
-export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostData = {
-    body: FeedbackBatchDeleteIn;
-    path?: never;
-    query?: never;
-    url: '/api/v1/admin/feedbacks/delete/batch';
-};
-
-export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostErrors = {
-    /**
-     * 请求参数校验失败
-     */
-    422: HttpValidationError;
-};
-
-export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostError = AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostErrors[keyof AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostErrors];
-
-export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostResponses = {
-    /**
-     * 请求成功
-     */
-    200: ResponseModelBatchCompleted;
-};
-
-export type AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostResponse = AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostResponses[keyof AdminBatchDeleteFeedbacksApiV1AdminFeedbacksDeleteBatchPostResponses];
-
-export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteData = {
-    body?: never;
-    path: {
-        /**
-         * Feedback Id
-         */
-        feedback_id: string;
-    };
-    query?: never;
-    url: '/api/v1/admin/feedbacks/{feedback_id}';
-};
-
-export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteErrors = {
-    /**
-     * 请求参数校验失败
-     */
-    422: HttpValidationError;
-};
-
-export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteError = AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteErrors[keyof AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteErrors];
-
-export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteResponses = {
-    /**
-     * 请求成功
-     */
-    200: ResponseModelBool;
-};
-
-export type AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteResponse = AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteResponses[keyof AdminDeleteFeedbackApiV1AdminFeedbacksFeedbackIdDeleteResponses];
 
 export type OverviewApiV1AdminUsersUserIdOverviewGetData = {
     body?: never;
@@ -24269,6 +23621,18 @@ export type OrdersPageApiV1AdminOrdersGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -24316,6 +23680,18 @@ export type OrdersPageApiV1AdminOrdersGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/orders';
 };
@@ -24392,6 +23768,18 @@ export type RefundsPageApiV1AdminRefundsGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -24439,6 +23827,18 @@ export type RefundsPageApiV1AdminRefundsGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/refunds';
 };
@@ -24515,6 +23915,18 @@ export type WithdrawalsPageApiV1AdminWithdrawalsGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -24562,6 +23974,18 @@ export type WithdrawalsPageApiV1AdminWithdrawalsGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/withdrawals';
 };
@@ -24638,6 +24062,18 @@ export type PaymentsPageApiV1AdminPaymentsGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -24685,6 +24121,18 @@ export type PaymentsPageApiV1AdminPaymentsGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/payments';
 };
@@ -24761,6 +24209,18 @@ export type ReconciliationRecordsPageApiV1AdminReconciliationRecordsGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -24808,6 +24268,18 @@ export type ReconciliationRecordsPageApiV1AdminReconciliationRecordsGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/reconciliation-records';
 };
@@ -24909,6 +24381,18 @@ export type MembersPageApiV1AdminMembersGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -24956,6 +24440,18 @@ export type MembersPageApiV1AdminMembersGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/members';
 };
@@ -25032,6 +24528,18 @@ export type CommissionsPageApiV1AdminCommissionsGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -25079,6 +24587,18 @@ export type CommissionsPageApiV1AdminCommissionsGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/commissions';
 };
@@ -25155,6 +24675,18 @@ export type WalletsPageApiV1AdminWalletsGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -25202,6 +24734,18 @@ export type WalletsPageApiV1AdminWalletsGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/wallets';
 };
@@ -25317,6 +24861,18 @@ export type RefundExecutionsPageApiV1AdminRefundExecutionsGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -25364,6 +24920,18 @@ export type RefundExecutionsPageApiV1AdminRefundExecutionsGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/refund-executions';
 };
@@ -25415,6 +24983,18 @@ export type ListDurableTasksApiV1AdminDurableTasksGetData = {
          */
         user_id?: string | null;
         /**
+         * Username
+         *
+         * 用户名筛选
+         */
+        username?: string | null;
+        /**
+         * Phone
+         *
+         * 手机号筛选（不含国际区号前缀）
+         */
+        phone?: string | null;
+        /**
          * Order Id
          *
          * 订单标识
@@ -25462,6 +25042,18 @@ export type ListDurableTasksApiV1AdminDurableTasksGetData = {
          * 业务键
          */
         business_key?: string | null;
+        /**
+         * Created From
+         *
+         * 创建时间起始（含，ISO 8601 带时区时间）
+         */
+        created_from?: string | null;
+        /**
+         * Created To
+         *
+         * 创建时间截止（含，ISO 8601 带时区时间）
+         */
+        created_to?: string | null;
     };
     url: '/api/v1/admin/durable-tasks';
 };

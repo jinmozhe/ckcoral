@@ -4,15 +4,17 @@
 精确资源权限由 Router 声明；导出另需资源 export 权限并仅返回白名单 Schema。
 """
 
+import re
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.datetime_utils import UTCDateTime
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.pagination import PageResult
@@ -26,6 +28,7 @@ from app.db.models.distribution import (
     WalletLedger,
     WithdrawalRequest,
 )
+from app.db.models.identity import User
 from app.db.models.order import Order
 from app.domains.distribution import CommissionRead, MemberProfileRead, WalletAccountRead, WithdrawalRead
 from app.domains.lifecycle import PaymentAttemptRead, ReconciliationRecordRead, RefundAttemptRead, RefundRequestRead
@@ -73,6 +76,14 @@ class WalletLedgerRead(BaseModel):
     created_at: datetime = Field(description="入账时间")
 
 
+_LOCAL_PHONE_DIGITS_RE = re.compile(r"^[0-9]{1,20}$")
+_E164_CALLING_CODE_PREFIX_REGEX = r"^\+(?:852|853|886|86|81|82|65|60|61|44|1)"
+
+
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class CommerceFilters(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -80,6 +91,8 @@ class CommerceFilters(BaseModel):
     page_size: int = Field(default=20, ge=1, le=100, description="每页数量")
     record_id: UUID | None = Field(default=None, description="记录标识，会员列表使用用户标识")
     user_id: UUID | None = Field(default=None, description="用户标识，佣金列表使用受益人标识")
+    username: str | None = Field(default=None, min_length=1, max_length=100, description="用户名筛选")
+    phone: str | None = Field(default=None, min_length=1, max_length=20, description="手机号筛选（不含国际区号前缀）")
     order_id: UUID | None = Field(default=None, description="订单标识")
     inviter_id: UUID | None = Field(default=None, description="直接推荐人标识")
     status: str | None = Field(default=None, min_length=1, max_length=32, description="状态代码")
@@ -88,6 +101,34 @@ class CommerceFilters(BaseModel):
     wallet_type: Literal["commission", "consumption"] | None = Field(default=None, description="钱包轨道")
     task_type: str | None = Field(default=None, min_length=1, max_length=64, description="任务类型")
     business_key: str | None = Field(default=None, min_length=1, max_length=160, description="业务键")
+    created_from: UTCDateTime | None = Field(default=None, description="创建时间起始（含，ISO 8601 带时区时间）")
+    created_to: UTCDateTime | None = Field(default=None, description="创建时间截止（含，ISO 8601 带时区时间）")
+
+    @field_validator("username", mode="before")
+    @classmethod
+    def normalize_username_filter(cls, value: object) -> object:
+        if isinstance(value, str):
+            trimmed = value.strip()
+            return trimmed or None
+        return value
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def normalize_phone_filter(cls, value: object) -> object:
+        if isinstance(value, str):
+            trimmed = value.strip()
+            if not trimmed:
+                return None
+            if not _LOCAL_PHONE_DIGITS_RE.fullmatch(trimmed):
+                raise ValueError("手机号仅需输入数字号码，无需区号前缀")
+            return trimmed
+        return value
+
+    @model_validator(mode="after")
+    def validate_created_range(self) -> Self:
+        if self.created_from is not None and self.created_to is not None and self.created_from > self.created_to:
+            raise ValueError("结束时间不能早于开始时间")
+        return self
 
 
 class SelectedCommerceIds(BaseModel):
@@ -134,6 +175,14 @@ _FILTERS = {
 }
 
 
+_TIME_RANGE_FILTERS: dict[str, str] = {
+    "orders": "created_at",
+}
+_USER_LOOKUP_FILTERS: dict[str, str] = {
+    "orders": "user_id",
+}
+
+
 class CommerceReportingService:
     def __init__(self, session: AsyncSession, audit: AuditCoordinator) -> None:
         self.session = session
@@ -146,8 +195,31 @@ class CommerceReportingService:
         if schema is not expected_schema:
             raise ValueError("查询输出契约不匹配")
         predicates: list[ColumnElement[bool]] = []
+        user_predicates: list[ColumnElement[bool]] = []
         for name, value in filters.model_dump(exclude_none=True).items():
             if name in {"page", "page_size"}:
+                continue
+            if name in {"created_from", "created_to"}:
+                time_column = _TIME_RANGE_FILTERS.get(resource)
+                if time_column is None:
+                    raise AppException(
+                        status_code=422, code=ErrorCode.VALIDATION_ERROR, message="此列表不支持该筛选条件"
+                    )
+                column_attr = getattr(model, time_column)
+                predicates.append(column_attr >= value if name == "created_from" else column_attr <= value)
+                continue
+            if name in {"username", "phone"}:
+                if resource not in _USER_LOOKUP_FILTERS:
+                    raise AppException(
+                        status_code=422, code=ErrorCode.VALIDATION_ERROR, message="此列表不支持该筛选条件"
+                    )
+                escaped = _escape_like(str(value))
+                if name == "username":
+                    user_predicates.append(User.username.ilike(f"%{escaped}%", escape="\\"))
+                else:
+                    local_phone = func.regexp_replace(User.phone_e164, _E164_CALLING_CODE_PREFIX_REGEX, "")
+                    user_predicates.append(User.phone_e164.is_not(None))
+                    user_predicates.append(local_phone.ilike(f"%{escaped}%", escape="\\"))
                 continue
             column = (
                 ("user_id" if resource == "members" else "id") if name == "record_id" else _FILTERS[resource].get(name)
@@ -155,6 +227,9 @@ class CommerceReportingService:
             if column is None:
                 raise AppException(status_code=422, code=ErrorCode.VALIDATION_ERROR, message="此列表不支持该筛选条件")
             predicates.append(getattr(model, column) == value)
+        if user_predicates:
+            user_column = getattr(model, _USER_LOOKUP_FILTERS[resource])
+            predicates.append(user_column.in_(select(User.id).where(*user_predicates)))
         total = int(await self.session.scalar(select(func.count()).select_from(model).where(*predicates)) or 0)
         rows = await self.session.scalars(
             select(model)
