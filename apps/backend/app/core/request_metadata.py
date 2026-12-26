@@ -1,7 +1,6 @@
 import ipaddress
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
 
 from fastapi import Request
 from loguru import logger
@@ -9,6 +8,7 @@ from redis.exceptions import RedisError
 
 from app.core.cache_keys import cache_keys
 from app.core.context import current_request_id, current_trace_id
+from app.core.datetime_utils import format_utc_iso, utc_now
 from app.core.security import token_digest
 
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f]")
@@ -104,7 +104,7 @@ async def publish_request_log(
         "principal_type": principal_type or "",
         "principal_digest": token_digest(principal_id, hmac_key) if principal_id and hmac_key else "",
         "release_version": settings.release_version or "",
-        "occurred_at": datetime.now(UTC).isoformat(),
+        "occurred_at": format_utc_iso(utc_now()),
     }
     if request_body is not None:
         fields["request_body"] = request_body

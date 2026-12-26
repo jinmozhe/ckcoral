@@ -1,4 +1,5 @@
 import type { ContentPageListItem } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import {
   CopyOutlined,
   DeleteOutlined,
@@ -26,12 +27,6 @@ import {
 } from "./ContentPageEditorModal";
 
 const PROTECTED_SLUGS = new Set(["term"]);
-
-function formatTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("zh-CN", { hour12: false });
-}
 
 export function ContentPagesPage() {
   const { message } = App.useApp();
@@ -380,7 +375,7 @@ export function ContentPagesPage() {
                 dataIndex: "updated_at",
                 render: (_, row) => (
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    {formatTime(row.updated_at)}
+                    {formatDateTime(row.updated_at)}
                   </Typography.Text>
                 ),
               },

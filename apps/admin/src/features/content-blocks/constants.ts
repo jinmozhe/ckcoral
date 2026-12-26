@@ -1,4 +1,5 @@
 import type { ContentBlockListItem } from "@ckcoral/api-client";
+import { formatDateTime, fromDatetimeLocalInput, toDatetimeLocalInput } from "@ckcoral/datetime";
 
 export const BLOCK_DELIVERY_STATUS_META: Record<
   ContentBlockListItem["delivery_status"],
@@ -21,24 +22,13 @@ export const BLOCK_DELIVERY_STATUS_OPTIONS: Array<{
 ];
 
 export function formatLocalDateTime(iso?: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return formatDateTime(iso, { emptyText: "" });
 }
 
 export function isoToDatetimeLocalInput(iso?: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return toDatetimeLocalInput(iso);
 }
 
 export function datetimeLocalInputToIso(value?: string | null): string | null {
-  if (!value || !value.trim()) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
+  return fromDatetimeLocalInput(value);
 }

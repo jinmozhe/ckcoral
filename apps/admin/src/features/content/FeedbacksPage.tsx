@@ -1,4 +1,5 @@
 import type { AdminFeedbackRead } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import {
   DeleteOutlined,
   EyeInvisibleOutlined,
@@ -308,7 +309,7 @@ export function FeedbacksPage() {
             title: "提交时间",
             dataIndex: "created_at",
             width: 180,
-            render: (_: unknown, record: AdminFeedbackRead) => new Date(record.created_at).toLocaleString(),
+            render: (_: unknown, record: AdminFeedbackRead) => formatDateTime(record.created_at),
           },
           {
             title: "操作",

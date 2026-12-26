@@ -198,7 +198,7 @@ Service、Domain 和 Repository 禁止依赖 FastAPI `Request`、`Response`、`D
 
 1. 默认内部主键使用 UUID v7。所有调用方必须经过 `app/core/identifiers.py` 的 `new_uuid7()`；该入口调用标准库 `uuid.uuid7()` 并返回 `uuid.UUID`。禁止在不同领域分散调用标准库生成函数或引入第三方 UUID v7 包。
 2. UUID 列使用 `sqlalchemy.Uuid(as_uuid=True)` 和 PostgreSQL 原生 `uuid` 类型，主键使用 Python 侧 `default=new_uuid7`；禁止依赖 PostgreSQL 18 `uuidv7()` 服务端默认值。实现必须验证类型、唯一性、排序、序列化和真实数据库往返。
-3. 时间使用带时区类型，对应 PostgreSQL `TIMESTAMPTZ`；程序和数据库统一保存 UTC，展示层负责时区转换。
+3. 时间使用带时区类型，对应 PostgreSQL `TIMESTAMPTZ`；异步数据库引擎连接通过 `server_settings={"timezone": "UTC"}` 固定会话时区，程序和数据库统一保存并返回标准 ISO 8601 UTC 时间（以 `Z` 结尾）。后端统一通过 `app/core/datetime_utils.py`（`utc_now`、`ensure_utc`、`format_utc_iso`、`UTCDateTime`）处理时间，禁止静默接受无时区时间；展示层负责时区转换与格式化。
 4. 结构化数据使用 PostgreSQL JSONB。字段语义确定为对象或数组时增加相应检查约束，只在真实查询需要时增加 GIN 或表达式索引。
 5. 金额、比率和其他精确数值使用 `Decimal` 与按领域确认的 `Numeric(precision, scale)`，禁止 Float。单位和舍入规则属于公开业务契约。
 6. 有限状态使用命名稳定的 `CheckConstraint` 或经过迁移评审的 PostgreSQL Enum，选择时优先考虑变更成本和数据完整性。

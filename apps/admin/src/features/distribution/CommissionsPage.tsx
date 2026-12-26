@@ -1,5 +1,6 @@
 import { Tag, Typography } from "antd";
 import type { CommissionRead } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import { CommerceList } from "@/components/CommerceList";
 import { PageFrame } from "@/components/PageFrame";
 import { commerceApi } from "@/lib/api/commerce";
@@ -77,9 +78,9 @@ export default function CommissionsPage() {
               return <Tag color={item.color}>{item.label}</Tag>;
             },
           },
-          { title: "最早结算时间", dataIndex: "settle_after", render: (v) => v || "-" },
-          { title: "实际结算时间", dataIndex: "settled_at", render: (v) => v || "-" },
-          { title: "追回时间", dataIndex: "recovered_at", render: (v) => v || "-" },
+          { title: "最早结算时间", dataIndex: "settle_after", render: (_, row) => formatDateTime(row.settle_after) },
+          { title: "实际结算时间", dataIndex: "settled_at", render: (_, row) => formatDateTime(row.settled_at) },
+          { title: "追回时间", dataIndex: "recovered_at", render: (_, row) => formatDateTime(row.recovered_at) },
         ]}
       />
     </PageFrame>

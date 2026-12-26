@@ -99,6 +99,9 @@ importers:
       '@ckcoral/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@ckcoral/datetime':
+        specifier: workspace:*
+        version: link:../../packages/datetime
       '@tanstack/react-query':
         specifier: ^5.101.4
         version: 5.101.4(react@19.2.8)
@@ -290,6 +293,9 @@ importers:
       '@ckcoral/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@ckcoral/datetime':
+        specifier: workspace:*
+        version: link:../../packages/datetime
       '@rc-component/qrcode':
         specifier: 2.0.0
         version: 2.0.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -379,6 +385,8 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+
+  packages/datetime: {}
 
   packages/eslint-config:
     dependencies:

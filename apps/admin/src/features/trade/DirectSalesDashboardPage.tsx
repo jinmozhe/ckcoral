@@ -1,4 +1,5 @@
 import type { DirectSalesBucketRead, ExcelBatchHistoryRead } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import { ReloadOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Card, Col, Progress, Radio, Row, Select, Space, Statistic, Table, Tag, Typography } from "antd";
@@ -215,7 +216,7 @@ export function DirectSalesDashboardPage() {
                 title: "发起时间",
                 dataIndex: "created_at",
                 width: 180,
-                render: (val: string) => new Date(val).toLocaleString(),
+                render: (_: unknown, row: ExcelBatchHistoryRead) => formatDateTime(row.created_at),
               },
             ]}
           />

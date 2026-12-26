@@ -1,4 +1,5 @@
 import { EyeOutlined } from "@ant-design/icons";
+import { formatDateTime } from "@ckcoral/datetime";
 import { useQuery } from "@tanstack/react-query";
 import { Button, Drawer } from "antd";
 import { useState } from "react";
@@ -16,7 +17,8 @@ function LedgerDrawer({ id, close }: { id: string; close: () => void }) {
       error={query.error} retry={query.refetch} page={page} total={query.data?.total} onPage={setPage} columns={[
         { title: "流水号", dataIndex: "id", ellipsis: true }, { title: "类型", dataIndex: "entry_type" },
         { title: "可用变化", dataIndex: "amount" }, { title: "冻结变化", dataIndex: "frozen_delta" }, { title: "欠款变化", dataIndex: "debt_delta" },
-        { title: "关联类型", dataIndex: "reference_type" }, { title: "关联记录", dataIndex: "reference_id", ellipsis: true }, { title: "入账时间", dataIndex: "created_at" },
+        { title: "关联类型", dataIndex: "reference_type" }, { title: "关联记录", dataIndex: "reference_id", ellipsis: true },
+        { title: "入账时间", dataIndex: "created_at", render: (_, row) => formatDateTime(row.created_at) },
       ]} />
   </Drawer>;
 }
@@ -31,7 +33,8 @@ export default function WalletsPage() {
       { title: "钱包号", dataIndex: "id", ellipsis: true }, { title: "会员用户号", dataIndex: "user_id", ellipsis: true },
       { title: "轨道", render: (_, row) => row.wallet_type === "commission" ? "佣金钱包" : "消费钱包" },
       { title: "可用金额", dataIndex: "available_amount" }, { title: "冻结金额", dataIndex: "frozen_amount" }, { title: "欠款", dataIndex: "debt_amount" },
-      { title: "更新时间", dataIndex: "updated_at" }, { title: "操作", width: "1%", render: (_, row) => <Button icon={<EyeOutlined />} onClick={() => setDetail(row.id)}>查看流水</Button> },
+      { title: "更新时间", dataIndex: "updated_at", render: (_, row) => formatDateTime(row.updated_at) },
+      { title: "操作", width: "1%", render: (_, row) => <Button icon={<EyeOutlined />} onClick={() => setDetail(row.id)}>查看流水</Button> },
     ]} />
     {detail && <LedgerDrawer key={detail} id={detail} close={() => setDetail(undefined)} />}
   </PageFrame>;

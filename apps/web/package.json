@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ckcoral/api-client": "workspace:*",
+    "@ckcoral/datetime": "workspace:*",
     "@rc-component/qrcode": "2.0.0",
     "@tanstack/react-query": "^5.0.0",
     "@vant/area-data": "2.2.0",

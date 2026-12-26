@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { SiteBrand } from "@/features/site";
 import { errorMessage, isSessionError } from "@/lib/api/http";
+import { formatDateTime } from "@/lib/datetime";
 import { directEngagementApi } from "./directApi";
 
 export function DirectMemberView({ siteProfile }: { siteProfile?: SiteProfileRead }) {
@@ -139,7 +140,7 @@ export function DirectMemberView({ siteProfile }: { siteProfile?: SiteProfileRea
                           {item.balance_after !== null && item.balance_after !== undefined
                             ? ` · 結餘 ${item.balance_after} 分`
                             : ""}{" "}
-                          · {new Date(item.created_at).toLocaleString()}
+                          · {formatDateTime(item.created_at)}
                         </div>
                       </li>
                     ))}

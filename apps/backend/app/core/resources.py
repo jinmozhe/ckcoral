@@ -48,7 +48,12 @@ def create_resources(settings: Settings) -> AppResources:
         echo=settings.debug,
         hide_parameters=True,
         native_inet_types=False,
-        connect_args={"server_settings": {"lock_timeout": f"{max(1, int(settings.db_lock_timeout * 1000))}ms"}},
+        connect_args={
+            "server_settings": {
+                "timezone": "UTC",
+                "lock_timeout": f"{max(1, int(settings.db_lock_timeout * 1000))}ms",
+            }
+        },
     )
     session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
     return AppResources(

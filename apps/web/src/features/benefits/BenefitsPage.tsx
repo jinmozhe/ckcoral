@@ -6,9 +6,9 @@ import type { ConsumerMemberRead, ConsumerPointsRead, ConsumerReferralRead, Cons
 import { ShopFrame, ShopState } from "@/components/ShopFrame";
 import { webAuthApi } from "@/features/auth";
 import { ApiError, errorMessage, webRequest } from "@/lib/api/http";
+import { formatDateTime } from "@/lib/datetime";
 import { useOperationIntent } from "@/lib/operation-intent";
 
-const time = (value: string) => new Date(value).toLocaleString("zh-CN");
 const memberState: Record<ConsumerMemberRead["state"], string> = { active: "会员等级有效", inactive: "所持等级已停用", no_level: "暂无会员等级", not_opened: "会员资料异常，请联系平台" };
 const walletName = { commission: "佣金钱包", consumption: "消费钱包" };
 const entryName: Record<string, string> = { commission_settlement: "佣金结算", commission_recovery: "佣金追回", withdrawal_freeze: "提现冻结", withdrawal_release: "提现释放", withdrawal_paid: "提现确认", grant: "积分授予", spend: "积分支出", freeze: "积分冻结", release: "冻结释放", reverse: "积分冲销", expire: "积分到期", frozen: "冻结中", settled: "已结算", recovered: "已追回", requested: "待审核", approved: "审核通过", rejected: "已拒绝", processing: "处理中", succeeded: "已完成", unknown: "结果未知" };
@@ -27,7 +27,7 @@ function Points() {
     {account.data?.state === "not_opened" && <p role="alert">积分账户异常，请重新登录或联系平台。</p>}
     {account.data?.account && <p>可用 {account.data.account.available_points} · 冻结 {account.data.account.frozen_points} · 追回欠款 {account.data.account.debt_points}</p>}
     {account.data?.state === "opened" && <><ShopState pending={ledger.isPending} error={ledger.error} retry={() => void ledger.refetch()} />
-      {ledger.data?.items.map((item) => <div className="shop-row" key={item.id}><span>{entryName[item.entry_type]} · {time(item.created_at)}</span><span>可用 {item.available_delta} / 冻结 {item.frozen_delta} / 欠款 {item.debt_delta}</span></div>)}
+      {ledger.data?.items.map((item) => <div className="shop-row" key={item.id}><span>{entryName[item.entry_type]} · {formatDateTime(item.created_at)}</span><span>可用 {item.available_delta} / 冻结 {item.frozen_delta} / 欠款 {item.debt_delta}</span></div>)}
       {ledger.data?.items.length === 0 && <p>暂无积分流水</p>}
       <Pager page={page} pages={ledger.data?.total_pages ?? 1} busy={ledger.isFetching} change={setPage} /></>}
   </section>;
@@ -37,7 +37,7 @@ function WalletLedger({ type }: { type: "commission" | "consumption" }) {
   const [page, setPage] = useState(1);
   const query = useQuery({ queryKey: ["wallet-ledgers", type, page], queryFn: () => webRequest<PageResultConsumerWalletLedgerRead>(`/api/v1/distribution/me/wallets/${type}/ledgers?page=${page}&page_size=10`) });
   return <section className="shop-panel"><h2>{walletName[type]}流水</h2><ShopState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
-    {query.data?.items.map((item) => <div key={item.id}><h3>{entryName[item.entry_type]} · {time(item.created_at)}</h3><p>可用变化 ¥{item.amount} / 冻结变化 ¥{item.frozen_delta} / 欠款变化 ¥{item.debt_delta}</p><p>变动后：可用 ¥{item.balance_after.available_amount} / 冻结 ¥{item.balance_after.frozen_amount} / 欠款 ¥{item.balance_after.debt_amount}</p></div>)}
+    {query.data?.items.map((item) => <div key={item.id}><h3>{entryName[item.entry_type]} · {formatDateTime(item.created_at)}</h3><p>可用变化 ¥{item.amount} / 冻结变化 ¥{item.frozen_delta} / 欠款变化 ¥{item.debt_delta}</p><p>变动后：可用 ¥{item.balance_after.available_amount} / 冻结 ¥{item.balance_after.frozen_amount} / 欠款 ¥{item.balance_after.debt_amount}</p></div>)}
     {query.data?.items.length === 0 && <p>暂无流水</p>}<Pager page={page} pages={query.data?.total_pages ?? 1} busy={query.isFetching} change={setPage} />
   </section>;
 }
@@ -48,7 +48,7 @@ function History({ kind }: { kind: "commissions" | "withdrawals" }) {
   const withdrawal = useQuery({ queryKey: ["withdrawals", page], enabled: kind === "withdrawals", queryFn: () => webRequest<PageResultConsumerWithdrawalRead>(`/api/v1/distribution/me/withdrawals?page=${page}&page_size=10`) });
   const query = kind === "commissions" ? commission : withdrawal;
   return <section className="shop-panel"><h2>{kind === "commissions" ? "佣金记录" : "历史提现"}</h2><ShopState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
-    {kind === "commissions" ? commission.data?.items.map((item) => <p key={item.id}>{entryName[item.status]} · ¥{item.amount} · 已追回 ¥{item.recovered_amount} · {time(item.frozen_at)}</p>) : withdrawal.data?.items.map((item) => <p key={item.id}>{entryName[item.status]} · ¥{item.amount} · {item.funds_status === "not_confirmed" ? "资金未确认" : item.funds_status === "manual_confirmed" ? "人工确认线下转账" : "渠道已确认"} · {time(item.created_at)}</p>)}
+    {kind === "commissions" ? commission.data?.items.map((item) => <p key={item.id}>{entryName[item.status]} · ¥{item.amount} · 已追回 ¥{item.recovered_amount} · {formatDateTime(item.frozen_at)}</p>) : withdrawal.data?.items.map((item) => <p key={item.id}>{entryName[item.status]} · ¥{item.amount} · {item.funds_status === "not_confirmed" ? "资金未确认" : item.funds_status === "manual_confirmed" ? "人工确认线下转账" : "渠道已确认"} · {formatDateTime(item.created_at)}</p>)}
     {query.data?.items.length === 0 && <p>暂无记录</p>}<Pager page={page} pages={query.data?.total_pages ?? 1} busy={query.isFetching} change={setPage} />
   </section>;
 }
@@ -85,7 +85,7 @@ function Referral() {
   return <section className="shop-panel"><h2>推荐与分享</h2><ShopState pending={query.isPending || user.isPending} error={query.error ?? user.error} retry={() => { void query.refetch(); void user.refetch(); }} />
     {query.data?.invitation_code && <p>我的推荐码：<strong>{query.data.invitation_code}</strong></p>}
     <p>推荐关系仅允许本人首次绑定。分享与绑定均不承诺奖励。</p>
-    {query.data?.state === "bound" && <p>已绑定推荐关系{query.data.bound_at ? `，绑定于 ${time(query.data.bound_at)}` : ""}。</p>}
+    {query.data?.state === "bound" && <p>已绑定推荐关系{query.data.bound_at ? `，绑定于 ${formatDateTime(query.data.bound_at)}` : ""}。</p>}
     {query.data?.state === "not_opened" && <p role="alert">推荐资料异常，请联系平台。</p>}
     {query.data?.state === "unbound" && !recovery.value && <><label htmlFor="referrer-code">推荐人的邀请码</label><input id="referrer-code" maxLength={16} disabled={busy || confirm} value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} /><button disabled={busy || !recovery.ready || !isInvitation(code)} onClick={() => setConfirm(true)}>绑定推荐人</button></>}
     {confirm && !recovery.value && <div role="alert"><p>确定绑定邀请码 {code}？绑定后不能更换。</p><button disabled={busy} onClick={() => void submit(false)}>确定</button><button disabled={busy} onClick={() => setConfirm(false)}>取消</button></div>}

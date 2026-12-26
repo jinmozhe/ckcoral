@@ -1,5 +1,6 @@
 import { Tag, Typography } from "antd";
 import type { RefundAttemptRead } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import { CommerceList } from "@/components/CommerceList";
 import { PageFrame } from "@/components/PageFrame";
 import { commerceApi } from "@/lib/api/commerce";
@@ -87,8 +88,8 @@ export default function RefundExecutionsPage() {
           },
           { title: "渠道流水号", dataIndex: "channel_refund_id", ellipsis: true, render: (v) => v || "-" },
           { title: "关联售后单", dataIndex: "refund_request_id", ellipsis: true, render: (v) => v || <Tag>无 (异常退款)</Tag> },
-          { title: "资金确认时间", dataIndex: "confirmed_at", render: (v) => v || "-" },
-          { title: "执行发起时间", dataIndex: "created_at" },
+          { title: "资金确认时间", dataIndex: "confirmed_at", render: (_, row) => formatDateTime(row.confirmed_at) },
+          { title: "执行发起时间", dataIndex: "created_at", render: (_, row) => formatDateTime(row.created_at) },
         ]}
       />
     </PageFrame>

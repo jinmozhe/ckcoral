@@ -22,6 +22,7 @@ import type {
   PointsLedgerRead,
   PointsManualAdjustment,
 } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import { PageFrame, QueryState } from "@/components/PageFrame";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { canAccess, useCurrentAdmin } from "@/lib/auth-context";
@@ -115,7 +116,7 @@ export default function PointsPage() {
       render: (v) => <Typography.Text type={v > 0 ? "danger" : "secondary"}>{v}</Typography.Text>,
     },
     { title: "版本", dataIndex: "revision", key: "revision", width: 80 },
-    { title: "更新时间", dataIndex: "updated_at", key: "updated_at" },
+    { title: "更新时间", dataIndex: "updated_at", key: "updated_at", render: (_, row) => formatDateTime(row.updated_at) },
     {
       title: "操作",
       key: "actions",
@@ -201,7 +202,7 @@ export default function PointsPage() {
       render: (v) => v || "-",
     },
     { title: "说明备注", dataIndex: "note", key: "note", ellipsis: true, render: (v) => v || "-" },
-    { title: "发生时间", dataIndex: "created_at", key: "created_at" },
+    { title: "发生时间", dataIndex: "created_at", key: "created_at", render: (_, row) => formatDateTime(row.created_at) },
   ];
 
   return (

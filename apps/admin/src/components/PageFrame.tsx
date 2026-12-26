@@ -1,4 +1,5 @@
 import { PageContainer } from "@ant-design/pro-components";
+import { formatDateTime } from "@ckcoral/datetime";
 import type { ReactNode } from "react";
 import { Alert, Button, Card, Empty, Spin, Typography } from "antd";
 
@@ -25,6 +26,8 @@ export function QueryState({ loading, error, empty, onRetry }: { loading: boolea
   return null;
 }
 
-export function formatTime(value: string | null | undefined): string {
-  return value ? new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "-";
+export { formatDateTime };
+
+export function formatTime(value: string | null | undefined, emptyText = "-"): string {
+  return formatDateTime(value, { emptyText });
 }
