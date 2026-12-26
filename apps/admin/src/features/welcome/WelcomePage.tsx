@@ -49,7 +49,7 @@ export function WelcomePage() {
                   您好，{current?.display_name || current?.username || "管理员"}！
                 </Typography.Title>
                 <Typography.Paragraph style={{ color: "rgba(255, 255, 255, 0.88)", fontSize: 15, margin: 0, maxWidth: 640 }}>
-                  本系统是 ckcoral 的统一管理控制台。采用模块化单体架构，提供商品管理、订单履约、分销财务、统一资产、系统设置与全链路安全审计能力，支撑微信小程序商城高效运营。
+                  本系统是 ckcoral 的统一管理控制台。采用模块化单体架构，提供商品管理、订单管理、分销财务、统一资产、系统设置与全链路安全审计能力，支撑微信小程序商城高效运营。
                 </Typography.Paragraph>
               </Space>
             </Col>

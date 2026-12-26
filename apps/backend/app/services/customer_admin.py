@@ -104,11 +104,25 @@ class CustomerAdminService:
         )
 
     async def page(
-        self, page: int, page_size: int, user_id: UUID | None, search: str | None
+        self,
+        page: int,
+        page_size: int,
+        user_id: UUID | None,
+        search: str | None,
+        *,
+        province_code: str | None = None,
+        city_code: str | None = None,
+        district_code: str | None = None,
     ) -> PageResult[AdminAddressRead]:
         conditions = []
         if user_id is not None:
             conditions.append(UserAddress.user_id == user_id)
+        if province_code:
+            conditions.append(UserAddress.province_code == province_code)
+        if city_code:
+            conditions.append(UserAddress.city_code == city_code)
+        if district_code:
+            conditions.append(UserAddress.district_code == district_code)
         if search:
             pattern = f"%{search.strip()}%"
             conditions.append(

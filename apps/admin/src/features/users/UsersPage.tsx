@@ -24,6 +24,7 @@ import { errorMessage } from "@/lib/api/http";
 import { formatPhoneDisplay, normalizeInputPhone } from "@/lib/phone";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { UserDetailDrawer } from "./UserDetailDrawer";
+import { UserPointsDrawer } from "./UserPointsDrawer";
 
 type UserLifecycle = "all" | "active" | "inactive" | "deleted";
 type UserSortField =
@@ -101,6 +102,7 @@ function deletionActorLabel(actorType: string | null): string {
 
 export function UsersPage() {
   const [detailId, setDetailId] = useState<string>();
+  const [pointsUser, setPointsUser] = useState<AdminUserRead | null>(null);
   const { message } = App.useApp();
   const current = useCurrentAdmin();
   const queryClient = useQueryClient();
@@ -129,6 +131,7 @@ export function UsersPage() {
   const canUpdate = canAccess(current, "users:update");
   const canDelete = canAccess(current, "users:delete");
   const canRestore = canAccess(current, "users:restore");
+  const canReadPoints = canAccess(current, "points:read");
   const sessions = useQuery({
     queryKey: ["admin-user-sessions", selected?.id, sessionPage],
     queryFn: () => adminApi.userSessions(selected!.id, sessionPage),
@@ -485,8 +488,20 @@ export function UsersPage() {
               sortOrder: sortOrderFor("available_points"),
               onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
               onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
-              render: (_, row) =>
-                row.available_points !== null && row.available_points !== undefined ? row.available_points : "-",
+              render: (_, row) => {
+                const pointsText =
+                  row.available_points !== null && row.available_points !== undefined ? row.available_points : "-";
+                if (!canReadPoints) return pointsText;
+                return (
+                  <Button
+                    type="link"
+                    style={{ paddingInline: 0, height: "auto" }}
+                    onClick={() => setPointsUser(row)}
+                  >
+                    {row.available_points ?? 0}
+                  </Button>
+                );
+              },
             },
             {
               title: "状态",
@@ -776,6 +791,7 @@ export function UsersPage() {
       </Drawer>
 
       <UserDetailDrawer key={detailId} id={detailId} onClose={() => setDetailId(undefined)} />
+      <UserPointsDrawer key={pointsUser?.id ?? "none"} user={pointsUser} onClose={() => setPointsUser(null)} />
     </PageFrame>
   );
 }
