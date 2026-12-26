@@ -46,7 +46,8 @@ class User(UUIDPrimaryKeyMixin, SoftDeleteMixin, TimestampMixin, Base):
         CheckConstraint(
             "(phone_e164 IS NULL AND phone_verified_at IS NULL AND phone_verification_source IS NULL) OR "
             "(phone_e164 IS NOT NULL AND phone_verified_at IS NOT NULL AND "
-            "phone_verification_source IS NOT NULL AND phone_verification_source IN ('wechat_phone_quick', 'tencent_sms') "
+            "phone_verification_source IS NOT NULL AND "
+            "phone_verification_source IN ('wechat_phone_quick', 'tencent_sms', 'admin_managed') "
             "AND phone_e164 ~ '^\\+[1-9][0-9]{1,14}$')",
             name="ck_users_verified_phone",
         ),

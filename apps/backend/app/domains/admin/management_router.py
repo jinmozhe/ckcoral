@@ -14,7 +14,7 @@ from app.core.privacy import masked_ip
 from app.core.response import ResponseModel, success_response
 from app.db.models import AdminSession, UserSession
 from app.domains.auth.schemas import UserPrincipalOut
-from app.domains.users.schemas import ActionResult, SessionPage, SessionRead, UserUpdateIn
+from app.domains.users.schemas import ActionResult, SessionPage, SessionRead
 
 from .permissions import PermissionCode
 from .presenters import admin_read, role_read
@@ -28,6 +28,7 @@ from .schemas import (
     AdminUpdateIn,
     AdminUserCreateIn,
     AdminUserRead,
+    AdminUserUpdateIn,
     AuditEventPage,
     BatchActionResult,
     LoginEventPage,
@@ -41,12 +42,14 @@ from .schemas import (
     RolePermissionAssignIn,
     RoleRead,
     RoleUpdateIn,
+    SortDirection,
     StatusUpdateIn,
     SystemOverviewRead,
     UserBulkDeleteIn,
     UserBulkStatusUpdateIn,
     UserPage,
     UserRestoreBatchIn,
+    UserSortField,
 )
 
 router = APIRouter(prefix="/admin", tags=["后台管理"])
@@ -79,8 +82,17 @@ async def list_users(
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
     search: Annotated[str | None, Query(max_length=100)] = None,
     lifecycle: Annotated[Literal["all", "active", "inactive", "deleted"], Query()] = "all",
+    sort_by: Annotated[UserSortField | None, Query(description="排序字段白名单")] = None,
+    sort_order: Annotated[SortDirection | None, Query(description="排序方向：asc 或 desc")] = None,
 ) -> ResponseModel[UserPage]:
-    result = await service.list_users(page=page, page_size=page_size, search=search, lifecycle=lifecycle)
+    result = await service.list_users(
+        page=page,
+        page_size=page_size,
+        search=search,
+        lifecycle=lifecycle,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
     return success_response(data=result, request_id=current_request_id())
 
 
@@ -197,19 +209,17 @@ async def get_user(user_id: uuid.UUID, service: AdminManagementServiceDependency
 
 @router.patch(
     "/users/{user_id}",
-    response_model=ResponseModel[UserPrincipalOut],
+    response_model=ResponseModel[AdminUserRead],
     dependencies=[Depends(require_admin_csrf), Depends(require_permission(PermissionCode.USERS_UPDATE))],
     summary="更新用户资料",
 )
 async def update_user(
     user_id: uuid.UUID,
-    payload: UserUpdateIn,
+    payload: AdminUserUpdateIn,
     service: AdminManagementServiceDependency,
-) -> ResponseModel[UserPrincipalOut]:
+) -> ResponseModel[AdminUserRead]:
     user = await service.update_user(user_id, payload)
-    return success_response(
-        data=UserPrincipalOut.model_validate(user), request_id=current_request_id(), message="用户更新成功"
-    )
+    return success_response(data=user, request_id=current_request_id(), message="用户更新成功")
 
 
 @router.patch(

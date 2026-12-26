@@ -49,12 +49,6 @@ class CustomerAdminService:
         user = await self.session.get(User, user_id)
         if user is None:
             raise AppException(status_code=404, code=ErrorCode.USER_NOT_FOUND, message="用户不存在")
-        user_read = AdminUserRead.model_validate(
-            {
-                **{name: getattr(user, name) for name in AdminUserRead.model_fields if name != "can_restore"},
-                "can_restore": user.deleted_at is not None,
-            }
-        )
         sections = [name for name in ("members", "points", "wallets", "orders") if f"{name}:read" in self.permissions]
         member = (
             await self.session.scalar(select(MemberProfile).where(MemberProfile.user_id == user_id))
@@ -66,6 +60,24 @@ class CustomerAdminService:
             await self.session.scalar(select(PointsAccount).where(PointsAccount.user_id == user_id))
             if "points" in sections
             else None
+        )
+        user_read = AdminUserRead(
+            id=user.id,
+            username=user.username,
+            phone_e164=user.phone_e164,
+            member_level_name=level.name if level else None,
+            available_points=points.available_points if points else None,
+            display_name=user.display_name,
+            email=user.email,
+            avatar=user.avatar,
+            is_active=user.is_active,
+            created_at=user.created_at,
+            updated_at=user.updated_at,
+            deleted_at=user.deleted_at,
+            deleted_by_id=user.deleted_by_id,
+            deleted_by_type=user.deleted_by_type,
+            deletion_reason=user.deletion_reason,
+            can_restore=user.deleted_at is not None,
         )
         wallets = (
             list(await self.session.scalars(select(WalletAccount).where(WalletAccount.user_id == user_id)))

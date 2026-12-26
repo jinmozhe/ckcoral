@@ -384,7 +384,11 @@ async def test_admin_browser_api_complete_management_lifecycle(coverage_app: Fas
         updated_user = await admin_client.patch(
             f"/api/v1/admin/users/{managed_user_id}",
             headers=_csrf_headers(admin_client),
-            json={"display_name": "Updated Managed User"},
+            json={
+                "phone_e164": "+85291234567",
+                "username": managed_username,
+                "display_name": "Updated Managed User",
+            },
         )
         assert updated_user.status_code == 200
         assert (await admin_client.get(f"/api/v1/admin/users/{managed_user_id}/sessions")).status_code == 200

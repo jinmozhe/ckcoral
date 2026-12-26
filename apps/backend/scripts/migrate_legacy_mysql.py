@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.core.config import get_settings
 from app.core.identifiers import new_uuid7
+from app.db.models.address import UserAddress
 from app.db.models.asset import Asset
 from app.db.models.ckcoral_ops import (
     CustomerFeedback,
@@ -83,6 +84,722 @@ _CREATE_START_RE = re.compile(r"^CREATE\s+TABLE\s+`([^`]+)`\s*\(", re.IGNORECASE
 _INSERT_HEADER_RE = re.compile(
     r"^INSERT\s+INTO\s+`([^`]+)`(?:\s*\(([^)]+)\))?\s+VALUES\s*(.*)$",
     re.IGNORECASE,
+)
+
+# 与前端 @vant/area-data 对齐的香港 18 区行政区精准匹配规则。
+# 每项结构为：(province_code, province, city_code, city, district_code, district, keywords)
+# 注意匹配顺序：更具体的跨边界地标（如深水埗区的畢架山花園、龍坪道、又一城）需置于更宽泛词（如畢架山）之前。
+_EXACT_REGION_RULES: tuple[tuple[str, str, str, str, str, str, tuple[str, ...]], ...] = (
+    # 香港岛 (810100)
+    (
+        "810000",
+        "香港特别行政区",
+        "810100",
+        "香港岛",
+        "810101",
+        "中西区",
+        (
+            "中西區",
+            "中西区",
+            "中環",
+            "中环",
+            "上環",
+            "上环",
+            "西環",
+            "西环",
+            "堅尼地城",
+            "坚尼地城",
+            "石塘咀",
+            "西營盤",
+            "西营盘",
+            "半山",
+            "金鐘",
+            "金钟",
+            "山頂",
+            "山顶",
+            "羅便臣道",
+            "罗便臣道",
+            "花園道",
+            "花园道",
+            "愛都大廈",
+            "爱都大厦",
+            "麥當勞道",
+            "麦当劳道",
+            "西摩道",
+            "福澤花園",
+            "福泽花园",
+            "皇后大道西",
+            "皇后大道中",
+            "central",
+            "sheung wan",
+            "sai ying pun",
+            "kennedy town",
+            "admiralty",
+            "mid-levels",
+            "plantation road",
+            "robinson road",
+            "seymour road",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810100",
+        "香港岛",
+        "810102",
+        "湾仔区",
+        (
+            "灣仔",
+            "湾仔",
+            "銅鑼灣",
+            "铜锣湾",
+            "跑馬地",
+            "跑马地",
+            "大坑",
+            "天后",
+            "渣甸山",
+            "司徒拔道",
+            "肇輝臺",
+            "肇辉台",
+            "利園山道",
+            "利园山道",
+            "wan chai",
+            "wanchai",
+            "causeway bay",
+            "cwb",
+            "happy valley",
+            "tin hau",
+            "lee garden",
+            "shiu fai terrace",
+            "stubbs road",
+            "greenville gardens",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810100",
+        "香港岛",
+        "810103",
+        "东区",
+        (
+            "東區",
+            "东区",
+            "北角",
+            "炮台山",
+            "鰂魚涌",
+            "鲗鱼涌",
+            "太古",
+            "西灣河",
+            "西湾河",
+            "筲箕灣",
+            "筲箕湾",
+            "柴灣",
+            "柴湾",
+            "小西灣",
+            "小西湾",
+            "杏花邨",
+            "杏花村",
+            "康怡",
+            "海光街",
+            "海光苑",
+            "north point",
+            "fortress hill",
+            "quarry bay",
+            "taikoo",
+            "sai wan ho",
+            "shau kei wan",
+            "chai wan",
+            "siu sai wan",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810100",
+        "香港岛",
+        "810104",
+        "南区",
+        (
+            "南區",
+            "南区",
+            "香港仔",
+            "鴨脷洲",
+            "鸭脷洲",
+            "鴨利洲",
+            "鸭利洲",
+            "黃竹坑",
+            "黄竹坑",
+            "薄扶林",
+            "數碼港",
+            "数码港",
+            "淺水灣",
+            "浅水湾",
+            "南灣道",
+            "南湾道",
+            "南灣大廈",
+            "南湾大厦",
+            "貝沙灣",
+            "贝沙湾",
+            "置富花園",
+            "置富花园",
+            "赤柱",
+            "石澳",
+            "華富",
+            "华富",
+            "海怡",
+            "aberdeen",
+            "ap lei chau",
+            "wong chuk hang",
+            "pok fu lam",
+            "repulse bay",
+            "stanley",
+            "chi fu fa yuen",
+        ),
+    ),
+    # 九龙 (810200) —— 深水埗区置前以优先匹配畢架山花園、龍坪道、又一城等边界地标
+    (
+        "810000",
+        "香港特别行政区",
+        "810200",
+        "九龙",
+        "810203",
+        "深水埗区",
+        (
+            "深水埗",
+            "長沙灣",
+            "长沙湾",
+            "長沙湾",
+            "长沙灣",
+            "荔枝角",
+            "茘枝角",
+            "茘支角",
+            "荔支角",
+            "美孚",
+            "石硤尾",
+            "石硖尾",
+            "又一村",
+            "又一城",
+            "南昌",
+            "福華街",
+            "福华街",
+            "蘇屋村",
+            "蘇屋邨",
+            "苏屋村",
+            "苏屋邨",
+            "深旺道",
+            "匯璽",
+            "汇玺",
+            "李鄭屋",
+            "李郑屋",
+            "龍坪道",
+            "龙坪道",
+            "畢架山花園",
+            "毕架山花园",
+            "sham shui po",
+            "cheung sha wan",
+            "lai chi kok",
+            "mei foo",
+            "shek kip mei",
+            "beacon heights",
+            "festival walk",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810200",
+        "九龙",
+        "810202",
+        "油尖旺区",
+        (
+            "油尖旺",
+            "尖沙咀",
+            "佐敦",
+            "油麻地",
+            "旺角",
+            "太子",
+            "大角咀",
+            "大角嘴",
+            "柯士甸",
+            "奧運",
+            "奥运",
+            "金魚街",
+            "金鱼街",
+            "魚街",
+            "鱼街",
+            "維港灣",
+            "维港湾",
+            "花園街",
+            "花园街",
+            "亞皆老街",
+            "亚皆老街",
+            "窩打老道",
+            "窝打老道",
+            "砵蘭街",
+            "砵兰街",
+            "西九紀律部隊宿舍",
+            "西九纪律部队宿舍",
+            "西九龍紀律部隊宿舍",
+            "西九龙纪律部队宿舍",
+            "tsim sha tsui",
+            "jordan",
+            "yau ma tei",
+            "mong kok",
+            "mongkok",
+            "prince edward",
+            "tai kok tsui",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810200",
+        "九龙",
+        "810201",
+        "九龙城区",
+        (
+            "九龍城",
+            "九龙城",
+            "紅磡",
+            "红磡",
+            "土瓜灣",
+            "土瓜湾",
+            "何文田",
+            "九龍塘",
+            "九龙塘",
+            "啟德",
+            "启德",
+            "黃埔",
+            "黄埔",
+            "馬頭圍",
+            "马头围",
+            "馬頭角",
+            "马头角",
+            "嘉多利山",
+            "布力架街",
+            "安域道",
+            "畢架山",
+            "毕架山",
+            "kowloon city",
+            "hung hom",
+            "to kwa wan",
+            "ho man tin",
+            "kowloon tong",
+            "kai tak",
+            "whampoa",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810200",
+        "九龙",
+        "810204",
+        "黄大仙区",
+        (
+            "黃大仙",
+            "黄大仙",
+            "鑽石山",
+            "钻石山",
+            "慈雲山",
+            "慈云山",
+            "樂富",
+            "乐富",
+            "新蒲崗",
+            "新蒲岗",
+            "新浦崗",
+            "新浦岗",
+            "譽港灣",
+            "誉港湾",
+            "彩虹",
+            "彩雲邨",
+            "彩云邨",
+            "彩雲村",
+            "彩云村",
+            "牛池灣",
+            "牛池湾",
+            "橫頭磡",
+            "横头磡",
+            "竹園",
+            "竹园",
+            "wong tai sin",
+            "diamond hill",
+            "tsz wan shan",
+            "lok fu",
+            "san po kong",
+            "choi hung",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810200",
+        "九龙",
+        "810205",
+        "观塘区",
+        (
+            "觀塘",
+            "观塘",
+            "官塘",
+            "牛頭角",
+            "牛头角",
+            "九龍灣",
+            "九龙湾",
+            "藍田",
+            "蓝田",
+            "油塘",
+            "秀茂坪",
+            "茶果嶺",
+            "茶果岭",
+            "麗港城",
+            "丽港城",
+            "淘大",
+            "德福",
+            "順利",
+            "顺利",
+            "鴻圖道",
+            "鸿图道",
+            "康寧道",
+            "康宁道",
+            "月華街",
+            "月华街",
+            "翠屏邨",
+            "翠屏村",
+            "kwun tong",
+            "ngau tau kok",
+            "kowloon bay",
+            "lam tin",
+            "yau tong",
+            "sau mau ping",
+        ),
+    ),
+    # 新界 (810300)
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810301",
+        "北区",
+        (
+            "北區",
+            "北区",
+            "上水",
+            "粉嶺",
+            "粉岭",
+            "皇后山",
+            "皇澄樓",
+            "皇澄楼",
+            "打鼓嶺",
+            "打鼓岭",
+            "沙頭角",
+            "沙头角",
+            "古洞",
+            "聯和墟",
+            "联和墟",
+            "sheung shui",
+            "fanling",
+            "sha tau kok",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810302",
+        "大埔区",
+        ("大埔", "太和", "白石角", "康樂園", "康乐园", "林村", "大美督", "汀角", "tai po", "tai wo"),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810303",
+        "沙田区",
+        (
+            "沙田",
+            "大圍",
+            "大围",
+            "名城",
+            "火炭",
+            "御龍山",
+            "御龙山",
+            "九肚山",
+            "麗坪路",
+            "丽坪路",
+            "馬鞍山",
+            "马鞍山",
+            "石門",
+            "石门",
+            "小瀝源",
+            "小沥源",
+            "第一城",
+            "烏溪沙",
+            "乌溪沙",
+            "禾輋",
+            "瀝源",
+            "沥源",
+            "秦石",
+            "新田圍",
+            "顯徑",
+            "显径",
+            "圓洲角",
+            "sha tin",
+            "shatin",
+            "tai wai",
+            "fo tan",
+            "ma on shan",
+            "shek mun",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810304",
+        "西贡区",
+        (
+            "西貢",
+            "西贡",
+            "將軍澳",
+            "将军澳",
+            "坑口",
+            "寶琳",
+            "宝琳",
+            "寶林",
+            "宝林",
+            "新都城",
+            "欣景路",
+            "調景嶺",
+            "调景岭",
+            "康城",
+            "日出康城",
+            "清水灣",
+            "清水湾",
+            "淸水灣",
+            "淸水湾",
+            "傲瀧",
+            "傲泷",
+            "蠔涌",
+            "蚝涌",
+            "翠林",
+            "尚德",
+            "sai kung",
+            "tseung kwan o",
+            "tko",
+            "shek kok road",
+            "beaumount",
+            "beaumont",
+            "manor hill",
+            "hang hau",
+            "po lam",
+            "tiu keng leng",
+            "lohas park",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810305",
+        "元朗区",
+        (
+            "元朗",
+            "天水圍",
+            "天水围",
+            "天慈",
+            "天耀",
+            "天悅",
+            "天悦",
+            "天恆",
+            "天恒",
+            "天頌",
+            "天颂",
+            "天富",
+            "天瑞",
+            "銀座",
+            "银座",
+            "樂湖",
+            "乐湖",
+            "洪水橋",
+            "洪水桥",
+            "錦田",
+            "锦田",
+            "錦上路",
+            "锦上路",
+            "錦繡花園",
+            "锦绣花园",
+            "錦綉花園",
+            "锦绣花园",
+            "石崗",
+            "石岗",
+            "大棠路",
+            "采葉庭",
+            "采叶庭",
+            "八鄉",
+            "八乡",
+            "流浮山",
+            "屏山",
+            "廈村",
+            "厦村",
+            "朗屏",
+            "新田",
+            "落馬洲",
+            "落马洲",
+            "yuen long",
+            "tin shui wai",
+            "hung shui kiu",
+            "kam tin",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810306",
+        "屯门区",
+        (
+            "屯門",
+            "屯门",
+            "兆康",
+            "友愛",
+            "友爱",
+            "安定",
+            "良景",
+            "大興",
+            "大兴",
+            "山景",
+            "湖景",
+            "蝴蝶",
+            "黃金海岸",
+            "黄金海岸",
+            "藍地",
+            "蓝地",
+            "掃管笏",
+            "扫管笏",
+            "tuen mun",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810307",
+        "荃湾区",
+        (
+            "荃灣",
+            "荃湾",
+            "荃德花園",
+            "荃德花园",
+            "荃運工業中心",
+            "荃运工业中心",
+            "青龍頭",
+            "青龙头",
+            "豪景花園",
+            "豪景花园",
+            "欣澳",
+            "深井",
+            "馬灣",
+            "马湾",
+            "汀九",
+            "梨木樹",
+            "梨木树",
+            "麗城",
+            "丽城",
+            "愉景新城",
+            "tsuen wan",
+            "sham tseng",
+            "ma wan",
+            "sunny bay",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810308",
+        "葵青区",
+        (
+            "葵青",
+            "葵涌",
+            "葵湧",
+            "葵盛",
+            "葵芳",
+            "葵興",
+            "葵兴",
+            "葵昌路",
+            "大連排道",
+            "大连排道",
+            "打磚坪街",
+            "打砖坪街",
+            "打磚平街",
+            "打砖平街",
+            "青衣",
+            "荔景",
+            "大窩口",
+            "大窝口",
+            "石蔭",
+            "石荫",
+            "石籬",
+            "石篱",
+            "安蔭",
+            "安荫",
+            "祖堯",
+            "祖尧",
+            "長康",
+            "長安",
+            "長發",
+            "kwai chung",
+            "kwai fong",
+            "kwai hing",
+            "tsing yi",
+            "lai king",
+        ),
+    ),
+    (
+        "810000",
+        "香港特别行政区",
+        "810300",
+        "新界",
+        "810309",
+        "离岛区",
+        (
+            "離島",
+            "离岛",
+            "東涌",
+            "东涌",
+            "大嶼山",
+            "大屿山",
+            "愉景灣",
+            "愉景湾",
+            "梅窩",
+            "梅窝",
+            "長洲",
+            "长洲",
+            "南丫島",
+            "南丫岛",
+            "坪洲",
+            "大澳",
+            "赤鱲角",
+            "赤腊角",
+            "機場",
+            "机场",
+            "tung chung",
+            "lantau",
+            "discovery bay",
+            "cheung chau",
+            "lamma",
+            "peng chau",
+        ),
+    ),
 )
 
 
@@ -324,6 +1041,57 @@ def _slugify(raw: str, prefix: str, legacy_id: str) -> str:
     return candidate[:60]
 
 
+def _resolve_legacy_address_region(address_text: str) -> tuple[str, str, str, str, str, str, bool]:
+    """根据旧库自由文本地址解析标准三级行政区编码与名称。
+
+    返回 (province_code, province, city_code, city, district_code, district, is_exact_district)。
+    对于特别简略、无法识别具体区或市的地址，对应下级编码与名称留空字符串，仅保留可确认的上级区域与详细地址原文。
+    """
+    text = address_text.strip()
+    lower = re.sub(r"\s+", " ", text.lower())
+
+    for p_code, p_name, c_code, c_name, d_code, d_name, keywords in _EXACT_REGION_RULES:
+        for kw in keywords:
+            if any(ord(ch) > 127 for ch in kw):
+                if kw in text:
+                    return p_code, p_name, c_code, c_name, d_code, d_name, True
+            else:
+                # 多词英文地名允许在粘连或紧邻数字时命中，单词缩写仍要求词边界避免误伤。
+                if " " in kw:
+                    if kw in lower:
+                        return p_code, p_name, c_code, c_name, d_code, d_name, True
+                elif re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", lower):
+                    return p_code, p_name, c_code, c_name, d_code, d_name, True
+
+    if any(kw in text for kw in ("澳門", "澳门")) or "macau" in lower or "macao" in lower:
+        return "820000", "澳门特别行政区", "", "", "", "", False
+
+    if "深圳" in text:
+        return "440000", "广东省", "440300", "深圳市", "", "", False
+    if "廣州" in text or "广州" in text:
+        return "440000", "广东省", "440100", "广州市", "", "", False
+    if "珠海" in text:
+        return "440000", "广东省", "440400", "珠海市", "", "", False
+    if "東莞" in text or "东莞" in text:
+        return "440000", "广东省", "441900", "东莞市", "", "", False
+    if "佛山" in text:
+        return "440000", "广东省", "440600", "佛山市", "", "", False
+    if "中山" in text:
+        return "440000", "广东省", "442000", "中山市", "", "", False
+
+    if any(kw in text for kw in ("港島", "港岛", "香港島", "香港岛")):
+        return "810000", "香港特别行政区", "810100", "香港岛", "", "", False
+    if any(kw in text for kw in ("九龍", "九龙")) or re.search(r"(?<![a-z0-9])(kowloon|kln)(?![a-z0-9])", lower):
+        return "810000", "香港特别行政区", "810200", "九龙", "", "", False
+    if "新界" in text or re.search(r"(?<![a-z0-9])(nt|n\.t\.)(?![a-z0-9])", lower):
+        return "810000", "香港特别行政区", "810300", "新界", "", "", False
+    if "香港" in text or re.search(r"(?<![a-z0-9])(hong\s*kong|hk)(?![a-z0-9])", lower):
+        return "810000", "香港特别行政区", "", "", "", "", False
+
+    # 特别简略且无明确省/市/区线索的地址：不强行选择省市区，原文完整保留在 street_address。
+    return "", "", "", "", "", "", False
+
+
 def build_dry_run_report(data: dict[str, list[dict[str, str | None]]]) -> dict[str, Any]:
     """生成只读脱敏预检报告（绝不输出任何单条用户个人数据或明文密码）。"""
     orders = data["pin_order"]
@@ -361,12 +1129,23 @@ def build_dry_run_report(data: dict[str, list[dict[str, str | None]]]) -> dict[s
     phone_valid = 0
     phone_invalid_or_empty = 0
     total_legacy_points = 0
+    user_addr_total = 0
+    user_addr_exact_district = 0
+    user_addr_unclassified_district = 0
     for u in data["pin_user"]:
         if _normalize_phone(u.get("mobile")):
             phone_valid += 1
         else:
             phone_invalid_or_empty += 1
         total_legacy_points += max(0, _to_int(u.get("points"), 0))
+        raw_addr = (u.get("address") or "").strip()
+        if raw_addr:
+            user_addr_total += 1
+            _, _, _, _, _, _, is_exact = _resolve_legacy_address_region(raw_addr)
+            if is_exact:
+                user_addr_exact_district += 1
+            else:
+                user_addr_unclassified_district += 1
 
     return {
         "mode": "dry_run",
@@ -377,6 +1156,11 @@ def build_dry_run_report(data: dict[str, list[dict[str, str | None]]]) -> dict[s
             "normalized_hk_or_cn_phones": phone_valid,
             "missing_or_non_standard_phones": phone_invalid_or_empty,
             "legacy_points_sum": total_legacy_points,
+        },
+        "user_addresses_summary": {
+            "non_empty_pin_user_addresses": user_addr_total,
+            "exact_standard_district_matched": user_addr_exact_district,
+            "unclassified_district_fallback": user_addr_unclassified_district,
         },
         "orders_classification": {
             "direct_meetup_eligible": dict(direct_status_counts),
@@ -730,6 +1514,118 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             session.add_all(m2_wallets)
             await session.flush()
 
+        # ---------------- M2.5: 会员收货地址同步（从 pin_user.address 绑定至对应 users.id） ----------------
+        all_users_by_id = {u.id: u for u in (await session.scalars(select(User))).all()}
+        existing_addresses_by_id = {a.id: a for a in (await session.scalars(select(UserAddress))).all()}
+        users_with_default_addr = {a.user_id for a in existing_addresses_by_id.values() if a.is_default}
+        existing_addr_mapping_rows = {
+            (r.legacy_table, r.legacy_id, r.entity_type): r
+            for r in (
+                await session.scalars(
+                    select(LegacyIdMapping).where(
+                        LegacyIdMapping.legacy_table == "pin_user",
+                        LegacyIdMapping.entity_type == "user_address",
+                    )
+                )
+            ).all()
+        }
+        m2_new_addresses: list[UserAddress] = []
+        for row in data["pin_user"]:
+            lid = str(row.get("id") or "").strip()
+            raw_addr = (row.get("address") or "").strip()
+            if not lid or not raw_addr:
+                continue
+            target_uid = mappings.get(("pin_user", lid, "user"))
+            if target_uid is None or target_uid not in all_users_by_id:
+                stats["m2_addresses_orphan_user_skipped"] += 1
+                continue
+            user_obj = all_users_by_id[target_uid]
+            mobile = user_obj.phone_e164 or _normalize_phone(row.get("mobile"))
+            if not mobile:
+                stats["m2_addresses_missing_phone_skipped"] += 1
+                continue
+            receiver_name = row.get("realname") or row.get("nickname") or user_obj.display_name or user_obj.username
+            receiver_name = receiver_name.strip()[:100] or user_obj.username[:100]
+            street_address = raw_addr[:300]
+            p_code, p_name, c_code, c_name, d_code, d_name, is_exact = _resolve_legacy_address_region(street_address)
+            if is_exact:
+                stats["m2_addresses_exact_district"] += 1
+            else:
+                stats["m2_addresses_fallback_district"] += 1
+
+            mapping_key = ("pin_user", lid, "user_address")
+            mapped_addr_id = mappings.get(mapping_key)
+            existing_addr = existing_addresses_by_id.get(mapped_addr_id) if mapped_addr_id else None
+            if existing_addr is not None and existing_addr.user_id == target_uid:
+                changed = (
+                    existing_addr.receiver_name != receiver_name
+                    or existing_addr.mobile != mobile
+                    or existing_addr.province_code != p_code
+                    or existing_addr.city_code != c_code
+                    or existing_addr.district_code != d_code
+                    or existing_addr.province != p_name
+                    or existing_addr.city != c_name
+                    or existing_addr.district != d_name
+                    or existing_addr.street_address != street_address
+                )
+                if changed:
+                    existing_addr.receiver_name = receiver_name
+                    existing_addr.mobile = mobile
+                    existing_addr.province_code = p_code
+                    existing_addr.city_code = c_code
+                    existing_addr.district_code = d_code
+                    existing_addr.province = p_name
+                    existing_addr.city = c_name
+                    existing_addr.district = d_name
+                    existing_addr.street_address = street_address
+                    existing_addr.revision += 1
+                    existing_addr.updated_at = now
+                    stats["m2_addresses_updated"] += 1
+                else:
+                    stats["m2_addresses_unchanged"] += 1
+                continue
+
+            should_be_default = target_uid not in users_with_default_addr
+            if should_be_default:
+                users_with_default_addr.add(target_uid)
+            addr_id = new_uuid7()
+            created_dt = _to_utc(row.get("create_time"))
+            addr_obj = UserAddress(
+                id=addr_id,
+                user_id=target_uid,
+                receiver_name=receiver_name,
+                mobile=mobile,
+                province_code=p_code,
+                city_code=c_code,
+                district_code=d_code,
+                province=p_name,
+                city=c_name,
+                district=d_name,
+                street_address=street_address,
+                is_default=should_be_default,
+                revision=1,
+                created_at=created_dt,
+                updated_at=now,
+            )
+            m2_new_addresses.append(addr_obj)
+            existing_addresses_by_id[addr_id] = addr_obj
+            if mapping_key in existing_addr_mapping_rows:
+                existing_addr_mapping_rows[mapping_key].new_id = addr_id
+                mappings[mapping_key] = addr_id
+            else:
+                _record_mapping(
+                    session,
+                    mappings,
+                    legacy_table="pin_user",
+                    legacy_id=lid,
+                    entity_type="user_address",
+                    new_id=addr_id,
+                )
+            stats["m2_addresses_created"] += 1
+        if m2_new_addresses:
+            session.add_all(m2_new_addresses)
+            await session.flush()
+
         # ---------------- M3: 商品、默认 SKU、库存四态与扩展分类（分批批量写入） ----------------
         default_cat_id = next(iter(cat_id for (_, _, et), cat_id in mappings.items() if et == "category"), None)
         if default_cat_id is None:
@@ -853,8 +1749,10 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
             session.add_all(batch_invs)
             await session.flush()
 
-        # 商品扩展分类
-        seen_extra_cats: set[tuple[UUID, UUID]] = set()
+        # 商品扩展分类（先加载已有映射确保重跑幂等）
+        seen_extra_cats: set[tuple[UUID, UUID]] = {
+            (row.product_id, row.category_id) for row in (await session.scalars(select(ProductExtraCategory))).all()
+        }
         for row in data["pin_goods_cat"]:
             g_lid = str(row.get("goods_id") or "").strip()
             c_lid = str(row.get("cat_id") or "").strip()
@@ -1348,11 +2246,40 @@ async def run_reconciliation_checks(session: AsyncSession) -> dict[str, Any]:
     )
     media_ref_count = int((await session.scalar(select(func.count(LegacyMediaReference.id)))) or 0)
 
+    # 6. 会员地址绑定与映射完整性核验
+    user_addresses_total = int((await session.scalar(select(func.count(UserAddress.id)))) or 0)
+    mapped_user_addresses = int(
+        (
+            await session.scalar(
+                select(func.count(LegacyIdMapping.id)).where(
+                    LegacyIdMapping.legacy_table == "pin_user",
+                    LegacyIdMapping.entity_type == "user_address",
+                )
+            )
+        )
+        or 0
+    )
+    orphan_address_mappings = int(
+        (
+            await session.scalar(
+                select(func.count(LegacyIdMapping.id))
+                .outerjoin(UserAddress, UserAddress.id == LegacyIdMapping.new_id)
+                .where(
+                    LegacyIdMapping.legacy_table == "pin_user",
+                    LegacyIdMapping.entity_type == "user_address",
+                    UserAddress.id.is_(None),
+                )
+            )
+        )
+        or 0
+    )
+
     all_passed = (
         bad_amount_orders == 0
         and dup_reserved_products == 0
         and unbalanced_points_accounts == 0
         and fake_legacy_assets == 0
+        and orphan_address_mappings == 0
     )
     return {
         "all_passed": all_passed,
@@ -1363,6 +2290,9 @@ async def run_reconciliation_checks(session: AsyncSession) -> dict[str, Any]:
         "check4_isolated_non_direct_order_archives": archived_count,
         "check5_fake_assets_violations": fake_legacy_assets,
         "check5_legacy_media_references_recorded": media_ref_count,
+        "check6_user_addresses_total": user_addresses_total,
+        "check6_mapped_legacy_user_addresses": mapped_user_addresses,
+        "check6_orphan_address_mappings": orphan_address_mappings,
     }
 
 

@@ -11,6 +11,43 @@ from app.core.password_policy import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from app.domains.auth.schemas import normalize_username
 
 _ROLE_CODE = re.compile(r"^[a-z][a-z0-9_-]{2,99}$")
+SortDirection = Literal["asc", "desc"]
+UserSortField = Literal[
+    "username",
+    "phone_e164",
+    "member_level",
+    "available_points",
+    "is_active",
+    "created_at",
+    "deleted_at",
+    "deleted_by_type",
+    "deletion_reason",
+]
+_ADMIN_USER_USERNAME_PATTERN = re.compile(r"^[a-z0-9._-]{3,30}$")
+_ADMIN_USER_PHONE_E164_PATTERN = re.compile(r"^\+(?:852[0-9]{8}|861[3-9][0-9]{9})$")
+_HK_LOCAL_PHONE_PATTERN = re.compile(r"^[0-9]{8}$")
+_CN_LOCAL_PHONE_PATTERN = re.compile(r"^1[3-9][0-9]{9}$")
+_ADMIN_USER_PASSWORD_MAX_LENGTH = 16
+
+
+def normalize_admin_user_username(value: str) -> str:
+    """规范化并校验管理端维护的普通用户用户名（3 至 30 个字符）。"""
+    normalized = value.strip().lower()
+    if not _ADMIN_USER_USERNAME_PATTERN.fullmatch(normalized):
+        raise ValueError("用户名须为 3 至 30 位英文字母、数字、点号、下划线或连字符")
+    return normalized
+
+
+def normalize_admin_user_phone(value: str) -> str:
+    """规范化并校验管理端维护的用户手机号，输出标准 E.164（支持 +852 与 +86）。"""
+    cleaned = value.strip()
+    if _ADMIN_USER_PHONE_E164_PATTERN.fullmatch(cleaned):
+        return cleaned
+    if _HK_LOCAL_PHONE_PATTERN.fullmatch(cleaned):
+        return f"+852{cleaned}"
+    if _CN_LOCAL_PHONE_PATTERN.fullmatch(cleaned):
+        return f"+86{cleaned}"
+    raise ValueError("请输入有效的香港 8 位手机号（+852）或中国大陆 11 位手机号（+86）")
 
 
 class ConfirmationAction(StrEnum):
@@ -115,26 +152,49 @@ class AdminCreateIn(BaseModel):
 class AdminUserCreateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    username: str = Field(description="普通用户登录用户名，长度为 3 至 50 个字符")
+    phone_e164: str = Field(description="用户手机号（必填，支持香港 +852 8 位号或中国大陆 +86 11 位号）")
+    username: str = Field(description="普通用户登录用户名，长度为 3 至 30 个字符")
     initial_password: str = Field(
         min_length=PASSWORD_MIN_LENGTH,
-        max_length=PASSWORD_MAX_LENGTH,
-        description="初始密码，长度为 6 至 64 个字符",
+        max_length=_ADMIN_USER_PASSWORD_MAX_LENGTH,
+        description="初始密码，长度为 6 至 16 个字符",
     )
-    display_name: str | None = Field(default=None, max_length=100, description="用户显示名称")
-    email: str | None = Field(default=None, max_length=320, description="用户邮箱，保存时规范化为小写")
+    display_name: str | None = Field(default=None, max_length=100, description="用户显示名称（选填）")
     is_active: bool = Field(default=True, description="是否允许用户登录")
+
+    @field_validator("phone_e164")
+    @classmethod
+    def validate_phone(cls, value: str) -> str:
+        return normalize_admin_user_phone(value)
 
     @field_validator("username")
     @classmethod
     def validate_username(cls, value: str) -> str:
-        return normalize_username(value)
+        return normalize_admin_user_username(value)
 
-    @field_validator("email")
+    @field_validator("display_name")
     @classmethod
-    def normalize_email(cls, value: str | None) -> str | None:
-        normalized = value.strip().lower() if value else None
+    def normalize_display_name(cls, value: str | None) -> str | None:
+        normalized = value.strip() if value else None
         return normalized or None
+
+
+class AdminUserUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    phone_e164: str = Field(description="用户手机号（必填，支持香港 +852 8 位号或中国大陆 +86 11 位号）")
+    username: str = Field(description="普通用户登录用户名，长度为 3 至 30 个字符")
+    display_name: str | None = Field(default=None, max_length=100, description="用户显示名称（选填）")
+
+    @field_validator("phone_e164")
+    @classmethod
+    def validate_phone(cls, value: str) -> str:
+        return normalize_admin_user_phone(value)
+
+    @field_validator("username")
+    @classmethod
+    def validate_username(cls, value: str) -> str:
+        return normalize_admin_user_username(value)
 
     @field_validator("display_name")
     @classmethod
@@ -240,6 +300,8 @@ class AdminUserRead(BaseModel):
     id: uuid.UUID
     username: str
     phone_e164: str | None = Field(default=None, description="已验证手机号")
+    member_level_name: str | None = Field(default=None, description="当前会员等级名称")
+    available_points: int | None = Field(default=None, description="当前可用积分余额")
     display_name: str | None
     email: str | None
     avatar: str | None = Field(default=None, description="用户头像站内资源路径")
@@ -500,6 +562,7 @@ __all__ = [
     "AdminUpdateIn",
     "AdminUserCreateIn",
     "AdminUserRead",
+    "AdminUserUpdateIn",
     "AuditEventPage",
     "AuditEventRead",
     "BatchActionResult",
@@ -519,6 +582,7 @@ __all__ = [
     "RoleRead",
     "RoleSummary",
     "RoleUpdateIn",
+    "SortDirection",
     "StatusUpdateIn",
     "SecurityConfigurationRead",
     "StorageConfigurationRead",
@@ -530,4 +594,5 @@ __all__ = [
     "UserBulkDeleteIn",
     "UserBulkStatusUpdateIn",
     "UserRestoreBatchIn",
+    "UserSortField",
 ]

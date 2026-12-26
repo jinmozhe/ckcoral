@@ -102,6 +102,27 @@ a { color: inherit; }
 
 .auth-shell { display: grid; min-height: 100vh; grid-template-columns: minmax(420px, 46%) 1fr; background: var(--surface); }
 .auth-panel { width: min(100% - 48px, 460px); align-self: center; justify-self: center; padding: 48px 0; }
+.auth-panel--register { width: min(100% - 48px, 560px); }
+.register-form { display: grid; gap: 16px; }
+.register-row { display: grid; grid-template-columns: minmax(0, 1fr) 126px; align-items: center; gap: 12px; }
+.register-field { display: flex; align-items: stretch; height: 42px; min-width: 0; border: 1px solid #dcdfe6; border-radius: 2px; background: #fff; overflow: hidden; transition: border-color .15s ease; }
+.register-field:focus-within { border-color: #009688; }
+.register-field__label { flex: 0 0 112px; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 8px; background: #fafafa; border-right: 1px solid #e6e8eb; color: #262626; font-size: 14px; font-weight: 400; white-space: nowrap; }
+.register-field input { flex: 1 1 auto; min-width: 0; height: 100%; border: 0; border-radius: 0; padding: 0 12px; background: #fff; font-size: 14px; color: #262626; outline: none; }
+.register-field input::placeholder { color: #9aa0a6; }
+.register-field input:disabled { color: #7a8582; background: #f3f5f4; }
+.register-sms-button { height: 42px; width: 100%; border: 0; border-radius: 2px; padding: 0 12px; background: #1e9fff; color: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color .15s ease; }
+.register-sms-button:hover:not(:disabled) { background: #1589e0; }
+.register-sms-button:disabled { opacity: .62; cursor: not-allowed; }
+.register-hint { color: #8c8c8c; font-size: 13px; white-space: nowrap; }
+.register-status { margin: -8px 0 0; color: var(--success); font-size: 13px; }
+.register-terms { display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin: 2px 0 4px; color: #8c8c8c; font-size: 14px; font-weight: 400; cursor: pointer; }
+.register-terms input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: #009688; cursor: pointer; }
+.register-terms a { color: #595959; text-decoration: underline; text-underline-offset: 2px; }
+.register-terms a:hover { color: #009688; }
+.register-submit { display: inline-flex; align-items: center; justify-content: center; width: 128px; height: 42px; border: 0; border-radius: 2px; background: #009688; color: #fff; font-size: 15px; font-weight: 500; cursor: pointer; transition: background-color .15s ease; }
+.register-submit:hover:not(:disabled) { background: #007d71; }
+.register-submit:disabled { opacity: .6; cursor: not-allowed; }
 .auth-heading { margin: 62px 0 30px; }
 .auth-heading h1 { margin: 0 0 12px; font-family: Georgia, "Times New Roman", serif; font-size: 42px; font-weight: 600; }
 .auth-heading > p:last-child { color: var(--muted); line-height: 1.7; }
@@ -185,6 +206,11 @@ a { color: inherit; }
   .home-actions { align-items: stretch; flex-direction: column; }
   .status-panel { padding: 23px 20px; }
   .auth-panel { width: min(100% - 36px, 460px); padding: 30px 0; }
+  .auth-panel--register { width: min(100% - 28px, 560px); }
+  .register-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .register-field__label { flex: 0 0 92px; }
+  .register-hint:empty { display: none; }
+  .register-submit { width: 100%; }
   .auth-heading { margin: 42px 0 24px; }
   .auth-heading h1 { font-size: 34px; }
   .account-header { grid-template-columns: 1fr auto; padding: 0 16px; }

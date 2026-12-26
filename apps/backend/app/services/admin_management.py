@@ -5,17 +5,20 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import version
 from platform import python_version
-from typing import Literal
+from typing import Any, Literal
 
 from loguru import logger
 from pydantic import ValidationError
 from redis.exceptions import RedisError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.cache_keys import CacheKeys, cache_keys
 from app.core.config import Settings
+from app.core.datetime_utils import utc_now
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppException
 from app.core.health import check_database
@@ -26,6 +29,7 @@ from app.core.request_metadata import RequestMetadata
 from app.core.resources import AppResources
 from app.core.security import PasswordManager
 from app.db.models import Admin, AdminSession, Asset, AuditEvent, Role, User, UserSession
+from app.db.models.distribution import MemberLevel, MemberProfile, PointsAccount
 from app.db.repositories import (
     AdminRepository,
     RequestLogRepository,
@@ -44,6 +48,7 @@ from app.domains.admin.schemas import (
     AdminUpdateIn,
     AdminUserCreateIn,
     AdminUserRead,
+    AdminUserUpdateIn,
     AuditEventPage,
     AuditEventRead,
     BatchActionResult,
@@ -63,6 +68,7 @@ from app.domains.admin.schemas import (
     RolePermissionAssignIn,
     RoleUpdateIn,
     SecurityConfigurationRead,
+    SortDirection,
     StatusUpdateIn,
     StorageConfigurationRead,
     SystemOverviewRead,
@@ -71,8 +77,8 @@ from app.domains.admin.schemas import (
     UserBulkStatusUpdateIn,
     UserPage,
     UserRestoreBatchIn,
+    UserSortField,
 )
-from app.domains.users.schemas import UserUpdateIn
 from app.services.admin_audit import AdminAuditCoordinator
 from app.services.assets import resolve_admin_avatar
 from app.services.customer_accounts import CustomerAccountsService
@@ -125,11 +131,19 @@ class AdminManagementService:
         )
         self.actor_id = actor_id
 
-    def _user_read(self, user: User) -> AdminUserRead:
+    def _user_read(
+        self,
+        user: User,
+        *,
+        member_level_name: str | None = None,
+        available_points: int | None = None,
+    ) -> AdminUserRead:
         return AdminUserRead(
             id=user.id,
             username=user.username,
             phone_e164=user.phone_e164,
+            member_level_name=member_level_name,
+            available_points=available_points,
             display_name=user.display_name,
             email=user.email,
             avatar=user.avatar,
@@ -150,15 +164,68 @@ class AdminManagementService:
         page_size: int,
         search: str | None,
         lifecycle: Literal["all", "active", "inactive", "deleted"],
+        sort_by: UserSortField | None = None,
+        sort_order: SortDirection | None = None,
     ) -> UserPage:
-        items, total = await self.users.list_users(
-            page=page,
-            page_size=page_size,
-            search=search,
-            lifecycle=lifecycle,
+        filters: list[ColumnElement[bool]] = []
+        if lifecycle == "all":
+            filters.append(User.deleted_at.is_(None))
+        elif lifecycle == "active":
+            filters.extend((User.deleted_at.is_(None), User.is_active.is_(True)))
+        elif lifecycle == "inactive":
+            filters.extend((User.deleted_at.is_(None), User.is_active.is_(False)))
+        elif lifecycle == "deleted":
+            filters.append(User.deleted_at.is_not(None))
+        if search:
+            pattern = f"%{search}%"
+            filters.append(
+                or_(
+                    User.username.ilike(pattern),
+                    User.display_name.ilike(pattern),
+                    User.email.ilike(pattern),
+                    User.phone_e164.ilike(pattern),
+                )
+            )
+        total = int((await self.session.scalar(select(func.count()).select_from(User).where(*filters))) or 0)
+        sort_columns: dict[UserSortField, InstrumentedAttribute[Any]] = {
+            "username": User.username,
+            "phone_e164": User.phone_e164,
+            "member_level": MemberLevel.level_rank,
+            "available_points": PointsAccount.available_points,
+            "is_active": User.is_active,
+            "created_at": User.created_at,
+            "deleted_at": User.deleted_at,
+            "deleted_by_type": User.deleted_by_type,
+            "deletion_reason": User.deletion_reason,
+        }
+        order_clauses: tuple[ColumnElement[Any], ...]
+        if sort_by is not None:
+            column = sort_columns[sort_by]
+            direction = sort_order or "asc"
+            primary_order = column.desc().nulls_last() if direction == "desc" else column.asc().nulls_last()
+            order_clauses = (primary_order, User.id.desc())
+        else:
+            order_clauses = (User.id.desc(),)
+        statement = (
+            select(User, MemberLevel.name, PointsAccount.available_points)
+            .outerjoin(MemberProfile, MemberProfile.user_id == User.id)
+            .outerjoin(MemberLevel, MemberLevel.id == MemberProfile.level_id)
+            .outerjoin(PointsAccount, PointsAccount.user_id == User.id)
+            .where(*filters)
+            .order_by(*order_clauses)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
         )
+        rows = (await self.session.execute(statement)).all()
         return UserPage.create(
-            items=[self._user_read(item) for item in items],
+            items=[
+                self._user_read(
+                    user,
+                    member_level_name=level_name,
+                    available_points=available_points,
+                )
+                for user, level_name, available_points in rows
+            ],
             page=page,
             page_size=page_size,
             total=total,
@@ -175,14 +242,19 @@ class AdminManagementService:
         user_id = new_uuid7()
 
         async def operation() -> User:
+            await self.users.lock_phone(payload.phone_e164)
             if await self.users.get_by_username(payload.username) is not None:
                 raise AppException(status_code=409, code=ErrorCode.STATE_CONFLICT, message="用户名已被使用")
-            if payload.email and await self.users.get_by_email(payload.email) is not None:
-                raise AppException(status_code=409, code=ErrorCode.STATE_CONFLICT, message="邮箱已被使用")
+            if await self.users.get_by_phone(payload.phone_e164) is not None:
+                raise AppException(status_code=409, code=ErrorCode.STATE_CONFLICT, message="手机号已被使用")
+            now = utc_now()
             user = User(
                 id=user_id,
                 username=payload.username,
-                email=payload.email,
+                phone_e164=payload.phone_e164,
+                phone_verified_at=now,
+                phone_verification_source="admin_managed",
+                email=None,
                 display_name=payload.display_name,
                 password_hash=password_hash,
                 is_active=payload.is_active,
@@ -196,7 +268,7 @@ class AdminManagementService:
                 raise AppException(
                     status_code=409,
                     code=ErrorCode.STATE_CONFLICT,
-                    message="用户名或邮箱已被使用",
+                    message="用户名或手机号已被使用",
                 ) from exc
             await self.customer_accounts.initialize_in_open_transaction(user.id)
             return user
@@ -208,35 +280,51 @@ class AdminManagementService:
             changed_fields={
                 "created": True,
                 "is_active": payload.is_active,
+                "has_phone": True,
                 "has_display_name": bool(payload.display_name),
-                "has_email": payload.email is not None,
             },
             operation=operation,
         )
         return self._user_read(user)
 
-    async def update_user(self, user_id: uuid.UUID, payload: UserUpdateIn) -> User:
+    async def update_user(self, user_id: uuid.UUID, payload: AdminUserUpdateIn) -> AdminUserRead:
         async def operation() -> User:
+            await self.users.lock_phone(payload.phone_e164)
             user = await self.users.get(user_id, for_update=True)
             if user is None or user.deleted_at is not None:
                 raise AppException(status_code=404, code=ErrorCode.USER_NOT_FOUND, message="用户不存在")
-            if "email" in payload.model_fields_set and payload.email:
-                existing = await self.users.get_by_email(payload.email)
-                if existing is not None and existing.id != user.id:
-                    raise AppException(status_code=409, code=ErrorCode.STATE_CONFLICT, message="邮箱已被使用")
+            if payload.username != user.username:
+                existing_username = await self.users.get_by_username(payload.username)
+                if existing_username is not None and existing_username.id != user.id:
+                    raise AppException(status_code=409, code=ErrorCode.STATE_CONFLICT, message="用户名已被使用")
+            if payload.phone_e164 != user.phone_e164:
+                existing_phone = await self.users.get_by_phone(payload.phone_e164)
+                if existing_phone is not None and existing_phone.id != user.id:
+                    raise AppException(status_code=409, code=ErrorCode.STATE_CONFLICT, message="手机号已被使用")
+                user.phone_e164 = payload.phone_e164
+                user.phone_verified_at = utc_now()
+                user.phone_verification_source = "admin_managed"
+            user.username = payload.username
             if "display_name" in payload.model_fields_set:
-                user.display_name = payload.display_name.strip() if payload.display_name else None
-            if "email" in payload.model_fields_set:
-                user.email = payload.email
+                user.display_name = payload.display_name
+            try:
+                await self.session.flush()
+            except IntegrityError as exc:
+                raise AppException(
+                    status_code=409,
+                    code=ErrorCode.STATE_CONFLICT,
+                    message="用户名或手机号已被使用",
+                ) from exc
             return user
 
-        return await self.audit.execute(
+        user = await self.audit.execute(
             action="users:update",
             target_type="user",
             target_id=user_id,
             changed_fields={"fields": sorted(payload.model_fields_set)},
             operation=operation,
         )
+        return self._user_read(user)
 
     async def set_user_status(self, user_id: uuid.UUID, payload: StatusUpdateIn) -> User:
         async def operation() -> User:

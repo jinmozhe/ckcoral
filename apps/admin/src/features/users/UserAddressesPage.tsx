@@ -11,6 +11,7 @@ import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { customersApi } from "@/lib/api/customers";
 import { adminApi } from "@/lib/api/admin";
 import { errorMessage } from "@/lib/api/http";
+import { formatPhoneDisplay } from "@/lib/phone";
 
 const regions = Object.entries(areaList.province_list).map(([value, label]) => ({
   value, label,
@@ -19,7 +20,7 @@ const regions = Object.entries(areaList.province_list).map(([value, label]) => (
     children: Object.entries(areaList.county_list).filter(([district]) => district.slice(0, 4) === city.slice(0, 4)).map(([district, districtName]) => ({ value: district, label: districtName })),
   })),
 }));
-type AddressForm = AdminAddressCreate & { region: string[] };
+type AddressForm = AdminAddressCreate & { region?: string[] };
 
 export default function UserAddressesPage() {
   const current = useCurrentAdmin();
@@ -43,20 +44,39 @@ export default function UserAddressesPage() {
   const users = useQuery({ queryKey: ["address-owner-options", userSearch], queryFn: () => adminApi.users({ page: 1, search: userSearch || undefined, lifecycle: "all" }), enabled: editing === "new" && canCreate && userSearch.trim().length >= 2 });
   function edit(value: AdminAddressRead | "new") {
     setError(""); setEditing(value); form.resetFields();
-    if (value !== "new") form.setFieldsValue({ ...value, region: [value.province_code, value.city_code, value.district_code] });
+    if (value !== "new") {
+      const region = [value.province_code, value.city_code, value.district_code].filter(
+        (code): code is string => Boolean(code),
+      );
+      form.setFieldsValue({ ...value, region });
+    }
   }
   async function save() {
     if (lock.current || !editing) return;
     lock.current = true; setBusy(true); setError("");
     try {
       const values = await form.validateFields();
-      const { user_id, region, ...fields } = values;
-      const [provinceCode, cityCode, districtCode] = region;
-      const province = provinceCode && areaList.province_list[provinceCode];
-      const city = cityCode && areaList.city_list[cityCode];
-      const district = districtCode && areaList.county_list[districtCode];
-      if (!provinceCode || !cityCode || !districtCode || !province || !city || !district) throw new Error("请选择完整省市区；历史行政区已变化时需重新选择");
-      const address = { ...fields, province_code: provinceCode, city_code: cityCode, district_code: districtCode, province, city, district };
+      const { user_id, region = [], ...fields } = values;
+      const [provinceCode = "", cityCode = "", districtCode = ""] = region;
+      const province = provinceCode ? (areaList.province_list[provinceCode] ?? "") : "";
+      const city = cityCode ? (areaList.city_list[cityCode] ?? "") : "";
+      const district = districtCode ? (areaList.county_list[districtCode] ?? "") : "";
+      if (
+        (provinceCode && !province)
+        || (cityCode && (!provinceCode || !city))
+        || (districtCode && (!cityCode || !district))
+      ) {
+        throw new Error("所选行政区无效；历史行政区已变化时请重新选择或清空");
+      }
+      const address = {
+        ...fields,
+        province_code: provinceCode,
+        city_code: cityCode,
+        district_code: districtCode,
+        province,
+        city,
+        district,
+      };
       if (editing === "new") await customersApi.createAddress({ ...address, user_id });
       else await customersApi.updateAddress(editing.id, { ...address, revision: editing.revision });
       setEditing(undefined); message.success("收货地址已保存");
@@ -73,20 +93,20 @@ export default function UserAddressesPage() {
         canDelete && <Button key="delete" danger icon={<DeleteOutlined />} disabled={!selection.length || busy} onClick={() => setTargets(selection.map(({ id, revision }) => ({ id, revision })))}>批量删除</Button>,
       ]}
       columns={[
-        { title: "所属用户", render: (_, row) => `${row.display_name || row.username}（${row.user_phone_e164 ?? row.username}）` },
+        { title: "所属用户", render: (_, row) => `${row.display_name || row.username}（${formatPhoneDisplay(row.user_phone_e164, row.username)}）` },
         { title: "收件人", dataIndex: "receiver_name" }, { title: "联系电话", dataIndex: "mobile" },
-        { title: "收货地址", ellipsis: true, render: (_, row) => `${row.province}${row.city}${row.district}${row.street_address}` },
+        { title: "收货地址", ellipsis: true, render: (_, row) => [row.province, row.city, row.district, row.street_address].filter(Boolean).join("") },
         { title: "默认", render: (_, row) => row.is_default ? "是" : "否" },
         { title: "操作", width: "1%", render: (_, row) => <Space>{canUpdate && <Button type="link" icon={<EditOutlined />} onClick={() => edit(row)}>编辑</Button>}{canDelete && <Button type="link" danger icon={<DeleteOutlined />} onClick={() => setTargets([{ id: row.id, revision: row.revision }])}>删除</Button>}</Space> },
       ]} />}
     <Modal open={!!editing} title={editing === "new" ? "新增收货地址" : "编辑收货地址"} onOk={() => void save()} onCancel={() => { if (!lock.current) setEditing(undefined); }} confirmLoading={busy} closable={!busy} keyboard={!busy} mask={{ closable: !busy }} cancelButtonProps={{ disabled: busy }} destroyOnHidden>
       {error && <Alert type="error" title={error} />}
       <Form form={form} layout="vertical" disabled={busy} initialValues={{ is_default: false }}>
-        {editing === "new" && <Form.Item name="user_id" label="所属用户" rules={[{ required: true }]}><Select showSearch={{ filterOption: false, onSearch: setUserSearch }} placeholder="输入至少两个字符，按手机号或账号查询" loading={users.isFetching} options={users.data?.items.map((user) => ({ value: user.id, label: `${user.display_name || user.username} · ${user.phone_e164 ?? user.username}` }))} /></Form.Item>}
+        {editing === "new" && <Form.Item name="user_id" label="所属用户" rules={[{ required: true }]}><Select showSearch={{ filterOption: false, onSearch: setUserSearch }} placeholder="输入至少两个字符，按手机号或账号查询" loading={users.isFetching} options={users.data?.items.map((user) => ({ value: user.id, label: `${user.display_name || user.username} · ${formatPhoneDisplay(user.phone_e164, user.username)}` }))} /></Form.Item>}
         {users.error && <Alert type="error" title={errorMessage(users.error)} />}
         <Form.Item name="receiver_name" label="收件人" rules={[{ required: true, whitespace: true }]}><Input maxLength={100} /></Form.Item>
         <Form.Item name="mobile" label="联系电话" rules={[{ required: true }, { pattern: /^\+?[0-9]{6,20}$/, message: "请输入有效联系电话" }]}><Input maxLength={21} /></Form.Item>
-        <Form.Item name="region" label="省市区" rules={[{ required: true, type: "array", len: 3, message: "请选择完整省市区" }]}><Cascader options={regions} placeholder="请选择省份、城市和区县" showSearch /></Form.Item>
+        <Form.Item name="region" label="省市区（可选）"><Cascader options={regions} placeholder="可按需选择省/市/区，简略地址可留空" showSearch changeOnSelect allowClear /></Form.Item>
         <Form.Item name="street_address" label="详细地址" rules={[{ required: true, whitespace: true }]}><Input maxLength={300} /></Form.Item>
         <Form.Item name="is_default" valuePropName="checked"><Checkbox>设为默认收货地址</Checkbox></Form.Item>
       </Form>

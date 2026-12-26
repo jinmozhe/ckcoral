@@ -7,6 +7,7 @@ import { QueryState, formatTime } from "@/components/PageFrame";
 import { customersApi } from "@/lib/api/customers";
 import { commerceApi } from "@/lib/api/commerce";
 import { errorMessage } from "@/lib/api/http";
+import { formatPhoneDisplay } from "@/lib/phone";
 
 export function UserDetailDrawer({ id, onClose }: { id?: string; onClose: () => void }) {
   const [ledger, setLedger] = useState<{ type: "points" | "wallet"; id: string }>();
@@ -23,7 +24,7 @@ export function UserDetailDrawer({ id, onClose }: { id?: string; onClose: () => 
     {data && <Space orientation="vertical" size={20} style={{ width: "100%" }}>
       <Descriptions column={2} items={[
         { key: "name", label: "用户", children: data.user.display_name || data.user.username },
-        { key: "phone", label: "已验证手机号", children: data.user.phone_e164 ?? "未绑定" },
+        { key: "phone", label: "手机号", children: formatPhoneDisplay(data.user.phone_e164) },
         { key: "id", label: "用户标识", children: <Typography.Text copyable>{data.user.id}</Typography.Text> },
         { key: "state", label: "状态", children: data.user.deleted_at ? "回收站" : data.user.is_active ? "启用" : "停用" },
       ]} />
