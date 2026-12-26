@@ -8,6 +8,7 @@ import type {
   MembershipQualificationEventRead,
   MemberLevelEventRead,
 } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import { CommerceList } from "@/components/CommerceList";
 import { PageFrame, QueryState } from "@/components/PageFrame";
 import { errorMessage } from "@/lib/api/http";
@@ -58,7 +59,7 @@ export default function MembersPage() {
     },
     { title: "来源类型", dataIndex: "source_type", key: "source_type" },
     { title: "来源/订单号", dataIndex: "order_id", key: "order_id", ellipsis: true, render: (v, r) => v ?? r.source_id },
-    { title: "记录时间", dataIndex: "created_at", key: "created_at" },
+    { title: "记录时间", dataIndex: "created_at", key: "created_at", render: (_, row) => formatDateTime(row.created_at) },
   ];
 
   const levelColumns: ColumnsType<MemberLevelEventRead> = [
@@ -76,7 +77,7 @@ export default function MembersPage() {
     },
     { title: "触发类型", dataIndex: "trigger_type", key: "trigger_type" },
     { title: "操作人", dataIndex: "operator_id", key: "operator_id", ellipsis: true, render: (v) => v || "-" },
-    { title: "更新时间", dataIndex: "created_at", key: "created_at" },
+    { title: "更新时间", dataIndex: "created_at", key: "created_at", render: (_, row) => formatDateTime(row.created_at) },
   ];
 
   return (
@@ -103,8 +104,8 @@ export default function MembersPage() {
             ),
           },
           { title: "直接推荐人", dataIndex: "inviter_id", ellipsis: true, render: (v) => v || "-" },
-          { title: "绑定时间", dataIndex: "bound_at", render: (v) => v || "-" },
-          { title: "开通时间", dataIndex: "created_at" },
+          { title: "绑定时间", dataIndex: "bound_at", render: (_, row) => formatDateTime(row.bound_at) },
+          { title: "开通时间", dataIndex: "created_at", render: (_, row) => formatDateTime(row.created_at) },
           {
             title: "资格与升降级历史",
             key: "actions",

@@ -1,4 +1,5 @@
 import type { DirectOrderRead, ExcelBatchCommitOut, OrderExcelPreviewRead } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 
 type DirectOrderStatus = DirectOrderRead["status"];
 import {
@@ -649,7 +650,7 @@ export function DirectOrdersPage() {
             <Typography.Title level={5}>状态操作历史</Typography.Title>
             <Timeline
               items={detailQuery.data.events.map((ev) => ({
-                children: `${new Date(ev.created_at).toLocaleString("zh-CN", { hour12: false })} · [${ev.operation_source}] ${ev.from_status ?? "新建"} -> ${ev.to_status}（${ev.reason}）`,
+                children: `${formatDateTime(ev.created_at)} · [${ev.operation_source}] ${ev.from_status ?? "新建"} -> ${ev.to_status}（${ev.reason}）`,
               }))}
             />
           </Space>

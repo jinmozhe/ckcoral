@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { SiteBrand } from "@/features/site";
 import { errorMessage, isSessionError } from "@/lib/api/http";
+import { formatDateTime } from "@/lib/datetime";
 import { directEngagementApi } from "./directApi";
 
 export function FeedbackBoardView({ siteProfile }: { siteProfile?: SiteProfileRead }) {
@@ -172,7 +173,7 @@ export function FeedbackBoardView({ siteProfile }: { siteProfile?: SiteProfileRe
                 {listQuery.data.items.map((item) => (
                   <li key={item.id} className="shop-list-item">
                     <div>
-                      <strong>{item.author_name}</strong> · {new Date(item.created_at).toLocaleString()}
+                      <strong>{item.author_name}</strong> · {formatDateTime(item.created_at)}
                     </div>
                     <p style={{ whiteSpace: "pre-wrap" }}>{item.content}</p>
                     {item.images.length > 0 && (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDateTime } from "@ckcoral/datetime";
 import {
   Alert,
   Button,
@@ -287,7 +288,12 @@ export default function PoliciesPage() {
     },
     { title: "最大层级", dataIndex: "max_depth", key: "max_depth", render: (d) => `${d ?? 2} 级` },
     { title: "结算延迟", dataIndex: "settle_delay_days", key: "settle_delay_days", render: (d) => `${d ?? 7} 天` },
-    { title: "生效时间", dataIndex: "activated_at", key: "activated_at", render: (v) => v || "未发布" },
+    {
+      title: "生效时间",
+      dataIndex: "activated_at",
+      key: "activated_at",
+      render: (_, row) => formatDateTime(row.activated_at, { emptyText: "未发布" }),
+    },
     {
       title: "操作",
       key: "actions",
@@ -367,7 +373,7 @@ export default function PoliciesPage() {
               {controlData?.commissions_enabled ? "全平台分佣正常开启" : "全平台分佣已全局关闭"}
             </Tag>
             <span style={{ marginLeft: 16, color: "#8c8c8c" }}>
-              版本: v{controlData?.revision} | 最近更新: {controlData?.updated_at ?? "-"}
+              版本: v{controlData?.revision} | 最近更新: {formatDateTime(controlData?.updated_at)}
             </span>
           </div>
           {canControlUpdate ? (

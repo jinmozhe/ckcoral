@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Tag, Typography } from "antd";
 import { ApartmentOutlined } from "@ant-design/icons";
 import type { MemberProfileRead } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import { CommerceList } from "@/components/CommerceList";
 import { PageFrame } from "@/components/PageFrame";
 import { commerceApi } from "@/lib/api/commerce";
@@ -50,8 +51,8 @@ export default function ReferralNetworkPage() {
             ellipsis: true,
             render: (v) => v || <Tag>无 (首层)</Tag>,
           },
-          { title: "绑定时间", dataIndex: "bound_at", render: (v) => v || "-" },
-          { title: "开通时间", dataIndex: "created_at" },
+          { title: "绑定时间", dataIndex: "bound_at", render: (_, row) => formatDateTime(row.bound_at) },
+          { title: "开通时间", dataIndex: "created_at", render: (_, row) => formatDateTime(row.created_at) },
           {
             title: "拓扑下钻",
             key: "network_drill",

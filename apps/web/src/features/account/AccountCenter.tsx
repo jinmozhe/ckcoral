@@ -11,6 +11,7 @@ import { AvatarUploader } from "@/components/uploader/ImageUploader";
 import { SiteBrand } from "@/features/site";
 import { StoreContent } from "@/features/content";
 import { errorMessage } from "@/lib/api/http";
+import { formatDateTime } from "@/lib/datetime";
 
 export function AccountCenter({ initialUser, siteProfile }: { initialUser: ConsumerUserRead; siteProfile?: SiteProfileRead }) {
   const router = useRouter();
@@ -142,7 +143,7 @@ export function AccountCenter({ initialUser, siteProfile }: { initialUser: Consu
       <div className="shop-panel"><h2>登录设备</h2>
         {sessions.isPending && <p role="status">正在读取登录设备</p>}
         {sessions.error && <p role="alert">{errorMessage(sessions.error)} <button onClick={() => void sessions.refetch()}>重试</button></p>}
-        {sessions.data?.items.map((item) => <div key={item.id} className="shop-row"><div><strong>{item.device_name ?? "登录设备"}{item.is_current ? "（当前设备）" : ""}</strong><p>{item.ip_masked} · {new Date(item.last_seen_at).toLocaleString("zh-CN")} · {{ active: "有效", expired: "已过期", revoked: "已撤销" }[item.state]}</p></div>{!item.is_current && item.state === "active" && <button disabled={busy || revocationUnknown} onClick={() => selectSessions([item.id])}>撤销登录</button>}</div>)}
+        {sessions.data?.items.map((item) => <div key={item.id} className="shop-row"><div><strong>{item.device_name ?? "登录设备"}{item.is_current ? "（当前设备）" : ""}</strong><p>{item.ip_masked} · {formatDateTime(item.last_seen_at)} · {{ active: "有效", expired: "已过期", revoked: "已撤销" }[item.state]}</p></div>{!item.is_current && item.state === "active" && <button disabled={busy || revocationUnknown} onClick={() => selectSessions([item.id])}>撤销登录</button>}</div>)}
         {sessions.data && sessions.data.items.length === 0 && <p>暂无登录设备记录</p>}
         <div className="shop-pagination"><button disabled={busy || revocationUnknown || sessions.isFetching || sessionPage <= 1} onClick={() => { setSessionPage(sessionPage - 1); selectSessions(undefined); }}>上一页</button><span>第 {sessionPage} 页</span><button disabled={busy || revocationUnknown || sessions.isFetching || !sessions.data || sessionPage >= sessions.data.total_pages} onClick={() => { setSessionPage(sessionPage + 1); selectSessions(undefined); }}>下一页</button></div>
         {!!sessions.data?.other_active_ids.length && <button disabled={busy || revocationUnknown} className="secondary-action" onClick={() => selectSessions(sessions.data.other_active_ids)}>撤销所列其他设备</button>}

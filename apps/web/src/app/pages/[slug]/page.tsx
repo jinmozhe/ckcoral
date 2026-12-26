@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { SiteBrand } from "@/features/site";
 import { fetchContentPage, fetchSiteProfile } from "@/lib/api/server";
+import { WEB_DEFAULT_TIME_ZONE, formatDateTime } from "@/lib/datetime";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function ContentPageView({ params }: { params: Promise<{ sl
           <article className="shop-panel">
             <h1>{result.page.title}</h1>
             <p className="field-hint">
-              版本：v{result.page.version} · 更新時間：{new Date(result.page.updated_at).toLocaleString("zh-HK")}
+              版本：v{result.page.version} · 更新時間：{formatDateTime(result.page.updated_at, { timeZone: WEB_DEFAULT_TIME_ZONE })}
             </p>
             <div dangerouslySetInnerHTML={{ __html: result.page.content_html }} />
           </article>

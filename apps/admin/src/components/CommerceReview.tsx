@@ -1,4 +1,5 @@
 import type { RefundRequestRead, WithdrawalRead } from "@ckcoral/api-client";
+import { formatDateTime } from "@ckcoral/datetime";
 import { CheckOutlined, CloseOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Form, Input, Space, App } from "antd";
@@ -49,7 +50,8 @@ export function CommerceReview({ resource }: { resource: "refunds" | "withdrawal
       { title: resource === "refunds" ? "订单号" : "用户", render: (_, row) => "order_id" in row ? row.order_id : row.user_id, ellipsis: true },
       { title: "金额", dataIndex: "amount" }, { title: "状态", dataIndex: "status" },
       { title: resource === "refunds" ? "退款原因" : "收款引用", render: (_, row) => "reason" in row ? row.reason : row.destination_reference, ellipsis: true },
-      { title: "审核说明", dataIndex: "review_note", ellipsis: true }, { title: "申请时间", dataIndex: "created_at" },
+      { title: "审核说明", dataIndex: "review_note", ellipsis: true },
+      { title: "申请时间", dataIndex: "created_at", render: (_, row) => formatDateTime(row.created_at) },
       { title: "操作", width: "1%", render: (_, row) => canReview && row.status === "requested" && <Space wrap={false}>
         <Button icon={<CheckOutlined />} onClick={() => setTarget({ row, approve: true })}>通过</Button>
         <Button danger icon={<CloseOutlined />} onClick={() => setTarget({ row, approve: false })}>驳回</Button>

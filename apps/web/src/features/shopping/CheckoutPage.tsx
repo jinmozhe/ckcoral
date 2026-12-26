@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { ShopFrame, ShopState } from "@/components/ShopFrame";
 import { shopApi } from "@/lib/api/commerce";
 import { ApiError, errorMessage } from "@/lib/api/http";
+import { formatDateTime } from "@/lib/datetime";
 import { webAuthApi } from "@/features/auth";
 import { isCheckoutIntent, useOperationIntent } from "@/lib/operation-intent";
 
@@ -68,7 +69,7 @@ export function CheckoutPage() {
     <div className="shop-panel"><h2>收货信息</h2>{physical ? <><select aria-label="收货地址" value={addressId ?? ""} disabled={busy || unknown} onChange={(event) => { setAddress(event.target.value); setQuote(undefined); setDraft(undefined); }}><option value="">请选择地址</option>{addresses.data?.map((item) => <option key={item.id} value={item.id}>{item.receiver_name} · {item.province}{item.city}{item.district}{item.street_address}</option>)}</select><Link href="/addresses">管理收货地址</Link></> : <p>虚拟商品无需收货地址。</p>}</div>
     <div className="shop-panel"><h2>购买商品</h2>{selected.map((item) => <p key={item.id}>{item.product_name} · {Object.values(item.specifications).join(" / ")} × {item.quantity}</p>)}{!selected.length && <p>尚未选择商品，<Link href="/cart">返回购物车</Link>。</p>}</div>
     {!unknown && <button className="secondary-action" disabled={busy || !valid || !recovery.ready} onClick={() => void preview()}>获取最新价格与运费</button>}
-    {quote && <div className="shop-panel"><p>商品金额：¥{quote.items_amount}</p><p>运费：¥{quote.freight_amount}</p><p className="product-price">合计 ¥{quote.total_amount}</p><p>报价有效至 {new Date(quote.expires_at).toLocaleString("zh-CN")}。</p><button className="primary-action" disabled={busy || unknown || new Date(quote.expires_at).getTime() <= Date.now()} onClick={() => void order()}>确认下单</button></div>}
+    {quote && <div className="shop-panel"><p>商品金额：¥{quote.items_amount}</p><p>运费：¥{quote.freight_amount}</p><p className="product-price">合计 ¥{quote.total_amount}</p><p>报价有效至 {formatDateTime(quote.expires_at)}。</p><button className="primary-action" disabled={busy || unknown || new Date(quote.expires_at).getTime() <= Date.now()} onClick={() => void order()}>确认下单</button></div>}
     {recovery.value && <><p>已有待确认的原订单请求：{recovery.value.request_id}，刷新后可继续找回。</p><button className="primary-action" disabled={busy} onClick={async () => {
       if (!recovery.value) return;
       if (lock.current) return; lock.current = true; setBusy(true);

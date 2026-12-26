@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { SiteBrand } from "@/features/site";
 import { errorMessage } from "@/lib/api/http";
+import { formatDateTime } from "@/lib/datetime";
 import { directApi } from "./api";
 
 const STATUS_LABELS: Record<DirectOrderStatus, string> = {
@@ -88,7 +89,7 @@ export function DirectOrdersView({ siteProfile }: { siteProfile?: SiteProfileRea
                 {order.currency} {order.total_amount}
               </strong>
             </p>
-            <p className="field-hint">下單時間：{new Date(order.created_at).toLocaleString("zh-HK")}</p>
+            <p className="field-hint">下單時間：{formatDateTime(order.created_at)}</p>
           </article>
         ))}
 

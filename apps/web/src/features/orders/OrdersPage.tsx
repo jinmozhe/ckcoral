@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import { ShopFrame, ShopState } from "@/components/ShopFrame";
 import { shopApi } from "@/lib/api/commerce";
 import { errorMessage } from "@/lib/api/http";
+import { formatDateTime } from "@/lib/datetime";
 import { webAuthApi } from "@/features/auth";
 import { isPaymentIntent, isRefundIntent, useOperationIntent } from "@/lib/operation-intent";
 import { OrderReviews } from "./OrderReviews";
@@ -23,7 +24,7 @@ export function OrdersPage() {
   return <ShopFrame title="我的订单">
     <ShopState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
     {query.data?.items.map((order) => <div className="shop-panel" key={order.id}>
-      <div className="shop-row"><strong>{statuses[order.display_status]}</strong><span>{new Date(order.created_at).toLocaleString("zh-CN")}</span></div>
+      <div className="shop-row"><strong>{statuses[order.display_status]}</strong><span>{formatDateTime(order.created_at)}</span></div>
       {order.items.map((item) => <p key={item.id}>{item.product_name} × {item.quantity}</p>)}
       <div className="shop-row"><p className="product-price">¥{order.total_amount}</p><Link className="primary-action" href={`/orders/${order.id}`}>查看订单</Link></div>
     </div>)}
@@ -65,7 +66,7 @@ function PaymentPanel({ order }: { order: ConsumerTradeOrderRead }) {
       <div className="shop-row"><button className="primary-action" disabled={busy || !recovery.ready || !!recovery.value || payment?.status === "succeeded"} onClick={() => void pay("native")}>微信扫码支付</button><button className="secondary-action" disabled={busy || !recovery.ready || !!recovery.value || payment?.status === "succeeded"} onClick={() => void pay("h5")}>手机浏览器支付</button></div>
       {payment?.trade_type === "native" && payment.payment_url && payment.status === "pending" && <div><p>请使用微信扫描二维码，付款后点击查询支付结果。</p><QRCodeSVG value={payment.payment_url} size={240} marginSize={4} aria-label="微信支付二维码" /></div>}
       {payment?.trade_type === "h5" && payment.payment_url && payment.status === "pending" && <a className="primary-action" href={payment.payment_url} referrerPolicy="origin">打开微信付款</a>}
-      {payment?.payment_url_expires_at && <p>付款链接截止：{new Date(payment.payment_url_expires_at).toLocaleString("zh-CN")}。链接到期后请先查询原交易。</p>}
+      {payment?.payment_url_expires_at && <p>付款链接截止：{formatDateTime(payment.payment_url_expires_at)}。链接到期后请先查询原交易。</p>}
       {payment && <p role="status">{payment.status === "succeeded" ? "付款已确认" : payment.status === "unknown" ? "渠道结果尚未确认，请查询原交易。" : payment.status === "closed" ? "支付已关闭" : payment.unavailable_reason ?? "支付意图已创建，请完成付款并查询结果。"}</p>}
       <button disabled={busy} className="secondary-action" onClick={async () => {
         if (lock.current) return; lock.current = true; setBusy(true); setError("");

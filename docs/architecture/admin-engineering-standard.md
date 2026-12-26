@@ -69,6 +69,8 @@ ProComponents 是提高标准管理场景效率的首选，不是形式上的强
 
 **富文本编辑器规范**：Admin 内所有存储 HTML 的文本字段（品牌描述、商品说明、分类简述等）统一使用 `RichTextEditor` 组件。工具栏固定为简洁模式：加粗、斜体、下划线、有序/无序列表、文字颜色（18 色色块面板）、清除格式；不开启代码块、引用块、分割线等复杂扩展。组件通过标准受控 `value`/`onChange` 与 Ant Design `Form.Item` 对接，输出 HTML 字符串。列表/表格中显示该字段时，必须调用 `src/lib/text.ts` 的 `plainTextPreview(html, 150)` 去标签并截取前 150 字符，不得直接渲染或展示原始 HTML。
 
+**标准时间展示规范**：数据库与后端统一保存并返回标准 ISO 8601 UTC 时间；Admin 与消费者 Web 共用共享包 `@ckcoral/datetime` 提供的 `formatDateTime`（Admin 内亦可通过 `PageFrame` 导出的 `formatTime` 复用），将所有页面、表格列与详情中的时间统一格式化为 `YYYY-MM-DD HH:mm:ss`（24 小时制补零）。禁止在页面中直接裸出原始 ISO 字符串，禁止散落手写 `toLocaleString` 或局部重复实现时间格式化。
+
 标准列表使用 `ProTable` 时，空数据展示以 `ProTable` 内建空态为唯一来源。页面外层 `QueryState` 只负责加载、失败和重试，不传 `empty`，也不额外渲染 Ant Design `Empty`，避免同一请求产生两个“暂无数据”。未使用 `ProTable` 的列表、抽屉和面板继续由 `QueryState empty` 或 Ant Design `Empty` 提供空态。
 
 管理端保持紧凑、可扫描和适合重复操作。所有 Ant Design `Table` 或 `ProTable` 表格的表头和单元格统一设置 `white-space: nowrap`，优先通过 `onHeaderCell`、`onCell` 或 Admin 公共表格样式实现，避免空数据或列宽自适应时出现换行；长文本通过列宽、Tooltip 或明确的溢出处理解决。存在操作列时沿用现有 `width: "1%"` 和按钮布局，并保持表头、单元格及按钮容器单行。标准桌面列表保持弹性宽度，不在全局 `.ant-table-container` 上覆盖 `overflow`；真实宽表和窄屏横向溢出由具体 `Table` 或 `ProTable` 的 `scroll.x` 管理，避免重复滚动容器和异常纵向滚动条。危险操作必须有清晰文案、Loading 和失败恢复；删除与移除按下节统一二次确认。图标按钮使用 Ant Design Icons，并为不熟悉的图标提供 Tooltip。

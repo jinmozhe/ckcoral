@@ -22,6 +22,10 @@
   - 扩展 `member_level_conditions` 与 `membership_qualification_events` 支持 `purchase_count`（购买数量）指标；直购当面成交确认时自动记录成交商品总件数并参与等级自动评估。
   - `GET /api/v1/admin/member-levels` 批量预加载关联条件，新增 `POST/PUT /api/v1/admin/member-levels/{level_id}/configure` 单事务一站式配置接口。
   - 管理端 `MemberLevelsPage` 取消割裂双 TAB，改为单表总览（等级名称、消费方式、消费金额 HKD、折扣优惠、购买数量、所需积分、其他条件与状态）+ 单弹窗一站式编辑 + 行级“全部条件”高级抽屉。
+- 统一全栈标准时间存储、返回与前端格式化规范：
+  - 后端数据库异步引擎连接显式锁定会话 `timezone=UTC`，新增 `app/core/datetime_utils.py`（`utc_now`、`ensure_utc`、`format_utc_iso`、`UTCDateTime`），并收口微信对账解析与请求元数据日志为标准 UTC ISO 8601（`Z` 结尾）。
+  - 新增零依赖共享包 `packages/datetime`（`@ckcoral/datetime`），统一提供 `formatDateTime`（固定输出 `YYYY-MM-DD HH:mm:ss`）及表单本地时间转换函数；同步更新 `apps/admin/Dockerfile` workspace 清单。
+  - 收口管理端全部 19 处与消费者 Web 全部 9 处时间展示（含 SSR 默认时区保护），清零原始 ISO 裸出与散落 `toLocaleString` 调用。
 
 ### Changed
 

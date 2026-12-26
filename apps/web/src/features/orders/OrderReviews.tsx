@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import type { ConsumerTradeOrderRead, ProductReviewRead } from "@ckcoral/api-client";
 import { errorMessage, webRequest } from "@/lib/api/http";
+import { formatDateTime } from "@/lib/datetime";
 
 function ReviewEditor({ item, name, refresh }: { item: ConsumerTradeOrderRead["item_reviews"][number]; name: string; refresh: () => Promise<unknown> }) {
   const [rating, setRating] = useState(5);
@@ -20,7 +21,7 @@ function ReviewEditor({ item, name, refresh }: { item: ConsumerTradeOrderRead["i
     } catch (caught) { setError(`${errorMessage(caught)}。请查询原评价结果，勿重复提交。`); }
     finally { await refresh(); lock.current = false; setBusy(false); }
   }
-  if (item.review) return <div><h3>{name}</h3><p>{item.review.rating} / 5 星 · {new Date(item.review.published_at).toLocaleString("zh-CN")}</p><p>{item.review.content || "未填写文字评价"}</p></div>;
+  if (item.review) return <div><h3>{name}</h3><p>{item.review.rating} / 5 星 · {formatDateTime(item.review.published_at)}</p><p>{item.review.content || "未填写文字评价"}</p></div>;
   if (!item.can_review) return null;
   return <div className="shop-panel"><h3>评价：{name}</h3>
     <label>评分<select value={rating} disabled={busy || submitted || confirm} onChange={(event) => setRating(Number(event.target.value))}>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value} 星</option>)}</select></label>

@@ -1,9 +1,10 @@
 import csv
 import io
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
+from app.core.datetime_utils import format_utc_iso
 from app.domains.lifecycle import ReconciliationRecordCreate
 from app.services.wechat_pay_client import PayProtocolError, payload_hash
 
@@ -45,9 +46,12 @@ def parse_bill(
             if not amount.is_finite() or amount <= 0 or amount != amount.quantize(Decimal("0.01")):
                 raise ValueError("invalid bill amount")
             reference = values["微信订单号" if kind == "SUCCESS" else "微信退款单号"]
-            occurred_at = datetime.strptime(
-                values["交易时间" if kind == "SUCCESS" else "退款成功时间"], "%Y-%m-%d %H:%M:%S"
-            ).replace(tzinfo=timezone(timedelta(hours=8)))
+            # 微信账单时间为北京时间（UTC+8），解析后立即转换为标准 UTC 存储
+            occurred_at = (
+                datetime.strptime(values["交易时间" if kind == "SUCCESS" else "退款成功时间"], "%Y-%m-%d %H:%M:%S")
+                .replace(tzinfo=timezone(timedelta(hours=8)))
+                .astimezone(UTC)
+            )
             # Refund rows can recur on later bills. Hash immutable funds facts, not changing settlement columns.
             facts = {
                 key: values[key]
@@ -60,7 +64,7 @@ def parse_bill(
                     "订单金额",
                 )
             }
-            facts.update({"reference": reference, "amount": str(amount), "occurred_at": occurred_at.isoformat()})
+            facts.update({"reference": reference, "amount": str(amount), "occurred_at": format_utc_iso(occurred_at)})
             results.append(
                 ReconciliationRecordCreate(
                     channel="wechat",
