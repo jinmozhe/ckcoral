@@ -135,6 +135,9 @@ class PointsAccountRead(MembershipInput):
     model_config = ConfigDict(from_attributes=True)
     id: UUID
     user_id: UUID
+    username: str | None = Field(default=None, description="用户账号")
+    display_name: str | None = Field(default=None, description="用户显示名称")
+    phone_e164: str | None = Field(default=None, description="用户手机号（E.164）")
     available_points: int
     frozen_points: int
     debt_points: int

@@ -5135,6 +5135,63 @@
             }
           },
           {
+            "name": "province_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按省份行政编码筛选",
+              "title": "Province Code"
+            },
+            "description": "按省份行政编码筛选"
+          },
+          {
+            "name": "city_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按城市行政编码筛选",
+              "title": "City Code"
+            },
+            "description": "按城市行政编码筛选"
+          },
+          {
+            "name": "district_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{6}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "按区县行政编码筛选",
+              "title": "District Code"
+            },
+            "description": "按区县行政编码筛选"
+          },
+          {
             "name": "ckcoral_admin_access",
             "in": "cookie",
             "required": false,
@@ -39227,6 +39284,42 @@
             "format": "uuid",
             "title": "User Id",
             "description": "用户标识"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username",
+            "description": "用户账号"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name",
+            "description": "用户显示名称"
+          },
+          "phone_e164": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone E164",
+            "description": "用户手机号（E.164）"
           },
           "available_points": {
             "type": "integer",

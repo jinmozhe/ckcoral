@@ -3,7 +3,7 @@ from uuid import UUID
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import PointsAccount, PointsLedger
+from app.db.models import PointsAccount, PointsLedger, User
 
 
 class PointsRepository:
@@ -62,12 +62,23 @@ class PointsRepository:
             or 0
         )
 
-    async def account_page(self, page: int, page_size: int) -> tuple[list[PointsAccount], int]:
+    async def account_page(
+        self, page: int, page_size: int
+    ) -> tuple[list[tuple[PointsAccount, str | None, str | None, str | None]], int]:
+        # 管理端积分账户只读列表查询：按主键倒序分页并补充所属用户展示字段。
         total = int(await self.session.scalar(select(func.count()).select_from(PointsAccount)) or 0)
-        rows = await self.session.scalars(
-            select(PointsAccount).order_by(PointsAccount.id.desc()).offset((page - 1) * page_size).limit(page_size)
-        )
-        return list(rows), total
+        rows = (
+            await self.session.execute(
+                select(PointsAccount, User.username, User.display_name, User.phone_e164)
+                .outerjoin(User, User.id == PointsAccount.user_id)
+                .order_by(PointsAccount.id.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
+        ).all()
+        return [
+            (account, username, display_name, phone_e164) for account, username, display_name, phone_e164 in rows
+        ], total
 
     async def ledger_page(self, account_id: UUID, page: int, page_size: int) -> tuple[list[PointsLedger], int]:
         predicate = PointsLedger.account_id == account_id

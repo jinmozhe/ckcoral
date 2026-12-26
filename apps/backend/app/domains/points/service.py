@@ -40,7 +40,19 @@ class PointsService:
     async def accounts(self, page: int, page_size: int) -> PageResult[PointsAccountRead]:
         rows, total = await self._repository.account_page(page, page_size)
         return PageResult[PointsAccountRead].create(
-            items=[PointsAccountRead.model_validate(row) for row in rows], total=total, page=page, page_size=page_size
+            items=[
+                PointsAccountRead.model_validate(account).model_copy(
+                    update={
+                        "username": username,
+                        "display_name": display_name,
+                        "phone_e164": phone_e164,
+                    }
+                )
+                for account, username, display_name, phone_e164 in rows
+            ],
+            total=total,
+            page=page,
+            page_size=page_size,
         )
 
     async def initialize_account_in_open_transaction(self, user_id: UUID) -> None:

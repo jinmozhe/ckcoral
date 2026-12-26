@@ -79,7 +79,7 @@ function OrderDetail({ id, close }: { id: string; close: () => void }) {
 
 export function OrdersPage() {
   const [detail, setDetail] = useState<string>();
-  return <PageFrame title="订单履约" description="查看订单快照、履约状态并执行受权限保护的发货或虚拟交付。">
+  return <PageFrame title="订单管理" description="查看订单快照、履约状态并执行受权限保护的发货或虚拟交付。">
     <CommerceList resource="orders" title="订单" load={commerceApi.orders} fields={[
       { name: "record_id", label: "订单号" }, { name: "user_id", label: "用户" },
       { name: "status", label: "状态", options: [{ label: "待付款", value: "pending_payment" }, { label: "已付款", value: "paid" }, { label: "已取消", value: "cancelled" }] },

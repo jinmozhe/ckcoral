@@ -10,7 +10,6 @@ import {
   Select,
   Space,
   Table,
-  Tag,
   Typography,
   App,
 } from "antd";
@@ -19,17 +18,25 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnsType } from "antd/es/table";
 import type {
   PointsAccountRead,
-  PointsLedgerRead,
   PointsManualAdjustment,
 } from "@ckcoral/api-client";
 import { formatDateTime } from "@ckcoral/datetime";
 import { PageFrame, QueryState } from "@/components/PageFrame";
+import { PointsLedgerTable } from "@/components/PointsLedgerTable";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { canAccess, useCurrentAdmin } from "@/lib/auth-context";
 import { commerceApi } from "@/lib/api/commerce";
 import { adminApi } from "@/lib/api/admin";
 import { formatPhoneDisplay } from "@/lib/phone";
 import { RichTextEditor } from "@/components/RichTextEditor";
+
+/** 格式化积分账户所属用户的展示文本（先显示手机号，后显示用户名，不显示用户 ID）。 */
+function formatAccountUser(account?: PointsAccountRead | null): string {
+  if (!account) return "-";
+  const phoneLabel = formatPhoneDisplay(account.phone_e164);
+  const userLabel = account.username || account.display_name || "未知用户";
+  return `${phoneLabel}（${userLabel}）`;
+}
 
 export default function PointsPage() {
   const { message } = App.useApp();
@@ -97,7 +104,12 @@ export default function PointsPage() {
   });
 
   const columns: ColumnsType<PointsAccountRead> = [
-    { title: "用户标识 (User ID)", dataIndex: "user_id", key: "user_id", ellipsis: true },
+    {
+      title: "用户标识",
+      key: "user",
+      ellipsis: true,
+      render: (_, row) => formatAccountUser(row),
+    },
     {
       title: "可用积分",
       dataIndex: "available_points",
@@ -155,57 +167,6 @@ export default function PointsPage() {
     },
   ];
 
-  const ledgerColumns: ColumnsType<PointsLedgerRead> = [
-    {
-      title: "条目类型",
-      dataIndex: "entry_type",
-      key: "entry_type",
-      render: (t) => <Tag color="blue">{t}</Tag>,
-    },
-    {
-      title: "可用变动",
-      dataIndex: "available_delta",
-      key: "available_delta",
-      render: (v: number) => {
-        if (v > 0) return <Typography.Text type="success">+{v}</Typography.Text>;
-        if (v < 0) return <Typography.Text type="danger">{v}</Typography.Text>;
-        return <span>0</span>;
-      },
-    },
-    {
-      title: "冻结变动",
-      dataIndex: "frozen_delta",
-      key: "frozen_delta",
-      render: (v: number) => {
-        if (v === 0) return "-";
-        return <Typography.Text type="warning">{v > 0 ? `+${v}` : v}</Typography.Text>;
-      },
-    },
-    {
-      title: "欠额变动",
-      dataIndex: "debt_delta",
-      key: "debt_delta",
-      render: (v: number) => {
-        if (v === 0) return "-";
-        return <Typography.Text type="danger">{v > 0 ? `+${v}` : v}</Typography.Text>;
-      },
-    },
-    {
-      title: "来源信息",
-      key: "source",
-      render: (_, r) => <span>{r.source_type}: {r.source_id.slice(0, 8)}...</span>,
-    },
-    {
-      title: "冲销原流水",
-      dataIndex: "reverses_ledger_id",
-      key: "reverses_ledger_id",
-      ellipsis: true,
-      render: (v) => v || "-",
-    },
-    { title: "说明备注", dataIndex: "note", key: "note", ellipsis: true, render: (v) => v || "-" },
-    { title: "发生时间", dataIndex: "created_at", key: "created_at", render: (_, row) => formatDateTime(row.created_at) },
-  ];
-
   return (
     <PageFrame
       title="积分管理"
@@ -257,33 +218,23 @@ export default function PointsPage() {
       <Drawer
         title={
           <Typography.Text strong>
-            积分不可变流水 - 用户 {selectedAccount?.user_id}
+            积分不可变流水 - 用户 {formatAccountUser(selectedAccount)}
           </Typography.Text>
         }
         open={Boolean(selectedAccount)}
         onClose={() => setSelectedAccount(null)}
-        size={800}
+        styles={{ wrapper: { width: "min(1080px, 92vw)" } }}
       >
         <QueryState loading={false} error={ledgersError?.message} onRetry={() => void reloadLedgers()} />
-        {!ledgersError && <Table<PointsLedgerRead>
-          rowKey="id"
-          loading={ledgersLoading}
-          dataSource={ledgersData?.items ?? []}
-          columns={ledgerColumns.map((col) => ({
-            ...col,
-            onHeaderCell: () => ({ style: { whiteSpace: "nowrap" } }),
-            onCell: () => ({ style: { whiteSpace: "nowrap" } }),
-          }))}
-          scroll={{ x: "max-content" }}
-          pagination={{
-            current: ledgerPage,
-            pageSize: 20,
-            showSizeChanger: false,
-            total: ledgersData?.total ?? 0,
-            onChange: (p) => setLedgerPage(p),
-            showTotal: (total) => `共 ${total} 条积分流水`,
-          }}
-        />}
+        {!ledgersError && (
+          <PointsLedgerTable
+            items={ledgersData?.items ?? []}
+            loading={ledgersLoading}
+            page={ledgerPage}
+            total={ledgersData?.total ?? 0}
+            onPageChange={(nextPage) => setLedgerPage(nextPage)}
+          />
+        )}
       </Drawer>
 
       {/* Adjust Points Modal */}

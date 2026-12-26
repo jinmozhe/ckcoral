@@ -37,8 +37,22 @@ async def addresses(
     page_size: int = Query(default=20, ge=1, le=100),
     user_id: UUID | None = None,
     search: str | None = Query(default=None, max_length=100),
+    province_code: str | None = Query(default=None, pattern=r"^[0-9]{6}$", description="按省份行政编码筛选"),
+    city_code: str | None = Query(default=None, pattern=r"^[0-9]{6}$", description="按城市行政编码筛选"),
+    district_code: str | None = Query(default=None, pattern=r"^[0-9]{6}$", description="按区县行政编码筛选"),
 ) -> ResponseModel[PageResult[AdminAddressRead]]:
-    return success_response(data=await service.page(page, page_size, user_id, search), request_id=current_request_id())
+    return success_response(
+        data=await service.page(
+            page,
+            page_size,
+            user_id,
+            search,
+            province_code=province_code,
+            city_code=city_code,
+            district_code=district_code,
+        ),
+        request_id=current_request_id(),
+    )
 
 
 @router.post(

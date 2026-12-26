@@ -12026,6 +12026,24 @@ export type PointsAccountRead = {
      */
     user_id: string;
     /**
+     * Username
+     *
+     * 用户账号
+     */
+    username?: string | null;
+    /**
+     * Display Name
+     *
+     * 用户显示名称
+     */
+    display_name?: string | null;
+    /**
+     * Phone E164
+     *
+     * 用户手机号（E.164）
+     */
+    phone_e164?: string | null;
+    /**
      * Available Points
      *
      * 当前业务字段，具体语义由所属请求或响应模型定义
@@ -23438,6 +23456,24 @@ export type AddressesApiV1AdminUserAddressesGetData = {
          * Search
          */
         search?: string | null;
+        /**
+         * Province Code
+         *
+         * 按省份行政编码筛选
+         */
+        province_code?: string | null;
+        /**
+         * City Code
+         *
+         * 按城市行政编码筛选
+         */
+        city_code?: string | null;
+        /**
+         * District Code
+         *
+         * 按区县行政编码筛选
+         */
+        district_code?: string | null;
     };
     url: '/api/v1/admin/user-addresses';
 };
