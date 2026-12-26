@@ -198,8 +198,17 @@ class ProductService(SpecificationService):
             raise AppException(status_code=404, code=ErrorCode.PRODUCT_NOT_FOUND, message="商品不存在")
         return row
 
-    async def read(self, product_id: UUID) -> ProductRead:
+    async def read(
+        self,
+        product_id: UUID,
+        *,
+        cover: tuple[str, str | None, str | None] | None = None,
+        cover_loaded: bool = False,
+    ) -> ProductRead:
         row = await self._get(product_id)
+        if not cover_loaded:
+            cover = (await self.repository.cover_images_for_products([row.id])).get(row.id)
+        cover_image_url, cover_detail_url, cover_thumb_url = cover if cover is not None else (None, None, None)
         return ProductRead(
             id=row.id,
             name=row.name,
@@ -212,6 +221,9 @@ class ProductService(SpecificationService):
             status=cast(Literal["draft", "on_sale", "off_sale"], row.status),
             revision=row.revision,
             image_asset_ids=await self.repository.image_ids(row.id),
+            cover_image_url=cover_image_url,
+            cover_detail_url=cover_detail_url,
+            cover_thumb_url=cover_thumb_url,
             is_home_recommended=row.is_home_recommended,
             home_recommend_sort=row.home_recommend_sort,
             skus=await self._sku_reads(row.id),
@@ -234,6 +246,7 @@ class ProductService(SpecificationService):
             ProductImageRead(
                 asset_id=asset.id,
                 url=asset.url,
+                detail_url=asset.detail_url,
                 thumb_url=asset.thumb_url,
                 original_name=asset.original_name,
                 file_size=asset.file_size,
@@ -344,8 +357,9 @@ class ProductService(SpecificationService):
             product_type=product_type,
             is_home_recommended=is_home_recommended,
         )
+        covers = await self.repository.cover_images_for_products([row.id for row in rows])
         return PageResult[ProductRead].create(
-            items=[await self.read(row.id) for row in rows],
+            items=[await self.read(row.id, cover=covers.get(row.id), cover_loaded=True) for row in rows],
             page=page,
             page_size=page_size,
             total=total,

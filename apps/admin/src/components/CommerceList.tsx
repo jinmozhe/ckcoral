@@ -1,7 +1,7 @@
 import { DownloadOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import type { ProColumns } from "@ant-design/pro-components";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Form, Input, Select, Space, App } from "antd";
+import { Alert, Button, DatePicker, Form, Input, Select, Space, App, type GetProps } from "antd";
 import { useRef, useState, type Key, type ReactNode } from "react";
 
 import { ResourceTable } from "./ResourceTable";
@@ -9,10 +9,31 @@ import { canAccess, useCurrentAdmin } from "@/lib/auth-context";
 import { commerceApi, type CommerceFilters, type CommerceResource } from "@/lib/api/commerce";
 import { errorMessage } from "@/lib/api/http";
 
-export type CommerceFilterField = {
-  name: keyof CommerceFilters; label: string;
-  options?: { label: string; value: string }[];
-};
+type RangePickerValue = GetProps<typeof DatePicker.RangePicker>["value"];
+type StringCommerceFilterKey = {
+  [K in keyof CommerceFilters]-?: string extends NonNullable<CommerceFilters[K]> ? K : never;
+}[keyof CommerceFilters];
+
+export type CommerceFilterField =
+  | {
+      kind?: "text" | "select";
+      name: keyof CommerceFilters;
+      label: string;
+      options?: { label: string; value: string }[];
+      width?: number | string;
+      placeholder?: string;
+      pattern?: RegExp;
+      patternMessage?: string;
+    }
+  | {
+      kind: "dateRange";
+      name: string;
+      label: string;
+      startName: StringCommerceFilterKey;
+      endName: StringCommerceFilterKey;
+      placeholder?: [string, string];
+      width?: number | string;
+    };
 
 export function CommerceList<T extends object>({ resource, title, load, columns, fields, rowKey = "id", toolbar = [], fixedFilters = {} }: {
   resource: CommerceResource; title: string; load: (filters: CommerceFilters) => Promise<{ items: T[]; total: number }>;
@@ -28,7 +49,7 @@ export function CommerceList<T extends object>({ resource, title, load, columns,
   const permission = permissionMap[resource] ?? resource;
   const allowed = canAccess(admin, `${permission}:read`);
   const canExport = canAccess(admin, `${permission}:export`);
-  const [form] = Form.useForm<CommerceFilters>();
+  const [form] = Form.useForm<Record<string, unknown>>();
   const [filters, setFilters] = useState<CommerceFilters>({ page: 1, page_size: 20 });
   const [keys, setKeys] = useState<Key[]>([]);
   const [busy, setBusy] = useState(false);
@@ -37,6 +58,25 @@ export function CommerceList<T extends object>({ resource, title, load, columns,
   const requestFilters = { ...filters, ...fixedFilters };
   const query = useQuery({ queryKey: [`commerce-${resource}`, requestFilters], queryFn: () => load(requestFilters), enabled: allowed });
   const change = (next: CommerceFilters) => { setKeys([]); setExportError(undefined); setFilters(next); };
+  const handleFinish = (values: Record<string, unknown>) => {
+    const next: CommerceFilters = { page: 1, page_size: 20 };
+    for (const field of fields) {
+      if (field.kind === "dateRange") {
+        const range = values[field.name] as RangePickerValue | undefined;
+        const start = range?.[0];
+        const end = range?.[1];
+        if (start) next[field.startName] = start.startOf("day").toISOString();
+        if (end) next[field.endName] = end.endOf("day").toISOString();
+      } else {
+        const raw = values[field.name];
+        const normalized = typeof raw === "string" ? raw.trim() : raw;
+        if (normalized !== undefined && normalized !== null && normalized !== "") {
+          (next as Record<string, unknown>)[field.name] = normalized;
+        }
+      }
+    }
+    change(next);
+  };
   const download = async () => {
     if (lock.current) return;
     lock.current = true; setBusy(true); setExportError(undefined);
@@ -56,11 +96,49 @@ export function CommerceList<T extends object>({ resource, title, load, columns,
   };
   if (!allowed) return <Alert type="warning" title={`无权查看${title}`} />;
   return <>
-    <Form form={form} layout="inline" disabled={busy} className="commerce-filter-form" onFinish={(values) => change({ ...values, page: 1, page_size: 20 })}>
-      {fields.map((field) => <Form.Item key={field.name} name={field.name} label={field.label}
-        rules={field.name.endsWith("_id") ? [{ pattern: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, message: "请输入完整 UUID" }] : undefined}>
-        {field.options ? <Select allowClear style={{ width: 150 }} options={field.options} /> : <Input allowClear style={{ width: 220 }} />}
-      </Form.Item>)}
+    <Form form={form} layout="inline" disabled={busy} className="commerce-filter-form" onFinish={handleFinish}>
+      {fields.map((field) => {
+        if (field.kind === "dateRange") {
+          return (
+            <Form.Item
+              key={field.name}
+              name={field.name}
+              label={field.label}
+              rules={[
+                {
+                  validator: async (_, val: RangePickerValue | undefined) => {
+                    const start = val?.[0];
+                    const end = val?.[1];
+                    if (start && end && start.startOf("day").valueOf() > end.startOf("day").valueOf()) {
+                      throw new Error("结束日期不能早于开始日期");
+                    }
+                  },
+                },
+              ]}
+            >
+              <DatePicker.RangePicker
+                format="YYYY-MM-DD"
+                allowClear
+                allowEmpty={[true, true]}
+                placeholder={field.placeholder ?? ["开始日期", "结束日期"]}
+                style={{ width: field.width ?? 240, maxWidth: "100%" }}
+              />
+            </Form.Item>
+          );
+        }
+        const rules = field.pattern
+          ? [{ pattern: field.pattern, message: field.patternMessage ?? "格式不正确" }]
+          : field.name.endsWith("_id")
+            ? [{ pattern: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, message: "请输入完整 UUID" }]
+            : undefined;
+        return (
+          <Form.Item key={field.name} name={field.name} label={field.label} rules={rules}>
+            {field.options
+              ? <Select allowClear popupMatchSelectWidth={false} placeholder={field.placeholder} style={{ width: field.width ?? 150 }} options={field.options} />
+              : <Input allowClear placeholder={field.placeholder} style={{ width: field.width ?? 220 }} />}
+          </Form.Item>
+        );
+      })}
       <Space><Button htmlType="submit" type="primary" icon={<SearchOutlined />}>查询</Button><Button icon={<ReloadOutlined />} onClick={() => { form.resetFields(); change({ page: 1, page_size: 20 }); }}>重置</Button></Space>
     </Form>
     {exportError && <Alert type="error" showIcon title={exportError} className="mb-12" />}

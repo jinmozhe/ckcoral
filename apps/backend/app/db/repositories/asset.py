@@ -21,7 +21,13 @@ class AssetRepository:
         return (await self._session.execute(statement)).scalar_one_or_none()
 
     async def get_by_file_key(self, file_key: str, *, for_update: bool = False) -> Asset | None:
-        statement = select(Asset).where(or_(Asset.file_key == file_key, Asset.thumb_file_key == file_key))
+        statement = select(Asset).where(
+            or_(
+                Asset.file_key == file_key,
+                Asset.detail_file_key == file_key,
+                Asset.thumb_file_key == file_key,
+            )
+        )
         if for_update:
             statement = statement.with_for_update().execution_options(populate_existing=True)
         return (await self._session.execute(statement)).scalar_one_or_none()
@@ -48,15 +54,21 @@ class AssetRepository:
         self,
         *,
         uploader_type: str,
-        uploader_id: uuid.UUID,
+        uploader_id: uuid.UUID | None,
         scene: str,
         file_hash: str,
     ) -> Asset | None:
-        statement = select(Asset).where(
-            Asset.uploader_type == uploader_type,
-            Asset.uploader_id == uploader_id,
-            Asset.scene == scene,
-            Asset.file_hash == file_hash,
+        uploader_filter = Asset.uploader_id.is_(None) if uploader_id is None else Asset.uploader_id == uploader_id
+        statement = (
+            select(Asset)
+            .where(
+                Asset.uploader_type == uploader_type,
+                uploader_filter,
+                Asset.scene == scene,
+                Asset.file_hash == file_hash,
+            )
+            .order_by(Asset.id.asc())
+            .limit(1)
         )
         return (await self._session.execute(statement)).scalar_one_or_none()
 

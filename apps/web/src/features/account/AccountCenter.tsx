@@ -69,7 +69,6 @@ export function AccountCenter({ initialUser, siteProfile }: { initialUser: Consu
       <nav className="shop-row">
         <Link href="/direct/member">會員直購摘要與積分明細</Link>
         <Link href="/direct/orders">我的直購訂單</Link>
-        <Link href="/feedback">交易反饋板</Link>
         <Link href="/help">幫助與聯繫客服</Link>
       </nav>
       <StoreContent placement="mine" />

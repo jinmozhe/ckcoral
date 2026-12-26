@@ -219,6 +219,7 @@ class DirectCommerceService:
                     market_price=primary_sku.market_price if primary_sku else None,
                     currency="HKD",
                     thumb_url=(cover_asset.thumb_url or cover_asset.url) if cover_asset else None,
+                    detail_image_url=(cover_asset.detail_url or cover_asset.url) if cover_asset else None,
                     original_image_url=cover_asset.url if cover_asset else None,
                     has_video=video_asset is not None,
                     video_url=video_asset.url if video_asset else None,
@@ -318,6 +319,7 @@ class DirectCommerceService:
             DirectProductGalleryItem(
                 asset_id=item.asset_id,
                 url=assets[item.asset_id].url,
+                detail_url=assets[item.asset_id].detail_url or assets[item.asset_id].url,
                 thumb_url=assets[item.asset_id].thumb_url or assets[item.asset_id].url,
             )
             for item in img_rows

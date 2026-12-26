@@ -24,9 +24,11 @@ class ReadService:
     def __init__(self):
         self.order_id = new_uuid7()
         self.calls = 0
+        self.last_filters = None
 
     async def page(self, resource, schema, filters):
         self.calls += 1
+        self.last_filters = filters
         return PageResult[schema].create(items=[], total=0, page=filters.page, page_size=filters.page_size)
 
     async def admin_page(self, page, page_size):
@@ -126,3 +128,55 @@ async def test_management_list_rejects_unbounded_page_size():
         response = await client.get("/api/v1/admin/orders?page_size=101")
     assert response.status_code == 422
     assert service.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_management_orders_validates_created_time_range():
+    app = create_app(Settings.model_construct(log_file_enabled=False))
+    service = ReadService()
+    app.dependency_overrides[get_commerce_reporting_service] = lambda: service
+    app.dependency_overrides[get_current_admin] = lambda: SimpleNamespace(permissions=frozenset({"orders:read"}))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
+        ok = await client.get(
+            "/api/v1/admin/orders",
+            params={
+                "created_from": "2026-12-01T00:00:00+08:00",
+                "created_to": "2026-12-26T23:59:59+08:00",
+            },
+        )
+        assert ok.status_code == 200
+        assert service.calls == 1
+        assert service.last_filters is not None
+        assert service.last_filters.created_from == datetime(2026, 11, 30, 16, 0, 0, tzinfo=UTC)
+        assert service.last_filters.created_to == datetime(2026, 12, 26, 15, 59, 59, tzinfo=UTC)
+
+        reversed_range = await client.get(
+            "/api/v1/admin/orders",
+            params={
+                "created_from": "2026-12-26T12:00:00Z",
+                "created_to": "2026-12-26T11:59:59Z",
+            },
+        )
+        assert reversed_range.status_code == 422
+
+        naive_time = await client.get(
+            "/api/v1/admin/orders",
+            params={"created_from": "2026-12-26T10:00:00"},
+        )
+        assert naive_time.status_code == 422
+
+        by_user_and_phone = await client.get(
+            "/api/v1/admin/orders",
+            params={"username": "  alice  ", "phone": " 61234567 "},
+        )
+        assert by_user_and_phone.status_code == 200
+        assert service.last_filters is not None
+        assert service.last_filters.username == "alice"
+        assert service.last_filters.phone == "61234567"
+
+        prefixed_phone = await client.get(
+            "/api/v1/admin/orders",
+            params={"phone": "+85261234567"},
+        )
+        assert prefixed_phone.status_code == 422
+    assert service.calls == 2

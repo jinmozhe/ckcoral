@@ -64,7 +64,7 @@ export function ProductImageGallery({ initialImages, detail = false, onChange, o
     });
   };
   const fromAsset = (asset: AssetRead): ProductImageRead => ({
-    asset_id: asset.id, url: asset.url, original_name: asset.original_name, file_size: asset.file_size,
+    asset_id: asset.id, url: asset.url, detail_url: asset.detail_url, original_name: asset.original_name, file_size: asset.file_size,
     width: asset.width, height: asset.height, frame_count: asset.frame_count, thumb_url: asset.thumb_url,
   });
 
@@ -173,7 +173,16 @@ export function ProductImageGallery({ initialImages, detail = false, onChange, o
           <Checkbox aria-label={"选择" + label + "第" + (index + 1) + "张"} checked={selected.includes(entry.key)} disabled={busy}
             onChange={(event) => setSelected(event.target.checked ? [...selected, entry.key] : selected.filter((key) => key !== entry.key))} />
           <Tag>{!detail && index === 0 ? "主图" : index + 1}</Tag>
-          {entry.status === "ready" && <Image src={entry.image.url} alt={entry.image.original_name} width={64} height={64} style={{ objectFit: "contain" }} />}
+          {entry.status === "ready" && (
+            <Image
+              src={entry.image.thumb_url ?? entry.image.detail_url ?? entry.image.url}
+              preview={{ src: entry.image.detail_url ?? entry.image.url }}
+              alt={entry.image.original_name}
+              width={64}
+              height={64}
+              style={{ objectFit: "contain" }}
+            />
+          )}
           <div style={{ flex: "1 1 180px", minWidth: 0, overflowWrap: "anywhere" }}>
             <Typography.Text>{entry.status === "ready" ? entry.image.original_name : entry.file.name}</Typography.Text>
             <div><Typography.Text type={entry.status === "error" ? "danger" : "secondary"}>
@@ -214,7 +223,14 @@ export function ProductImageGallery({ initialImages, detail = false, onChange, o
           return <Flex key={asset.id} align="center" gap={8} style={{ minWidth: 0, paddingBlock: token.paddingXS }}>
             <Checkbox aria-label={"选择素材" + asset.original_name} checked={selected} disabled={busy || (!selected && Boolean(reason))}
               onChange={(event) => updateCandidates(event.target.checked ? [...candidates, asset.id] : candidates.filter((id) => id !== asset.id))} />
-            <Image src={asset.url} alt={asset.original_name} width={40} height={40} style={{ objectFit: "contain" }} />
+            <Image
+              src={asset.thumb_url ?? asset.detail_url ?? asset.url}
+              preview={{ src: asset.detail_url ?? asset.url }}
+              alt={asset.original_name}
+              width={40}
+              height={40}
+              style={{ objectFit: "contain" }}
+            />
             <div style={{ minWidth: 0, flex: 1, overflowWrap: "anywhere" }}>{asset.original_name}
               {reason && <div><Typography.Text type="secondary">{reason}</Typography.Text></div>}
             </div>

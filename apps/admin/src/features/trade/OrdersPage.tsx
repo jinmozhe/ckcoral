@@ -12,6 +12,18 @@ import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { commerceApi } from "@/lib/api/commerce";
 import { errorMessage } from "@/lib/api/http";
 
+const ORDER_STATUS_META: Record<string, { label: string; color: string }> = {
+  pending_payment: { label: "待付款", color: "warning" },
+  pending_meetup: { label: "待交易", color: "processing" },
+  paid: { label: "已付款", color: "success" },
+  completed: { label: "已完成", color: "success" },
+  cancelled: { label: "已取消", color: "default" },
+};
+
+function orderStatusLabel(status: string): string {
+  return ORDER_STATUS_META[status]?.label ?? status;
+}
+
 function FulfillmentEditor({ order, current, close, done }: { order: OrderRead; current: FulfillmentRead; close: () => void; done: () => Promise<void> }) {
   const { message } = App.useApp();
   const [form] = Form.useForm<{ carrier?: string; tracking_number?: string; delivery_reference?: string }>();
@@ -50,7 +62,7 @@ function OrderDetail({ id, close }: { id: string; close: () => void }) {
       return undefined;
     })()} onRetry={() => { void order.refetch(); void fulfillment.refetch(); }} />
     {order.data && <>
-      <Descriptions column={{ xs: 1, sm: 2 }} items={[{ key: "id", label: "订单号", children: order.data.id }, { key: "status", label: "状态", children: order.data.status }, { key: "type", label: "类型", children: order.data.product_type === "physical" ? "实物" : "虚拟" }, { key: "amount", label: "应付金额", children: `¥${order.data.total_amount}` }, { key: "created", label: "创建时间", children: formatTime(order.data.created_at) }, { key: "address", label: "收货快照", children: order.data.address_snapshot ? JSON.stringify(order.data.address_snapshot) : "虚拟订单无地址" }]} />
+      <Descriptions column={{ xs: 1, sm: 2 }} items={[{ key: "id", label: "订单号", children: order.data.id }, { key: "status", label: "状态", children: orderStatusLabel(order.data.status) }, { key: "type", label: "类型", children: order.data.product_type === "physical" ? "实物" : "虚拟" }, { key: "amount", label: "应付金额", children: `¥${order.data.total_amount}` }, { key: "created", label: "创建时间", children: formatTime(order.data.created_at) }, { key: "address", label: "收货快照", children: order.data.address_snapshot ? JSON.stringify(order.data.address_snapshot) : "虚拟订单无地址" }]} />
       {order.data && order.data.status === "paid" && order.data.acceptance_status === "pending" && canAccess(admin, "orders:accept") && (
         <Button
           loading={accepting}
@@ -81,10 +93,12 @@ export function OrdersPage() {
   const [detail, setDetail] = useState<string>();
   return <PageFrame title="订单管理" description="查看订单快照、履约状态并执行受权限保护的发货或虚拟交付。">
     <CommerceList resource="orders" title="订单" load={commerceApi.orders} fields={[
-      { name: "record_id", label: "订单号" }, { name: "user_id", label: "用户" },
-      { name: "status", label: "状态", options: [{ label: "待付款", value: "pending_payment" }, { label: "已付款", value: "paid" }, { label: "已取消", value: "cancelled" }] },
-      { name: "product_type", label: "类型", options: [{ label: "实物", value: "physical" }, { label: "虚拟", value: "virtual" }] },
-    ]} columns={[{ title: "订单号", dataIndex: "id", ellipsis: true }, { title: "状态", render: (_, row) => <Tag>{row.status}</Tag> }, { title: "类型", render: (_, row) => row.product_type === "physical" ? "实物" : "虚拟" }, { title: "商品金额", render: (_, row) => `¥${row.items_amount}` }, { title: "应付", render: (_, row) => `¥${row.total_amount}` }, { title: "创建时间", render: (_, row) => formatTime(row.created_at) }, { title: "操作", width: "1%", render: (_, row) => <Button icon={<EyeOutlined />} onClick={() => setDetail(row.id)}>查看详情</Button> }]} />
+      { name: "record_id", label: "订单号" },
+      { name: "username", label: "用户名", width: 110 },
+      { name: "phone", label: "手机号", width: 140, placeholder: "不含区号前缀", pattern: /^\s*[0-9]+\s*$/, patternMessage: "仅输入数字号码，无需区号前缀" },
+      { name: "status", label: "状态", width: 92, options: [{ label: "待付款", value: "pending_payment" }, { label: "待交易", value: "pending_meetup" }, { label: "已付款", value: "paid" }, { label: "已完成", value: "completed" }, { label: "已取消", value: "cancelled" }] },
+      { kind: "dateRange", name: "created_range", label: "创建时间", startName: "created_from", endName: "created_to", width: 240, placeholder: ["开始日期", "结束日期"] },
+    ]} columns={[{ title: "订单号", dataIndex: "id", ellipsis: true }, { title: "状态", render: (_, row) => { const meta = ORDER_STATUS_META[row.status]; return <Tag color={meta?.color}>{meta?.label ?? row.status}</Tag>; } }, { title: "类型", render: (_, row) => row.product_type === "physical" ? "实物" : "虚拟" }, { title: "商品金额", render: (_, row) => `¥${row.items_amount}` }, { title: "应付", render: (_, row) => `¥${row.total_amount}` }, { title: "创建时间", render: (_, row) => formatTime(row.created_at) }, { title: "操作", width: "1%", render: (_, row) => <Button icon={<EyeOutlined />} onClick={() => setDetail(row.id)}>查看详情</Button> }]} />
     {detail && <OrderDetail id={detail} close={() => setDetail(undefined)} />}
   </PageFrame>;
 }

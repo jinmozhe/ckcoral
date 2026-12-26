@@ -418,6 +418,11 @@ tr.ant-table-measure-row,
   margin-bottom: 16px;
 }
 
+.commerce-filter-form .ant-form-item {
+  max-width: 100%;
+  margin-inline-end: 0;
+}
+
 /* 页脚 */
 .admin-footer {
   text-align: center;

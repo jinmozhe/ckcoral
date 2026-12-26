@@ -17,7 +17,6 @@ from .catalog import (
 )
 from .ckcoral_ops import (
     AdminOrderNoticeCursor,
-    CustomerFeedback,
     ExcelImportBatch,
     ExcelImportRow,
     LegacyIdMapping,
@@ -99,7 +98,6 @@ __all__ = [
     "SpecAttributeValue",
     "CartItem",
     "AdminOrderNoticeCursor",
-    "CustomerFeedback",
     "ExcelImportBatch",
     "ExcelImportRow",
     "LegacyIdMapping",

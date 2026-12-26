@@ -35,7 +35,6 @@ from app.core.identifiers import new_uuid7
 from app.db.models.address import UserAddress
 from app.db.models.asset import Asset
 from app.db.models.ckcoral_ops import (
-    CustomerFeedback,
     LegacyIdMapping,
     LegacyMediaReference,
     LegacyOrderArchive,
@@ -69,7 +68,6 @@ _TARGET_TABLES = frozenset(
         "pin_order",
         "pin_order_goods",
         "pin_points",
-        "pin_feedback",
     }
 )
 
@@ -1119,9 +1117,6 @@ def build_dry_run_report(data: dict[str, list[dict[str, str | None]]]) -> dict[s
     for row in data["pin_category"]:
         if _clean_media_path(row.get("logo")):
             media_counts["pin_category.logo"] += 1
-    for row in data["pin_feedback"]:
-        if _clean_media_path(row.get("pic")):
-            media_counts["pin_feedback.pic"] += 1
     for row in data["pin_user"]:
         if _clean_media_path(row.get("head")):
             media_counts["pin_user.head"] += 1
@@ -2040,47 +2035,6 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                 existing_ledger_keys.add(idem)
                 stats["m5_opening_reconcile_entries"] += 1
 
-        # ---------------- M6: 公开反馈迁入 ----------------
-        users_by_name = {u.username.lower(): u.id for u in (await session.scalars(select(User))).all()}
-        fallback_user_id = next(iter(users_by_name.values()), None)
-        for row in data["pin_feedback"]:
-            lid = str(row.get("id") or "").strip()
-            if not lid or ("pin_feedback", lid, "feedback") in mappings:
-                continue
-            content = (row.get("content") or "").strip()
-            if not content:
-                continue
-            author = (row.get("name") or row.get("contact") or "历史会员").strip()[:100]
-            uid = users_by_name.get(author.lower()) or fallback_user_id
-            if uid is None:
-                continue
-            reply_text = (row.get("reply") or "").strip() or None
-            created_dt = _to_utc(row.get("create_time"))
-            replied_dt = (
-                _to_utc(row.get("reply_time")) if (reply_text and _to_int(row.get("reply_time"), 0) > 0) else None
-            )
-            fid = new_uuid7()
-            session.add(
-                CustomerFeedback(
-                    id=fid,
-                    user_id=uid,
-                    author_name_snapshot=author,
-                    content=content,
-                    image_asset_ids=[],
-                    is_visible=_to_int(row.get("status"), 0) == 1,
-                    admin_reply=reply_text,
-                    replied_at=replied_dt,
-                    revision=1,
-                    created_at=created_dt,
-                    updated_at=now,
-                )
-            )
-            _record_mapping(
-                session, mappings, legacy_table="pin_feedback", legacy_id=lid, entity_type="feedback", new_id=fid
-            )
-            stats["m6_feedbacks_created"] += 1
-        await session.flush()
-
         # ---------------- M7: 旧媒体相对路径登记到 legacy_media_references（assets 零伪造） ----------------
         for row in data["pin_goods"]:
             lid = str(row.get("id") or "").strip()
@@ -2140,23 +2094,6 @@ async def apply_migration(session: AsyncSession, data: dict[str, list[dict[str, 
                 raw_path=row.get("logo"),
                 target_scene="product",
                 target_dir_hint="apps/backend/uploads/product/legacy/categories/",
-            ):
-                stats["m7_media_refs_created"] += 1
-
-        for row in data["pin_feedback"]:
-            lid = str(row.get("id") or "").strip()
-            fid = mappings.get(("pin_feedback", lid, "feedback"))
-            if fid and await _add_media_ref_if_missing(
-                session,
-                existing_media,
-                entity_type="feedback",
-                entity_id=fid,
-                legacy_table="pin_feedback",
-                legacy_id=lid,
-                field_name="pic",
-                raw_path=row.get("pic"),
-                target_scene="feedback",
-                target_dir_hint="apps/backend/uploads/feedback/legacy/",
             ):
                 stats["m7_media_refs_created"] += 1
 

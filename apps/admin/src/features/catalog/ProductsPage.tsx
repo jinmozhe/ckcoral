@@ -18,11 +18,13 @@ import {
   Card,
   Drawer,
   Form,
+  Image,
   Input,
   Select,
   Space,
   Table,
   Tag,
+  Typography,
   App,
 } from "antd";
 import { useCallback, useRef, useState } from "react";
@@ -272,6 +274,36 @@ export function ProductsPage() {
               ),
             ]}
             columns={[
+              {
+                title: "商品图片",
+                dataIndex: "cover_thumb_url",
+                width: 92,
+                render: (_, row) => {
+                  const thumbSrc =
+                    row.cover_thumb_url ??
+                    row.cover_detail_url ??
+                    row.cover_image_url;
+                  const detailSrc = row.cover_detail_url ?? row.cover_image_url;
+                  if (!thumbSrc) {
+                    return <Typography.Text type="secondary">-</Typography.Text>;
+                  }
+                  return (
+                    <Image
+                      src={thumbSrc}
+                      preview={detailSrc ? { src: detailSrc } : false}
+                      alt={row.name}
+                      width={60}
+                      height={40}
+                      style={{
+                        objectFit: "cover",
+                        borderRadius: 6,
+                        border: "1px solid #f0f0f0",
+                        display: "block",
+                      }}
+                    />
+                  );
+                },
+              },
               {
                 title: "商品名称",
                 dataIndex: "name",

@@ -40,16 +40,21 @@ def test_content_rewrites_asset_url_and_hides_internal_id():
     assert "/static/uploads/content_block/verified.webp" in public
 
 
-def test_product_upload_preserves_ratio_and_generates_small_thumbnail():
+def test_product_upload_preserves_original_and_generates_tiered_variants():
     image = Image.new("RGBA", (1600, 800), (10, 80, 100, 100))
     source = io.BytesIO()
     image.save(source, "PNG")
     result = process_image_bytes(source.getvalue(), "image/png", "product_gallery")
-    assert (result.primary.width, result.primary.height) == (1200, 600)
-    assert len(result.primary.payload) <= 300 * 1024
+    assert result.primary is None
+    assert result.original_metadata is not None
+    assert (result.original_metadata.width, result.original_metadata.height) == (1600, 800)
+    assert result.detail is not None
+    assert (result.detail.width, result.detail.height) == (1000, 668)
+    assert len(result.detail.payload) <= 200 * 1024
     assert result.thumbnail is not None
-    assert (result.thumbnail.width, result.thumbnail.height) == (480, 240)
-    with Image.open(io.BytesIO(result.primary.payload)) as decoded:
+    assert (result.thumbnail.width, result.thumbnail.height) == (480, 321)
+    assert len(result.thumbnail.payload) <= 80 * 1024
+    with Image.open(io.BytesIO(result.detail.payload)) as decoded:
         assert decoded.format == "WEBP"
         assert decoded.mode == "RGBA"
         assert "exif" not in decoded.info

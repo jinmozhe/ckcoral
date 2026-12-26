@@ -205,6 +205,9 @@ class ProductRead(ProductInput):
     revision: int = Field(description="商品版本")
     is_home_recommended: bool = Field(description="是否指定为首页推荐，与实际上架可见性独立")
     home_recommend_sort: int | None = Field(description="首页推荐排序，空值排最后")
+    cover_image_url: str | None = Field(default=None, description="商品主图原图 URL，未绑定主图时为空")
+    cover_detail_url: str | None = Field(default=None, description="商品主图详情图 URL，未派生或未绑定主图时为空")
+    cover_thumb_url: str | None = Field(default=None, description="商品主图缩略图 URL，未派生或未绑定主图时为空")
     skus: list[SkuRead] = Field(description="商品全部 SKU")
     attributes: list[AdoptionRead] = Field(description="当前及历史属性采用")
 
@@ -212,6 +215,7 @@ class ProductRead(ProductInput):
 class ProductImageRead(BaseModel):
     asset_id: UUID
     url: str
+    detail_url: str | None = None
     thumb_url: str | None = None
     original_name: str
     file_size: int = Field(gt=0)

@@ -15,7 +15,6 @@ class UploadScene(StrEnum):
     ARTICLE = "article"
     PRODUCT = "product"
     PRODUCT_VIDEO = "product_video"
-    FEEDBACK = "feedback"
     DOCUMENT = "document"
     ATTACHMENT = "attachment"
     TEMP = "temp"
@@ -43,6 +42,8 @@ class AssetRead(BaseModel):
     frame_count: int | None = Field(default=None, gt=0, description="服务端完整解码确认的帧数，未处理为空")
     file_hash: str = Field(description="文件内容的 SHA-256 哈希值")
     url: str = Field(description="文件的公开访问 URL 或站内路径")
+    detail_url: str | None = Field(default=None, description="1000x668 居中裁剪 WebP 详情图地址；无派生图时使用主图")
+    detail_size: int | None = Field(default=None, gt=0, description="派生详情图字节数")
     thumb_url: str | None = Field(default=None, description="派生缩略图地址；无派生图时使用主图")
     thumb_size: int | None = Field(default=None, gt=0, description="派生缩略图字节数")
     scene: UploadScene = Field(description="受控的文件使用场景")

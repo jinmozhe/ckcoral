@@ -1,12 +1,6 @@
 import type {
-  AdminFeedbackRead,
-  BatchCompleted,
-  FeedbackBatchDeleteIn,
-  FeedbackBatchVisibilityIn,
-  FeedbackReplyIn,
   ManualPointsAdjustIn,
   ManualPointsAdjustOut,
-  PageResultAdminFeedbackRead,
   PageResultPointsRuleRead,
   PointsRuleCreateIn,
   PointsRuleRead,
@@ -44,34 +38,5 @@ export const memberEngagementApi = {
     apiRequest<ManualPointsAdjustOut>("/api/v1/admin/direct/points/manual-adjust", {
       method: "POST",
       body: jsonBody(input),
-    }),
-  listFeedbacks: (params: {
-    page: number;
-    page_size?: number;
-    is_visible?: boolean;
-    has_reply?: boolean;
-    keyword?: string;
-  }) =>
-    apiRequest<PageResultAdminFeedbackRead>(
-      `/api/v1/admin/feedbacks?${buildQuery({ page_size: 20, ...params })}`,
-    ),
-  replyFeedback: (feedbackId: string, input: FeedbackReplyIn) =>
-    apiRequest<AdminFeedbackRead>(`/api/v1/admin/feedbacks/${feedbackId}/reply`, {
-      method: "PUT",
-      body: jsonBody(input),
-    }),
-  batchFeedbackVisibility: (input: FeedbackBatchVisibilityIn) =>
-    apiRequest<BatchCompleted>("/api/v1/admin/feedbacks/visibility/batch", {
-      method: "PATCH",
-      body: jsonBody(input),
-    }),
-  batchDeleteFeedbacks: (input: FeedbackBatchDeleteIn) =>
-    apiRequest<BatchCompleted>("/api/v1/admin/feedbacks/delete/batch", {
-      method: "POST",
-      body: jsonBody(input),
-    }),
-  deleteFeedback: (feedbackId: string) =>
-    apiRequest<boolean>(`/api/v1/admin/feedbacks/${feedbackId}`, {
-      method: "DELETE",
     }),
 };
