@@ -11,6 +11,7 @@ from app.core.password_policy import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 _USERNAME_PATTERN = re.compile(r"^[a-z0-9._-]{3,50}$")
 _REGISTER_USERNAME_PATTERN = re.compile(r"^[a-z0-9_]{3,30}$")
 _PHONE_E164_PATTERN = r"^(?:\+852[0-9]{8}|\+861[3-9][0-9]{9})$"
+_CONSUMER_PASSWORD_MAX_LENGTH = 16
 SmsPurpose = Literal["login", "register", "reset_password"]
 
 
@@ -129,9 +130,9 @@ class WebRegisterIn(BaseModel):
     username: str = Field(min_length=3, max_length=30, description="会员用户名（3 至 30 位字母、数字或下划线）")
     password: str = Field(
         min_length=PASSWORD_MIN_LENGTH,
-        max_length=PASSWORD_MAX_LENGTH,
+        max_length=_CONSUMER_PASSWORD_MAX_LENGTH,
         repr=False,
-        description="登录密码（6 至 64 位）",
+        description="登录密码（6 至 16 位）",
     )
     agreed_terms: bool = Field(strict=True, description="是否已阅读并同意注册服务协议")
     agreed_terms_version: int | None = Field(
@@ -158,9 +159,9 @@ class WebPasswordResetIn(BaseModel):
     code: str = Field(pattern=r"^[0-9]{6}$", repr=False)
     new_password: str = Field(
         min_length=PASSWORD_MIN_LENGTH,
-        max_length=PASSWORD_MAX_LENGTH,
+        max_length=_CONSUMER_PASSWORD_MAX_LENGTH,
         repr=False,
-        description="新登录密码（6 至 64 位）",
+        description="新登录密码（6 至 16 位）",
     )
 
 

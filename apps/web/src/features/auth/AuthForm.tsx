@@ -12,12 +12,12 @@ import { errorMessage } from "@/lib/api/http";
 import { webAuthApi } from "./api";
 
 type AuthMode = "login" | "register" | "reset";
-type AreaCode = "+852" | "+86";
 
-function formatE164Phone(areaCode: AreaCode, rawPhone: string): string | null {
+function formatE164Phone(rawPhone: string): string | null {
   const cleaned = rawPhone.trim();
-  if (areaCode === "+852" && /^[0-9]{8}$/.test(cleaned)) return `+852${cleaned}`;
-  if (areaCode === "+86" && /^1[3-9][0-9]{9}$/.test(cleaned)) return `+86${cleaned}`;
+  if (/^[0-9]{8}$/.test(cleaned)) return `+852${cleaned}`;
+  if (/^1[3-9][0-9]{9}$/.test(cleaned)) return `+86${cleaned}`;
+  if (/^\+(?:852[0-9]{8}|861[3-9][0-9]{9})$/.test(cleaned)) return cleaned;
   return null;
 }
 
@@ -53,7 +53,6 @@ export function AuthForm({
 
   const [loginMethod, setLoginMethod] = useState<"password" | "sms">("password");
   const [identifier, setIdentifier] = useState("");
-  const [areaCode, setAreaCode] = useState<AreaCode>("+852");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [username, setUsername] = useState("");
@@ -77,9 +76,9 @@ export function AuthForm({
 
   async function sendSms(purpose: "login" | "register" | "reset_password") {
     if (busy.current || remaining > 0) return;
-    const e164 = formatE164Phone(areaCode, phone);
+    const e164 = formatE164Phone(phone);
     if (!e164) {
-      setError(areaCode === "+852" ? "請輸入 8 位香港手機號碼" : "請輸入有效的 11 位手機號碼");
+      setError("請輸入 8 位香港手機號碼");
       return;
     }
     busy.current = true;
@@ -125,7 +124,7 @@ export function AuthForm({
 
   async function handleSmsLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const e164 = formatE164Phone(areaCode, phone);
+    const e164 = formatE164Phone(phone);
     if (busy.current || !challenge || !e164 || challengePhone !== e164) return;
     busy.current = true;
     setPending(true);
@@ -145,14 +144,14 @@ export function AuthForm({
 
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const e164 = formatE164Phone(areaCode, phone);
+    const e164 = formatE164Phone(phone);
     if (busy.current || !challenge || !e164 || challengePhone !== e164) return;
     if (!/^[a-zA-Z0-9_]{3,30}$/.test(username.trim())) {
-      setError("用戶名須為 3 至 30 位英文字母、數字或下劃線");
+      setError("用戶名稱須為 3 到 30 個英文字母、數字或下劃線");
       return;
     }
-    if (password.length < 6 || password.length > 30) {
-      setError("密碼長度須為 6 至 30 位");
+    if (password.length < 6 || password.length > 16) {
+      setError("密碼長度須為 6 到 16 個字符");
       return;
     }
     if (password !== confirmPassword) {
@@ -193,10 +192,10 @@ export function AuthForm({
 
   async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const e164 = formatE164Phone(areaCode, phone);
+    const e164 = formatE164Phone(phone);
     if (busy.current || !challenge || !e164 || challengePhone !== e164) return;
-    if (password.length < 6 || password.length > 30) {
-      setError("新密碼長度須為 6 至 30 位");
+    if (password.length < 6 || password.length > 16) {
+      setError("新密碼長度須為 6 到 16 個字符");
       return;
     }
     if (password !== confirmPassword) {
@@ -240,7 +239,7 @@ export function AuthForm({
 
   return (
     <main className="auth-shell">
-      <section className="auth-panel" aria-labelledby="auth-title">
+      <section className={mode === "register" ? "auth-panel auth-panel--register" : "auth-panel"} aria-labelledby="auth-title">
         <SiteBrand profile={siteProfile} />
         <div className="auth-heading">
           <h1 id="auth-title">{heading.title}</h1>
@@ -330,35 +329,21 @@ export function AuthForm({
 
             {smsEnabled && loginMethod === "sms" && (
               <form className="auth-form" onSubmit={handleSmsLogin}>
-                <label htmlFor="sms-area">區號與手機號碼</label>
-                <div className="shop-row">
-                  <select
-                    id="sms-area"
-                    value={areaCode}
-                    disabled={pending}
-                    onChange={(event) => {
-                      setAreaCode(event.target.value as AreaCode);
-                      setChallenge(undefined);
-                    }}
-                  >
-                    <option value="+852">香港 +852</option>
-                    <option value="+86">內地 +86</option>
-                  </select>
-                  <input
-                    id="sms-phone"
-                    autoComplete="tel-national"
-                    inputMode="tel"
-                    maxLength={areaCode === "+852" ? 8 : 11}
-                    required
-                    placeholder={areaCode === "+852" ? "8 位香港手機號" : "11 位手機號"}
-                    value={phone}
-                    disabled={pending}
-                    onChange={(event) => {
-                      setPhone(event.target.value);
-                      setChallenge(undefined);
-                    }}
-                  />
-                </div>
+                <label htmlFor="sms-phone">手機號碼</label>
+                <input
+                  id="sms-phone"
+                  autoComplete="tel-national"
+                  inputMode="tel"
+                  maxLength={16}
+                  required
+                  placeholder="請輸入 8 位香港手機號"
+                  value={phone}
+                  disabled={pending}
+                  onChange={(event) => {
+                    setPhone(event.target.value);
+                    setChallenge(undefined);
+                  }}
+                />
                 <button
                   type="button"
                   className="secondary-action"
@@ -382,7 +367,7 @@ export function AuthForm({
                 />
                 <button
                   className="primary-action"
-                  disabled={pending || !challenge || challengePhone !== formatE164Phone(areaCode, phone)}
+                  disabled={pending || !challenge || challengePhone !== formatE164Phone(phone)}
                   type="submit"
                 >
                   {pending ? "正在驗證..." : "驗證並登錄"}
@@ -402,96 +387,106 @@ export function AuthForm({
             {!registrationEnabled ? (
               <p role="status">目前尚未開放新會員注冊，請聯繫客服協助開通。</p>
             ) : (
-              <form className="auth-form" onSubmit={handleRegister}>
-                <label htmlFor="reg-area">手機號碼</label>
-                <div className="shop-row">
-                  <select
-                    id="reg-area"
-                    value={areaCode}
-                    disabled={pending}
-                    onChange={(event) => {
-                      setAreaCode(event.target.value as AreaCode);
-                      setChallenge(undefined);
-                    }}
-                  >
-                    <option value="+852">香港 +852</option>
-                    <option value="+86">內地 +86</option>
-                  </select>
-                  <input
-                    id="reg-phone"
-                    autoComplete="tel-national"
-                    inputMode="tel"
-                    maxLength={areaCode === "+852" ? 8 : 11}
-                    required
-                    placeholder={areaCode === "+852" ? "8 位香港手機號" : "11 位手機號"}
-                    value={phone}
-                    disabled={pending}
-                    onChange={(event) => {
-                      setPhone(event.target.value);
-                      setChallenge(undefined);
-                    }}
-                  />
+              <form className="register-form" onSubmit={handleRegister}>
+                <div className="register-row">
+                  <div className="register-field">
+                    <label className="register-field__label" htmlFor="reg-phone">手機</label>
+                    <input
+                      id="reg-phone"
+                      autoComplete="tel-national"
+                      inputMode="tel"
+                      maxLength={16}
+                      required
+                      value={phone}
+                      disabled={pending}
+                      onChange={(event) => {
+                        setPhone(event.target.value);
+                        setChallenge(undefined);
+                      }}
+                    />
+                  </div>
+                  <span className="register-hint" aria-hidden="true" />
                 </div>
-                <button
-                  type="button"
-                  className="secondary-action"
-                  disabled={pending || remaining > 0}
-                  onClick={() => void sendSms("register")}
-                >
-                  {remaining ? `${remaining} 秒後重新獲取` : "獲取注冊驗證碼"}
-                </button>
-                {challenge && <p role="status">驗證碼已發送，5 分鐘內有效。</p>}
 
-                <label htmlFor="reg-code">短信驗證碼</label>
-                <input
-                  id="reg-code"
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  required
-                  value={code}
-                  disabled={pending}
-                  onChange={(event) => setCode(event.target.value)}
-                />
+                <div className="register-row">
+                  <div className="register-field">
+                    <label className="register-field__label" htmlFor="reg-code">驗證碼</label>
+                    <input
+                      id="reg-code"
+                      autoComplete="one-time-code"
+                      inputMode="numeric"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      required
+                      placeholder="請輸入手機驗證碼"
+                      value={code}
+                      disabled={pending}
+                      onChange={(event) => setCode(event.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="register-sms-button"
+                    disabled={pending || remaining > 0}
+                    onClick={() => void sendSms("register")}
+                  >
+                    {remaining ? `${remaining} 秒後重發` : "獲取驗證碼"}
+                  </button>
+                </div>
+                {challenge && <p className="register-status" role="status">驗證碼已發送，5 分鐘內有效。</p>}
 
-                <label htmlFor="reg-username">用戶名（3 至 30 位英文字母、數字或下劃線）</label>
-                <input
-                  id="reg-username"
-                  autoComplete="username"
-                  minLength={3}
-                  maxLength={30}
-                  required
-                  value={username}
-                  disabled={pending}
-                  onChange={(event) => setUsername(event.target.value)}
-                />
+                <div className="register-row">
+                  <div className="register-field">
+                    <label className="register-field__label" htmlFor="reg-username">用戶名稱</label>
+                    <input
+                      id="reg-username"
+                      autoComplete="username"
+                      minLength={3}
+                      maxLength={30}
+                      required
+                      value={username}
+                      disabled={pending}
+                      onChange={(event) => setUsername(event.target.value)}
+                    />
+                  </div>
+                  <span className="register-hint">3到30個字符</span>
+                </div>
 
-                <label htmlFor="reg-password">設置密碼（6 至 30 位）</label>
-                <input
-                  id="reg-password"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={6}
-                  maxLength={30}
-                  required
-                  value={password}
-                  disabled={pending}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
+                <div className="register-row">
+                  <div className="register-field">
+                    <label className="register-field__label" htmlFor="reg-password">密碼</label>
+                    <input
+                      id="reg-password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={6}
+                      maxLength={16}
+                      required
+                      value={password}
+                      disabled={pending}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                  </div>
+                  <span className="register-hint">6到16個字符</span>
+                </div>
 
-                <label htmlFor="reg-password-confirm">確認密碼</label>
-                <input
-                  id="reg-password-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={6}
-                  maxLength={30}
-                  required
-                  value={confirmPassword}
-                  disabled={pending}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                />
+                <div className="register-row">
+                  <div className="register-field">
+                    <label className="register-field__label" htmlFor="reg-password-confirm">確認密碼</label>
+                    <input
+                      id="reg-password-confirm"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={6}
+                      maxLength={16}
+                      required
+                      value={confirmPassword}
+                      disabled={pending}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                    />
+                  </div>
+                  <span className="register-hint" aria-hidden="true" />
+                </div>
 
                 {termsQuery.isPending && <p role="status">正在讀取注冊協議...</p>}
                 {termsQuery.isError && (
@@ -500,7 +495,7 @@ export function AuthForm({
                   </p>
                 )}
                 {termsQuery.data && (
-                  <label className="shop-row" htmlFor="reg-terms">
+                  <label className="register-terms" htmlFor="reg-terms">
                     <input
                       id="reg-terms"
                       type="checkbox"
@@ -509,26 +504,25 @@ export function AuthForm({
                       onChange={(event) => setAgreedTerms(event.target.checked)}
                     />
                     <span>
-                      我已閱讀並同意{" "}
                       <Link href="/pages/term" target="_blank" rel="noreferrer">
-                        《{termsQuery.data.title}》（v{termsQuery.data.version}）
+                        同意用戶服務條款
                       </Link>
                     </span>
                   </label>
                 )}
 
                 <button
-                  className="primary-action"
+                  className="register-submit"
                   disabled={
                     pending ||
                     !challenge ||
-                    challengePhone !== formatE164Phone(areaCode, phone) ||
+                    challengePhone !== formatE164Phone(phone) ||
                     !agreedTerms ||
                     !termsQuery.data
                   }
                   type="submit"
                 >
-                  {pending ? "正在注冊..." : "確認注冊並登錄"}
+                  {pending ? "正在注冊..." : "立即注冊"}
                 </button>
               </form>
             )}
@@ -544,35 +538,21 @@ export function AuthForm({
               <p role="status">短信服務尚未開放，如需重設密碼請聯繫客服處理。</p>
             ) : (
               <form className="auth-form" onSubmit={handleResetPassword}>
-                <label htmlFor="reset-area">已登記手機號碼</label>
-                <div className="shop-row">
-                  <select
-                    id="reset-area"
-                    value={areaCode}
-                    disabled={pending}
-                    onChange={(event) => {
-                      setAreaCode(event.target.value as AreaCode);
-                      setChallenge(undefined);
-                    }}
-                  >
-                    <option value="+852">香港 +852</option>
-                    <option value="+86">內地 +86</option>
-                  </select>
-                  <input
-                    id="reset-phone"
-                    autoComplete="tel-national"
-                    inputMode="tel"
-                    maxLength={areaCode === "+852" ? 8 : 11}
-                    required
-                    placeholder={areaCode === "+852" ? "8 位香港手機號" : "11 位手機號"}
-                    value={phone}
-                    disabled={pending}
-                    onChange={(event) => {
-                      setPhone(event.target.value);
-                      setChallenge(undefined);
-                    }}
-                  />
-                </div>
+                <label htmlFor="reset-phone">已登記手機號碼</label>
+                <input
+                  id="reset-phone"
+                  autoComplete="tel-national"
+                  inputMode="tel"
+                  maxLength={16}
+                  required
+                  placeholder="請輸入 8 位香港手機號"
+                  value={phone}
+                  disabled={pending}
+                  onChange={(event) => {
+                    setPhone(event.target.value);
+                    setChallenge(undefined);
+                  }}
+                />
                 <button
                   type="button"
                   className="secondary-action"
@@ -596,13 +576,13 @@ export function AuthForm({
                   onChange={(event) => setCode(event.target.value)}
                 />
 
-                <label htmlFor="reset-password">新密碼（6 至 30 位）</label>
+                <label htmlFor="reset-password">新密碼（6 至 16 個字符）</label>
                 <input
                   id="reset-password"
                   type="password"
                   autoComplete="new-password"
                   minLength={6}
-                  maxLength={30}
+                  maxLength={16}
                   required
                   value={password}
                   disabled={pending}
@@ -615,7 +595,7 @@ export function AuthForm({
                   type="password"
                   autoComplete="new-password"
                   minLength={6}
-                  maxLength={30}
+                  maxLength={16}
                   required
                   value={confirmPassword}
                   disabled={pending}
@@ -624,7 +604,7 @@ export function AuthForm({
 
                 <button
                   className="primary-action"
-                  disabled={pending || !challenge || challengePhone !== formatE164Phone(areaCode, phone)}
+                  disabled={pending || !challenge || challengePhone !== formatE164Phone(phone)}
                   type="submit"
                 >
                   {pending ? "正在重設..." : "確認重設密碼"}

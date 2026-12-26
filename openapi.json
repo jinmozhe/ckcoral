@@ -18810,6 +18810,57 @@
             }
           },
           {
+            "name": "sort_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "username",
+                    "phone_e164",
+                    "member_level",
+                    "available_points",
+                    "is_active",
+                    "created_at",
+                    "deleted_at",
+                    "deleted_by_type",
+                    "deletion_reason"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "排序字段白名单",
+              "title": "Sort By"
+            },
+            "description": "排序字段白名单"
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "排序方向：asc 或 desc",
+              "title": "Sort Order"
+            },
+            "description": "排序方向：asc 或 desc"
+          },
+          {
             "name": "ckcoral_admin_access",
             "in": "cookie",
             "required": false,
@@ -19244,7 +19295,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UserUpdateIn"
+                "$ref": "#/components/schemas/AdminUserUpdateIn"
               }
             }
           }
@@ -19255,7 +19306,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResponseModel_UserPrincipalOut_"
+                  "$ref": "#/components/schemas/ResponseModel_AdminUserRead_"
                 }
               }
             }
@@ -22743,42 +22794,45 @@
           },
           "province_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "Province Code",
-            "description": "省份行政编码"
+            "description": "省份行政编码，简略地址可为空",
+            "default": ""
           },
           "city_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "City Code",
-            "description": "城市行政编码"
+            "description": "城市行政编码，简略地址可为空",
+            "default": ""
           },
           "district_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "District Code",
-            "description": "区县行政编码"
+            "description": "区县行政编码，简略地址可为空",
+            "default": ""
           },
           "province": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "Province",
-            "description": "省份名称"
+            "description": "省份名称，简略地址可为空",
+            "default": ""
           },
           "city": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "City",
-            "description": "城市名称"
+            "description": "城市名称，简略地址可为空",
+            "default": ""
           },
           "district": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "District",
-            "description": "区县名称"
+            "description": "区县名称，简略地址可为空",
+            "default": ""
           },
           "street_address": {
             "type": "string",
@@ -22799,12 +22853,6 @@
         "required": [
           "receiver_name",
           "mobile",
-          "province_code",
-          "city_code",
-          "district_code",
-          "province",
-          "city",
-          "district",
           "street_address"
         ],
         "title": "AddressInput"
@@ -22826,42 +22874,45 @@
           },
           "province_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "Province Code",
-            "description": "省份行政编码"
+            "description": "省份行政编码，简略地址可为空",
+            "default": ""
           },
           "city_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "City Code",
-            "description": "城市行政编码"
+            "description": "城市行政编码，简略地址可为空",
+            "default": ""
           },
           "district_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "District Code",
-            "description": "区县行政编码"
+            "description": "区县行政编码，简略地址可为空",
+            "default": ""
           },
           "province": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "Province",
-            "description": "省份名称"
+            "description": "省份名称，简略地址可为空",
+            "default": ""
           },
           "city": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "City",
-            "description": "城市名称"
+            "description": "城市名称，简略地址可为空",
+            "default": ""
           },
           "district": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "District",
-            "description": "区县名称"
+            "description": "区县名称，简略地址可为空",
+            "default": ""
           },
           "street_address": {
             "type": "string",
@@ -22894,12 +22945,6 @@
         "required": [
           "receiver_name",
           "mobile",
-          "province_code",
-          "city_code",
-          "district_code",
-          "province",
-          "city",
-          "district",
           "street_address",
           "id",
           "revision"
@@ -22923,42 +22968,45 @@
           },
           "province_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "Province Code",
-            "description": "省份行政编码"
+            "description": "省份行政编码，简略地址可为空",
+            "default": ""
           },
           "city_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "City Code",
-            "description": "城市行政编码"
+            "description": "城市行政编码，简略地址可为空",
+            "default": ""
           },
           "district_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "District Code",
-            "description": "区县行政编码"
+            "description": "区县行政编码，简略地址可为空",
+            "default": ""
           },
           "province": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "Province",
-            "description": "省份名称"
+            "description": "省份名称，简略地址可为空",
+            "default": ""
           },
           "city": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "City",
-            "description": "城市名称"
+            "description": "城市名称，简略地址可为空",
+            "default": ""
           },
           "district": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "District",
-            "description": "区县名称"
+            "description": "区县名称，简略地址可为空",
+            "default": ""
           },
           "street_address": {
             "type": "string",
@@ -22985,12 +23033,6 @@
         "required": [
           "receiver_name",
           "mobile",
-          "province_code",
-          "city_code",
-          "district_code",
-          "province",
-          "city",
-          "district",
           "street_address",
           "revision"
         ],
@@ -23013,42 +23055,45 @@
           },
           "province_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "Province Code",
-            "description": "省份行政编码"
+            "description": "省份行政编码，简略地址可为空",
+            "default": ""
           },
           "city_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "City Code",
-            "description": "城市行政编码"
+            "description": "城市行政编码，简略地址可为空",
+            "default": ""
           },
           "district_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "District Code",
-            "description": "区县行政编码"
+            "description": "区县行政编码，简略地址可为空",
+            "default": ""
           },
           "province": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "Province",
-            "description": "省份名称"
+            "description": "省份名称，简略地址可为空",
+            "default": ""
           },
           "city": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "City",
-            "description": "城市名称"
+            "description": "城市名称，简略地址可为空",
+            "default": ""
           },
           "district": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "District",
-            "description": "区县名称"
+            "description": "区县名称，简略地址可为空",
+            "default": ""
           },
           "street_address": {
             "type": "string",
@@ -23075,12 +23120,6 @@
         "required": [
           "receiver_name",
           "mobile",
-          "province_code",
-          "city_code",
-          "district_code",
-          "province",
-          "city",
-          "district",
           "street_address",
           "user_id"
         ],
@@ -23103,42 +23142,45 @@
           },
           "province_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "Province Code",
-            "description": "省份行政编码"
+            "description": "省份行政编码，简略地址可为空",
+            "default": ""
           },
           "city_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "City Code",
-            "description": "城市行政编码"
+            "description": "城市行政编码，简略地址可为空",
+            "default": ""
           },
           "district_code": {
             "type": "string",
-            "pattern": "^[0-9]{6}$",
+            "pattern": "^$|^[0-9]{6}$",
             "title": "District Code",
-            "description": "区县行政编码"
+            "description": "区县行政编码，简略地址可为空",
+            "default": ""
           },
           "province": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "Province",
-            "description": "省份名称"
+            "description": "省份名称，简略地址可为空",
+            "default": ""
           },
           "city": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "City",
-            "description": "城市名称"
+            "description": "城市名称，简略地址可为空",
+            "default": ""
           },
           "district": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 1,
             "title": "District",
-            "description": "区县名称"
+            "description": "区县名称，简略地址可为空",
+            "default": ""
           },
           "street_address": {
             "type": "string",
@@ -23218,12 +23260,6 @@
         "required": [
           "receiver_name",
           "mobile",
-          "province_code",
-          "city_code",
-          "district_code",
-          "province",
-          "city",
-          "district",
           "street_address",
           "id",
           "revision",
@@ -24052,17 +24088,22 @@
       },
       "AdminUserCreateIn": {
         "properties": {
+          "phone_e164": {
+            "type": "string",
+            "title": "Phone E164",
+            "description": "用户手机号（必填，支持香港 +852 8 位号或中国大陆 +86 11 位号）"
+          },
           "username": {
             "type": "string",
             "title": "Username",
-            "description": "普通用户登录用户名，长度为 3 至 50 个字符"
+            "description": "普通用户登录用户名，长度为 3 至 30 个字符"
           },
           "initial_password": {
             "type": "string",
-            "maxLength": 64,
+            "maxLength": 16,
             "minLength": 6,
             "title": "Initial Password",
-            "description": "初始密码，长度为 6 至 64 个字符"
+            "description": "初始密码，长度为 6 至 16 个字符"
           },
           "display_name": {
             "anyOf": [
@@ -24075,20 +24116,7 @@
               }
             ],
             "title": "Display Name",
-            "description": "用户显示名称"
-          },
-          "email": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 320
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email",
-            "description": "用户邮箱，保存时规范化为小写"
+            "description": "用户显示名称（选填）"
           },
           "is_active": {
             "type": "boolean",
@@ -24100,6 +24128,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "phone_e164",
           "username",
           "initial_password"
         ],
@@ -24129,6 +24158,30 @@
             ],
             "title": "Phone E164",
             "description": "已验证手机号"
+          },
+          "member_level_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Level Name",
+            "description": "当前会员等级名称"
+          },
+          "available_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Points",
+            "description": "当前可用积分余额"
           },
           "display_name": {
             "anyOf": [
@@ -24256,6 +24309,40 @@
           "can_restore"
         ],
         "title": "AdminUserRead"
+      },
+      "AdminUserUpdateIn": {
+        "properties": {
+          "phone_e164": {
+            "type": "string",
+            "title": "Phone E164",
+            "description": "用户手机号（必填，支持香港 +852 8 位号或中国大陆 +86 11 位号）"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "description": "普通用户登录用户名，长度为 3 至 30 个字符"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name",
+            "description": "用户显示名称（选填）"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phone_e164",
+          "username"
+        ],
+        "title": "AdminUserUpdateIn"
       },
       "AdminWalletRead": {
         "properties": {
@@ -50066,53 +50153,6 @@
         ],
         "title": "UserRestoreBatchIn"
       },
-      "UserUpdateIn": {
-        "properties": {
-          "username": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 30,
-                "minLength": 3
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Username",
-            "description": "登录用户名"
-          },
-          "display_name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Display Name",
-            "description": "展示名称"
-          },
-          "email": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 320
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email",
-            "description": "电子邮箱地址"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "UserUpdateIn"
-      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -50386,10 +50426,10 @@
           },
           "new_password": {
             "type": "string",
-            "maxLength": 64,
+            "maxLength": 16,
             "minLength": 6,
             "title": "New Password",
-            "description": "新登录密码（6 至 64 位）"
+            "description": "新登录密码（6 至 16 位）"
           }
         },
         "additionalProperties": false,
@@ -50431,10 +50471,10 @@
           },
           "password": {
             "type": "string",
-            "maxLength": 64,
+            "maxLength": 16,
             "minLength": 6,
             "title": "Password",
-            "description": "登录密码（6 至 64 位）"
+            "description": "登录密码（6 至 16 位）"
           },
           "agreed_terms": {
             "type": "boolean",

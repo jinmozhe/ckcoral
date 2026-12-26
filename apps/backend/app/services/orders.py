@@ -85,7 +85,7 @@ class OrderService:
                 "source_address_revision": address.revision,
                 **address.model_dump(mode="json", exclude={"id", "revision", "is_default"}),
             }
-            province_code = address.province_code
+            province_code = address.province_code or None
         elif data.address_id is not None:
             raise AppException(status_code=422, code=ErrorCode.CHECKOUT_INVALID, message="虚拟订单不能填写收货地址")
         pricing = await self.membership.quote(

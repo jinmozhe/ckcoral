@@ -653,39 +653,39 @@ export type AddressInput = {
     /**
      * Province Code
      *
-     * 省份行政编码
+     * 省份行政编码，简略地址可为空
      */
-    province_code: string;
+    province_code?: string;
     /**
      * City Code
      *
-     * 城市行政编码
+     * 城市行政编码，简略地址可为空
      */
-    city_code: string;
+    city_code?: string;
     /**
      * District Code
      *
-     * 区县行政编码
+     * 区县行政编码，简略地址可为空
      */
-    district_code: string;
+    district_code?: string;
     /**
      * Province
      *
-     * 省份名称
+     * 省份名称，简略地址可为空
      */
-    province: string;
+    province?: string;
     /**
      * City
      *
-     * 城市名称
+     * 城市名称，简略地址可为空
      */
-    city: string;
+    city?: string;
     /**
      * District
      *
-     * 区县名称
+     * 区县名称，简略地址可为空
      */
-    district: string;
+    district?: string;
     /**
      * Street Address
      *
@@ -719,39 +719,39 @@ export type AddressRead = {
     /**
      * Province Code
      *
-     * 省份行政编码
+     * 省份行政编码，简略地址可为空
      */
-    province_code: string;
+    province_code?: string;
     /**
      * City Code
      *
-     * 城市行政编码
+     * 城市行政编码，简略地址可为空
      */
-    city_code: string;
+    city_code?: string;
     /**
      * District Code
      *
-     * 区县行政编码
+     * 区县行政编码，简略地址可为空
      */
-    district_code: string;
+    district_code?: string;
     /**
      * Province
      *
-     * 省份名称
+     * 省份名称，简略地址可为空
      */
-    province: string;
+    province?: string;
     /**
      * City
      *
-     * 城市名称
+     * 城市名称，简略地址可为空
      */
-    city: string;
+    city?: string;
     /**
      * District
      *
-     * 区县名称
+     * 区县名称，简略地址可为空
      */
-    district: string;
+    district?: string;
     /**
      * Street Address
      *
@@ -797,39 +797,39 @@ export type AddressUpdate = {
     /**
      * Province Code
      *
-     * 省份行政编码
+     * 省份行政编码，简略地址可为空
      */
-    province_code: string;
+    province_code?: string;
     /**
      * City Code
      *
-     * 城市行政编码
+     * 城市行政编码，简略地址可为空
      */
-    city_code: string;
+    city_code?: string;
     /**
      * District Code
      *
-     * 区县行政编码
+     * 区县行政编码，简略地址可为空
      */
-    district_code: string;
+    district_code?: string;
     /**
      * Province
      *
-     * 省份名称
+     * 省份名称，简略地址可为空
      */
-    province: string;
+    province?: string;
     /**
      * City
      *
-     * 城市名称
+     * 城市名称，简略地址可为空
      */
-    city: string;
+    city?: string;
     /**
      * District
      *
-     * 区县名称
+     * 区县名称，简略地址可为空
      */
-    district: string;
+    district?: string;
     /**
      * Street Address
      *
@@ -869,39 +869,39 @@ export type AdminAddressCreate = {
     /**
      * Province Code
      *
-     * 省份行政编码
+     * 省份行政编码，简略地址可为空
      */
-    province_code: string;
+    province_code?: string;
     /**
      * City Code
      *
-     * 城市行政编码
+     * 城市行政编码，简略地址可为空
      */
-    city_code: string;
+    city_code?: string;
     /**
      * District Code
      *
-     * 区县行政编码
+     * 区县行政编码，简略地址可为空
      */
-    district_code: string;
+    district_code?: string;
     /**
      * Province
      *
-     * 省份名称
+     * 省份名称，简略地址可为空
      */
-    province: string;
+    province?: string;
     /**
      * City
      *
-     * 城市名称
+     * 城市名称，简略地址可为空
      */
-    city: string;
+    city?: string;
     /**
      * District
      *
-     * 区县名称
+     * 区县名称，简略地址可为空
      */
-    district: string;
+    district?: string;
     /**
      * Street Address
      *
@@ -941,39 +941,39 @@ export type AdminAddressRead = {
     /**
      * Province Code
      *
-     * 省份行政编码
+     * 省份行政编码，简略地址可为空
      */
-    province_code: string;
+    province_code?: string;
     /**
      * City Code
      *
-     * 城市行政编码
+     * 城市行政编码，简略地址可为空
      */
-    city_code: string;
+    city_code?: string;
     /**
      * District Code
      *
-     * 区县行政编码
+     * 区县行政编码，简略地址可为空
      */
-    district_code: string;
+    district_code?: string;
     /**
      * Province
      *
-     * 省份名称
+     * 省份名称，简略地址可为空
      */
-    province: string;
+    province?: string;
     /**
      * City
      *
-     * 城市名称
+     * 城市名称，简略地址可为空
      */
-    city: string;
+    city?: string;
     /**
      * District
      *
-     * 区县名称
+     * 区县名称，简略地址可为空
      */
-    district: string;
+    district?: string;
     /**
      * Street Address
      *
@@ -1623,29 +1623,29 @@ export type AdminUpdateIn = {
  */
 export type AdminUserCreateIn = {
     /**
+     * Phone E164
+     *
+     * 用户手机号（必填，支持香港 +852 8 位号或中国大陆 +86 11 位号）
+     */
+    phone_e164: string;
+    /**
      * Username
      *
-     * 普通用户登录用户名，长度为 3 至 50 个字符
+     * 普通用户登录用户名，长度为 3 至 30 个字符
      */
     username: string;
     /**
      * Initial Password
      *
-     * 初始密码，长度为 6 至 64 个字符
+     * 初始密码，长度为 6 至 16 个字符
      */
     initial_password: string;
     /**
      * Display Name
      *
-     * 用户显示名称
+     * 用户显示名称（选填）
      */
     display_name?: string | null;
-    /**
-     * Email
-     *
-     * 用户邮箱，保存时规范化为小写
-     */
-    email?: string | null;
     /**
      * Is Active
      *
@@ -1676,6 +1676,18 @@ export type AdminUserRead = {
      * 已验证手机号
      */
     phone_e164?: string | null;
+    /**
+     * Member Level Name
+     *
+     * 当前会员等级名称
+     */
+    member_level_name?: string | null;
+    /**
+     * Available Points
+     *
+     * 当前可用积分余额
+     */
+    available_points?: number | null;
     /**
      * Display Name
      *
@@ -1742,6 +1754,30 @@ export type AdminUserRead = {
      * 当前是否允许恢复
      */
     can_restore: boolean;
+};
+
+/**
+ * AdminUserUpdateIn
+ */
+export type AdminUserUpdateIn = {
+    /**
+     * Phone E164
+     *
+     * 用户手机号（必填，支持香港 +852 8 位号或中国大陆 +86 11 位号）
+     */
+    phone_e164: string;
+    /**
+     * Username
+     *
+     * 普通用户登录用户名，长度为 3 至 30 个字符
+     */
+    username: string;
+    /**
+     * Display Name
+     *
+     * 用户显示名称（选填）
+     */
+    display_name?: string | null;
 };
 
 /**
@@ -20516,30 +20552,6 @@ export type UserRestoreBatchIn = {
 };
 
 /**
- * UserUpdateIn
- */
-export type UserUpdateIn = {
-    /**
-     * Username
-     *
-     * 登录用户名
-     */
-    username?: string | null;
-    /**
-     * Display Name
-     *
-     * 展示名称
-     */
-    display_name?: string | null;
-    /**
-     * Email
-     *
-     * 电子邮箱地址
-     */
-    email?: string | null;
-};
-
-/**
  * ValidationError
  */
 export type ValidationError = {
@@ -20772,7 +20784,7 @@ export type WebPasswordResetIn = {
     /**
      * New Password
      *
-     * 新登录密码（6 至 64 位）
+     * 新登录密码（6 至 16 位）
      */
     new_password: string;
 };
@@ -20808,7 +20820,7 @@ export type WebRegisterIn = {
     /**
      * Password
      *
-     * 登录密码（6 至 64 位）
+     * 登录密码（6 至 16 位）
      */
     password: string;
     /**
@@ -29713,6 +29725,18 @@ export type ListUsersApiV1AdminUsersGetData = {
          * Lifecycle
          */
         lifecycle?: 'all' | 'active' | 'inactive' | 'deleted';
+        /**
+         * Sort By
+         *
+         * 排序字段白名单
+         */
+        sort_by?: 'username' | 'phone_e164' | 'member_level' | 'available_points' | 'is_active' | 'created_at' | 'deleted_at' | 'deleted_by_type' | 'deletion_reason' | null;
+        /**
+         * Sort Order
+         *
+         * 排序方向：asc 或 desc
+         */
+        sort_order?: 'asc' | 'desc' | null;
     };
     url: '/api/v1/admin/users';
 };
@@ -29896,7 +29920,7 @@ export type GetUserApiV1AdminUsersUserIdGetResponses = {
 export type GetUserApiV1AdminUsersUserIdGetResponse = GetUserApiV1AdminUsersUserIdGetResponses[keyof GetUserApiV1AdminUsersUserIdGetResponses];
 
 export type UpdateUserApiV1AdminUsersUserIdPatchData = {
-    body: UserUpdateIn;
+    body: AdminUserUpdateIn;
     path: {
         /**
          * User Id
@@ -29920,7 +29944,7 @@ export type UpdateUserApiV1AdminUsersUserIdPatchResponses = {
     /**
      * 请求成功
      */
-    200: ResponseModelUserPrincipalOut;
+    200: ResponseModelAdminUserRead;
 };
 
 export type UpdateUserApiV1AdminUsersUserIdPatchResponse = UpdateUserApiV1AdminUsersUserIdPatchResponses[keyof UpdateUserApiV1AdminUsersUserIdPatchResponses];

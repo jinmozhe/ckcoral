@@ -15,8 +15,11 @@ const admin = {
 const user = {
   id: "01900000-0000-7000-8000-000000000002",
   username: "browser-user",
+  phone_e164: "+85291234567",
+  member_level_name: "VIP1",
+  available_points: 120,
   display_name: "Browser User",
-  email: "browser@example.test",
+  email: null,
   avatar: null,
   is_active: true,
   created_at: now,

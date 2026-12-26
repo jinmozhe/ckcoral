@@ -1,4 +1,4 @@
-import type { AdminUserCreateIn, AdminUserRead } from "@ckcoral/api-client";
+import type { AdminUserRead } from "@ckcoral/api-client";
 import {
   CheckCircleOutlined,
   DeleteOutlined,
@@ -21,11 +21,70 @@ import { StatusToggleTag } from "@/components/StatusToggleTag";
 import { canAccess, useCurrentAdmin } from "@/features/auth";
 import { adminApi } from "@/lib/api/admin";
 import { errorMessage } from "@/lib/api/http";
+import { formatPhoneDisplay, normalizeInputPhone } from "@/lib/phone";
 import { useLockedMutation } from "@/lib/useLockedMutation";
 import { UserDetailDrawer } from "./UserDetailDrawer";
 
 type UserLifecycle = "all" | "active" | "inactive" | "deleted";
-type CreateUserFormValues = AdminUserCreateIn & { confirm_password: string };
+type UserSortField =
+  | "username"
+  | "phone_e164"
+  | "member_level"
+  | "available_points"
+  | "is_active"
+  | "created_at"
+  | "deleted_at"
+  | "deleted_by_type"
+  | "deletion_reason";
+type UserSortOrder = "asc" | "desc";
+
+const USER_SORT_FIELDS = new Set<UserSortField>([
+  "username",
+  "phone_e164",
+  "member_level",
+  "available_points",
+  "is_active",
+  "created_at",
+  "deleted_at",
+  "deleted_by_type",
+  "deletion_reason",
+]);
+
+const DELETED_ONLY_SORT_FIELDS = new Set<UserSortField>([
+  "deleted_at",
+  "deleted_by_type",
+  "deletion_reason",
+]);
+
+function isUserSortField(value: unknown): value is UserSortField {
+  return typeof value === "string" && USER_SORT_FIELDS.has(value as UserSortField);
+}
+
+interface CreateUserFormValues {
+  phone_number: string;
+  username: string;
+  initial_password: string;
+  confirm_password: string;
+  display_name?: string;
+  is_active: boolean;
+}
+
+interface EditUserFormValues {
+  phone_number: string;
+  username: string;
+  display_name?: string;
+}
+
+const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,30}$/;
+
+function validatePhoneNumber(rawValue?: string): Promise<void> {
+  const value = (rawValue ?? "").trim();
+  if (!value) return Promise.reject(new Error("请输入手机号"));
+  if (!normalizeInputPhone(value)) {
+    return Promise.reject(new Error("请输入有效的 8 位香港手机号"));
+  }
+  return Promise.resolve();
+}
 
 function deletionReasonLabel(reason: string | null): string {
   if (reason === "admin_deleted") return "管理员删除";
@@ -49,6 +108,8 @@ export function UsersPage() {
   const [search, setSearch] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
   const [lifecycle, setLifecycle] = useState<UserLifecycle>("all");
+  const [sortBy, setSortBy] = useState<UserSortField | undefined>(undefined);
+  const [sortOrder, setSortOrder] = useState<UserSortOrder | undefined>(undefined);
   const [selected, setSelected] = useState<AdminUserRead | null>(null);
   const [sessionPage, setSessionPage] = useState(1);
   const [editing, setEditing] = useState<AdminUserRead | null>(null);
@@ -57,12 +118,12 @@ export function UsersPage() {
   const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
   const [createForm] = Form.useForm<CreateUserFormValues>();
-  const [editForm] = Form.useForm<{ display_name?: string; email?: string }>();
+  const [editForm] = Form.useForm<EditUserFormValues>();
   const [passwordForm] = Form.useForm<{ new_password: string }>();
   const [deleteReasonForm] = Form.useForm<{ deletion_reason?: string }>();
   const users = useQuery({
-    queryKey: ["admin-users", page, search, lifecycle],
-    queryFn: () => adminApi.users({ page, search: search || undefined, lifecycle }),
+    queryKey: ["admin-users", page, search, lifecycle, sortBy ?? null, sortOrder ?? null],
+    queryFn: () => adminApi.users({ page, search: search || undefined, lifecycle, sortBy, sortOrder }),
   });
   const canCreate = canAccess(current, "users:create");
   const canUpdate = canAccess(current, "users:update");
@@ -75,13 +136,17 @@ export function UsersPage() {
   });
   const invalidate = async () => queryClient.invalidateQueries({ queryKey: ["admin-users"] });
   const createMutation = useMutation({
-    mutationFn: (values: CreateUserFormValues) => adminApi.createUser({
-      username: values.username,
-      initial_password: values.initial_password,
-      display_name: values.display_name,
-      email: values.email,
-      is_active: values.is_active,
-    }),
+    mutationFn: (values: CreateUserFormValues) => {
+      const phoneE164 = normalizeInputPhone(values.phone_number);
+      if (!phoneE164) throw new Error("请输入有效的 8 位香港手机号");
+      return adminApi.createUser({
+        phone_e164: phoneE164,
+        username: values.username.trim(),
+        initial_password: values.initial_password,
+        display_name: values.display_name?.trim() || undefined,
+        is_active: values.is_active,
+      });
+    },
     onSuccess: async () => {
       message.success("用户已创建");
       setCreating(false);
@@ -90,7 +155,15 @@ export function UsersPage() {
     },
   });
   const editMutation = useMutation({
-    mutationFn: (values: { display_name?: string; email?: string }) => adminApi.updateUser(editing!.id, values),
+    mutationFn: (values: EditUserFormValues) => {
+      const phoneE164 = normalizeInputPhone(values.phone_number);
+      if (!phoneE164) throw new Error("请输入有效的 8 位香港手机号");
+      return adminApi.updateUser(editing!.id, {
+        phone_e164: phoneE164,
+        username: values.username.trim(),
+        display_name: values.display_name?.trim() || null,
+      });
+    },
     onSuccess: async () => { message.success("用户资料已更新"); setEditing(null); await invalidate(); },
   });
   const batchStatusMutation = useMutation({
@@ -167,11 +240,21 @@ export function UsersPage() {
     setSelectedRowKeys([]);
     setSearch("");
     setSearchDraft("");
+    setSortBy(undefined);
+    setSortOrder(undefined);
   };
   const changeLifecycle = (value: UserLifecycle) => {
     setLifecycle(value);
     setPage(1);
     setSelectedRowKeys([]);
+    if (value !== "deleted" && sortBy && DELETED_ONLY_SORT_FIELDS.has(sortBy)) {
+      setSortBy(undefined);
+      setSortOrder(undefined);
+    }
+  };
+  const sortOrderFor = (field: UserSortField): "ascend" | "descend" | null => {
+    if (sortBy !== field || !sortOrder) return null;
+    return sortOrder === "asc" ? "ascend" : "descend";
   };
   const beginBulkStatusChange = (isActive: boolean) => {
     const userIds = [...selectedRowKeys];
@@ -314,7 +397,7 @@ export function UsersPage() {
                 className="table-toolbar-search"
                 allowClear
                 aria-label="搜索用户"
-                placeholder="用户名、昵称、手机号或邮箱"
+                placeholder="用户名、昵称或手机号"
                 style={{ width: 240 }}
                 value={searchDraft}
                 onChange={(event) => setSearchDraft(event.target.value)}
@@ -324,6 +407,19 @@ export function UsersPage() {
             </div>
           )]}
           scroll={{ x: "max-content" }}
+          onChange={(_pagination, _filters, sorter) => {
+            const active = Array.isArray(sorter) ? sorter[0] : sorter;
+            const field = active && isUserSortField(active.columnKey) ? active.columnKey : undefined;
+            const nextOrder: UserSortOrder | undefined =
+              active?.order === "ascend" ? "asc" : active?.order === "descend" ? "desc" : undefined;
+            const nextField = nextOrder ? field : undefined;
+            if (nextField !== sortBy || nextOrder !== sortOrder) {
+              setSortBy(nextField);
+              setSortOrder(nextOrder);
+              setPage(1);
+              setSelectedRowKeys([]);
+            }
+          }}
           pagination={{
             current: page,
             pageSize: 20,
@@ -335,32 +431,141 @@ export function UsersPage() {
             },
           }}
           columns={[
-            { title: "用户", dataIndex: "username", render: (_, row) => <div className="table-primary-cell"><Button type="link" onClick={() => setDetailId(row.id)}>{row.display_name || row.username}</Button><Typography.Text type="secondary">{row.username}</Typography.Text></div> },
-            { title: "已验证手机号", dataIndex: "phone_e164", render: (value) => value || "未绑定" },
-            { title: "邮箱", dataIndex: "email", responsive: ["lg"], render: (value) => value || "-" },
-            { title: "状态", dataIndex: "is_active", width: 110, render: (_value, row) => {
-              if (lifecycle === "deleted") {
-                if (row.can_restore) return <Tag color="warning">可恢复</Tag>;
-                return <Tag>不可恢复</Tag>;
-              }
-              return (
-                <StatusToggleTag
-                  active={row.is_active}
-                  ariaLabel={`${row.is_active ? "停用" : "启用"}用户：${row.username}`}
-                  interactive={canUpdate}
-                  loading={statusMutation.isPending && statusMutation.variables?.userId === row.id}
-                  readOnlyReason="没有修改用户的权限"
-                  onToggle={() => statusMutation.mutate({ userId: row.id, isActive: !row.is_active })}
-                />
-              );
-            } },
-            { title: "创建时间", dataIndex: "created_at", width: 170, responsive: ["xl"], render: (_, row) => formatTime(row.created_at) },
+            {
+              title: "用户名",
+              key: "username",
+              dataIndex: "username",
+              sorter: true,
+              sortDirections: ["ascend", "descend"],
+              sortOrder: sortOrderFor("username"),
+              onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              render: (_, row) => (
+                <Button type="link" style={{ paddingInline: 0, height: "auto" }} onClick={() => setDetailId(row.id)}>
+                  {row.username}
+                </Button>
+              ),
+            },
+            {
+              title: "手机号",
+              key: "phone_e164",
+              dataIndex: "phone_e164",
+              width: 120,
+              sorter: true,
+              sortDirections: ["ascend", "descend"],
+              sortOrder: sortOrderFor("phone_e164"),
+              onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              render: (_, row) => formatPhoneDisplay(row.phone_e164),
+            },
+            {
+              title: "会员等级",
+              key: "member_level",
+              dataIndex: "member_level_name",
+              width: 120,
+              sorter: true,
+              sortDirections: ["ascend", "descend"],
+              sortOrder: sortOrderFor("member_level"),
+              onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              render: (_, row) =>
+                row.member_level_name ? (
+                  <Tag color="gold">{row.member_level_name}</Tag>
+                ) : (
+                  <Typography.Text type="secondary">普通会员</Typography.Text>
+                ),
+            },
+            {
+              title: "积分",
+              key: "available_points",
+              dataIndex: "available_points",
+              width: 100,
+              sorter: true,
+              sortDirections: ["ascend", "descend"],
+              sortOrder: sortOrderFor("available_points"),
+              onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              render: (_, row) =>
+                row.available_points !== null && row.available_points !== undefined ? row.available_points : "-",
+            },
+            {
+              title: "状态",
+              key: "is_active",
+              dataIndex: "is_active",
+              width: 104,
+              sorter: true,
+              sortDirections: ["ascend", "descend"],
+              sortOrder: sortOrderFor("is_active"),
+              onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              render: (_value, row) => {
+                if (lifecycle === "deleted") {
+                  if (row.can_restore) return <Tag color="warning">可恢复</Tag>;
+                  return <Tag>不可恢复</Tag>;
+                }
+                return (
+                  <StatusToggleTag
+                    active={row.is_active}
+                    ariaLabel={`${row.is_active ? "停用" : "启用"}用户：${row.username}`}
+                    interactive={canUpdate}
+                    loading={statusMutation.isPending && statusMutation.variables?.userId === row.id}
+                    readOnlyReason="没有修改用户的权限"
+                    onToggle={() => statusMutation.mutate({ userId: row.id, isActive: !row.is_active })}
+                  />
+                );
+              },
+            },
+            {
+              title: "创建时间",
+              key: "created_at",
+              dataIndex: "created_at",
+              width: 175,
+              sorter: true,
+              sortDirections: ["ascend", "descend"],
+              sortOrder: sortOrderFor("created_at"),
+              onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+              render: (_, row) => formatTime(row.created_at),
+            },
             ...(lifecycle === "deleted" ? [
-              { title: "删除时间", dataIndex: "deleted_at", width: 170, render: (_: unknown, row: AdminUserRead) => formatTime(row.deleted_at) },
-              { title: "删除主体", dataIndex: "deleted_by_type", width: 100, render: (_: unknown, row: AdminUserRead) => deletionActorLabel(row.deleted_by_type) },
-              { title: "删除原因", dataIndex: "deletion_reason", width: 120, render: (_: unknown, row: AdminUserRead) => deletionReasonLabel(row.deletion_reason) },
+              {
+                title: "删除时间",
+                key: "deleted_at",
+                dataIndex: "deleted_at",
+                width: 175,
+                sorter: true,
+                sortDirections: ["ascend", "descend"] as ("ascend" | "descend")[],
+                sortOrder: sortOrderFor("deleted_at"),
+                onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+                onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+                render: (_: unknown, row: AdminUserRead) => formatTime(row.deleted_at),
+              },
+              {
+                title: "删除主体",
+                key: "deleted_by_type",
+                dataIndex: "deleted_by_type",
+                width: 110,
+                sorter: true,
+                sortDirections: ["ascend", "descend"] as ("ascend" | "descend")[],
+                sortOrder: sortOrderFor("deleted_by_type"),
+                onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+                onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+                render: (_: unknown, row: AdminUserRead) => deletionActorLabel(row.deleted_by_type),
+              },
+              {
+                title: "删除原因",
+                key: "deletion_reason",
+                dataIndex: "deletion_reason",
+                width: 120,
+                sorter: true,
+                sortDirections: ["ascend", "descend"] as ("ascend" | "descend")[],
+                sortOrder: sortOrderFor("deletion_reason"),
+                onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+                onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }),
+                render: (_: unknown, row: AdminUserRead) => deletionReasonLabel(row.deletion_reason),
+              },
             ] : []),
-            { title: "操作", key: "actions", width: "1%", onHeaderCell: () => ({ style: { whiteSpace: "nowrap" } }), onCell: () => ({ style: { whiteSpace: "nowrap" } }), render: (_, row) => lifecycle === "deleted" ? (
+            { title: "操作", key: "actions", width: lifecycle === "deleted" ? 90 : 315, onHeaderCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }), onCell: () => ({ style: { whiteSpace: "nowrap", verticalAlign: "middle" } }), render: (_, row) => lifecycle === "deleted" ? (
               canRestore && (
                 <Button
                   type="link"
@@ -375,7 +580,15 @@ export function UsersPage() {
               )
             ) : (
               <Space className="table-actions" size={[4, 0]} wrap={false}>
-                {canUpdate && <Button type="link" size="small" icon={<EditOutlined />} onClick={() => { setEditing(row); editForm.setFieldsValue({ display_name: row.display_name ?? undefined, email: row.email ?? undefined }); }}>编辑</Button>}
+                {canUpdate && <Button type="link" size="small" icon={<EditOutlined />} onClick={() => {
+                  editMutation.reset();
+                  setEditing(row);
+                  editForm.setFieldsValue({
+                    phone_number: formatPhoneDisplay(row.phone_e164, ""),
+                    username: row.username,
+                    display_name: row.display_name ?? undefined,
+                  });
+                }}>编辑</Button>}
                  {canUpdate && <Button type="link" size="small" icon={<PoweroffOutlined />} danger={row.is_active} loading={statusMutation.isPending && statusMutation.variables?.userId === row.id} disabled={statusMutation.isPending && statusMutation.variables?.userId === row.id} onClick={() => statusMutation.mutate({ userId: row.id, isActive: !row.is_active })}>{row.is_active ? "停用" : "启用"}</Button>}
                 {canAccess(current, "users:sessions:read") && <Button type="link" size="small" disabled={revokeSessionsMutation.isPending} icon={<LaptopOutlined />} onClick={() => { setSessionPage(1); setSelected(row); }}>会话</Button>}
                 {canAccess(current, "users:credentials:reset") && <Button type="link" size="small" icon={<KeyOutlined />} onClick={() => { setPasswordTarget(row); passwordForm.resetFields(); }}>重置密码</Button>}
@@ -390,46 +603,59 @@ export function UsersPage() {
         open={creating}
         title="新建用户"
         okText="创建"
+        mask={{ closable: false }}
+        closable={!createMutation.isPending}
+        keyboard={!createMutation.isPending}
+        cancelButtonProps={{ disabled: createMutation.isPending }}
         confirmLoading={createMutation.isPending}
         onCancel={() => {
+          if (createMutation.isPending) return;
           setCreating(false);
           createForm.resetFields();
           createMutation.reset();
         }}
         onOk={() => createForm.submit()}
       >
-        {createMutation.isError && <Alert showIcon type="error" title={errorMessage(createMutation.error)} />}
+        {createMutation.isError && <Alert showIcon type="error" style={{ marginBottom: 16 }} title={errorMessage(createMutation.error)} />}
         <Form<CreateUserFormValues>
           form={createForm}
           layout="vertical"
+          disabled={createMutation.isPending}
           initialValues={{ is_active: true }}
           onFinish={(values) => createMutation.mutate(values)}
         >
+          <Form.Item
+            label="手机号"
+            name="phone_number"
+            required
+            rules={[
+              {
+                validator: (_, value: string | undefined) => validatePhoneNumber(value),
+              },
+            ]}
+          >
+            <Input autoComplete="off" inputMode="tel" maxLength={16} placeholder="请输入 8 位香港手机号" />
+          </Form.Item>
           <Form.Item
             label="用户名"
             name="username"
             rules={[
               { required: true, message: "请输入用户名" },
-              { min: 3, max: 50, message: "用户名必须为 3 至 50 个字符" },
+              { min: 3, max: 30, message: "用户名必须为 3 至 30 个字符" },
+              { pattern: USERNAME_PATTERN, message: "用户名仅支持英文字母、数字、点号、下划线或连字符" },
             ]}
           >
-            <Input autoComplete="off" maxLength={50} />
-          </Form.Item>
-          <Form.Item label="显示名称" name="display_name">
-            <Input autoComplete="off" maxLength={100} />
-          </Form.Item>
-          <Form.Item label="邮箱" name="email" rules={[{ type: "email", message: "请输入有效邮箱" }]}>
-            <Input autoComplete="off" maxLength={320} />
+            <Input autoComplete="off" maxLength={30} placeholder="3 至 30 个字符" />
           </Form.Item>
           <Form.Item
             label="初始密码"
             name="initial_password"
             rules={[
               { required: true, message: "请输入初始密码" },
-              { min: 6, max: 64, message: "密码必须为 6 至 64 个字符" },
+              { min: 6, max: 16, message: "密码必须为 6 至 16 个字符" },
             ]}
           >
-            <Input.Password autoComplete="new-password" maxLength={64} />
+            <Input.Password autoComplete="new-password" maxLength={16} placeholder="6 至 16 个字符" />
           </Form.Item>
           <Form.Item
             label="确认初始密码"
@@ -446,7 +672,10 @@ export function UsersPage() {
               }),
             ]}
           >
-            <Input.Password autoComplete="new-password" maxLength={64} />
+            <Input.Password autoComplete="new-password" maxLength={16} placeholder="请再次输入密码" />
+          </Form.Item>
+          <Form.Item label="显示名称" name="display_name">
+            <Input autoComplete="off" maxLength={100} placeholder="选填" />
           </Form.Item>
           <Form.Item name="is_active" valuePropName="checked">
             <Checkbox>允许登录</Checkbox>
@@ -454,11 +683,54 @@ export function UsersPage() {
         </Form>
       </Modal>
 
-      <Modal open={Boolean(editing)} title="编辑用户资料" okText="保存" onCancel={() => setEditing(null)} confirmLoading={editMutation.isPending} onOk={() => editForm.submit()}>
-        {editMutation.isError && <Alert showIcon type="error" title={errorMessage(editMutation.error)} />}
-        <Form form={editForm} layout="vertical" onFinish={(values) => editMutation.mutate(values)}>
-          <Form.Item label="显示名称" name="display_name"><Input maxLength={100} /></Form.Item>
-          <Form.Item label="邮箱" name="email" rules={[{ type: "email", message: "请输入有效邮箱" }]}><Input maxLength={320} /></Form.Item>
+      <Modal
+        open={Boolean(editing)}
+        title="编辑用户资料"
+        okText="保存"
+        mask={{ closable: false }}
+        closable={!editMutation.isPending}
+        keyboard={!editMutation.isPending}
+        cancelButtonProps={{ disabled: editMutation.isPending }}
+        onCancel={() => {
+          if (editMutation.isPending) return;
+          setEditing(null);
+        }}
+        confirmLoading={editMutation.isPending}
+        onOk={() => editForm.submit()}
+      >
+        {editMutation.isError && <Alert showIcon type="error" style={{ marginBottom: 16 }} title={errorMessage(editMutation.error)} />}
+        <Form<EditUserFormValues>
+          form={editForm}
+          layout="vertical"
+          disabled={editMutation.isPending}
+          onFinish={(values) => editMutation.mutate(values)}
+        >
+          <Form.Item
+            label="手机号"
+            name="phone_number"
+            required
+            rules={[
+              {
+                validator: (_, value: string | undefined) => validatePhoneNumber(value),
+              },
+            ]}
+          >
+            <Input autoComplete="off" inputMode="tel" maxLength={16} placeholder="请输入 8 位香港手机号" />
+          </Form.Item>
+          <Form.Item
+            label="用户名"
+            name="username"
+            rules={[
+              { required: true, message: "请输入用户名" },
+              { min: 3, max: 30, message: "用户名必须为 3 至 30 个字符" },
+              { pattern: USERNAME_PATTERN, message: "用户名仅支持英文字母、数字、点号、下划线或连字符" },
+            ]}
+          >
+            <Input autoComplete="off" maxLength={30} placeholder="3 至 30 个字符" />
+          </Form.Item>
+          <Form.Item label="显示名称" name="display_name">
+            <Input autoComplete="off" maxLength={100} placeholder="选填" />
+          </Form.Item>
         </Form>
       </Modal>
 

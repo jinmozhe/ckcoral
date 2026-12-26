@@ -28,6 +28,7 @@ import { useLockedMutation } from "@/lib/useLockedMutation";
 import { canAccess, useCurrentAdmin } from "@/lib/auth-context";
 import { commerceApi } from "@/lib/api/commerce";
 import { adminApi } from "@/lib/api/admin";
+import { formatPhoneDisplay } from "@/lib/phone";
 import { RichTextEditor } from "@/components/RichTextEditor";
 
 export default function PointsPage() {
@@ -316,7 +317,7 @@ export default function PointsPage() {
               loading={users.isFetching}
               options={users.data?.items.map((user) => ({
                 value: user.id,
-                label: `${user.display_name || user.username} · ${user.phone_e164 ?? user.username}${!user.is_active || user.deleted_at ? "（已停用）" : ""}`,
+                label: `${user.display_name || user.username} · ${formatPhoneDisplay(user.phone_e164, user.username)}${!user.is_active || user.deleted_at ? "（已停用）" : ""}`,
                 disabled: !user.is_active || !!user.deleted_at,
               }))}
               notFoundContent={users.error ? users.error.message : users.isFetching ? "正在查询" : "请输入条件查询用户"}

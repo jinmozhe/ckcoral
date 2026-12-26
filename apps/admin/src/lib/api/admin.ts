@@ -12,6 +12,7 @@ import type {
   AdminSuperuserUpdateIn,
   AdminUserCreateIn,
   AdminUserRead,
+  AdminUserUpdateIn,
   AdminUpdateIn,
   AssetBulkDeleteIn,
   AssetBulkDeleteResult,
@@ -38,7 +39,6 @@ import type {
   StatusUpdateIn,
   SiteSettingPatchIn,
   SystemOverviewRead,
-  UserUpdateIn,
   UserBulkDeleteIn,
   UserBulkStatusUpdateIn,
   UserPrincipalOut,
@@ -92,20 +92,35 @@ export const adminApi = {
     page,
     search,
     lifecycle,
+    sortBy,
+    sortOrder,
   }: {
     page: number;
     search?: string;
     lifecycle: "all" | "active" | "inactive" | "deleted";
+    sortBy?:
+      | "username"
+      | "phone_e164"
+      | "member_level"
+      | "available_points"
+      | "is_active"
+      | "created_at"
+      | "deleted_at"
+      | "deleted_by_type"
+      | "deletion_reason";
+    sortOrder?: "asc" | "desc";
   }) => {
     const query = new URLSearchParams({ page: String(page), page_size: "20" });
     if (search) query.set("search", search);
     query.set("lifecycle", lifecycle);
+    if (sortBy) query.set("sort_by", sortBy);
+    if (sortOrder) query.set("sort_order", sortOrder);
     return apiRequest<PageResultAdminUserRead>(`/api/v1/admin/users?${query}`);
   },
   createUser: (input: AdminUserCreateIn) =>
     apiRequest<AdminUserRead>("/api/v1/admin/users", { method: "POST", body: jsonBody(input) }),
-  updateUser: (id: string, input: UserUpdateIn) =>
-    apiRequest<UserPrincipalOut>(`/api/v1/admin/users/${id}`, { method: "PATCH", body: jsonBody(input) }),
+  updateUser: (id: string, input: AdminUserUpdateIn) =>
+    apiRequest<AdminUserRead>(`/api/v1/admin/users/${id}`, { method: "PATCH", body: jsonBody(input) }),
   setUserStatus: (id: string, isActive: boolean) =>
     apiRequest<UserPrincipalOut>(
       `/api/v1/admin/users/${id}/status`,

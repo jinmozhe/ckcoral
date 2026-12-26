@@ -66,8 +66,22 @@ describe("stage C admin workspace", () => {
   it("loads users and supports editing and session inspection", async () => {
     const user = userEvent.setup();
     renderPage(<UsersPage />);
-    expect(await screen.findByText("Browser User")).toBeInTheDocument();
+    expect(await screen.findByText("browser-user")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /用户名/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /手机号/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /会员等级/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /积分/ })).toBeInTheDocument();
+    expect(screen.getByText("91234567")).toBeInTheDocument();
+    expect(screen.queryByText("+85291234567")).not.toBeInTheDocument();
+    expect(screen.getByText("VIP1")).toBeInTheDocument();
+    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.queryByText("Browser User")).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "邮箱" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /编辑/ }));
+    expect(screen.queryByLabelText("邮箱")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("区号")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("手机号")).toHaveValue("91234567");
+    expect(screen.getByLabelText("用户名")).toHaveValue("browser-user");
     const displayName = screen.getByLabelText("显示名称");
     await user.clear(displayName);
     await user.type(displayName, "Updated User");
@@ -93,8 +107,9 @@ describe("stage C admin workspace", () => {
           data: {
             id: "01900000-0000-7000-8000-000000000011",
             username: "managed-user",
+            phone_e164: "+85298765432",
             display_name: "Managed User",
-            email: "managed@example.com",
+            email: null,
             is_active: false,
             created_at: now,
             updated_at: now,
@@ -110,20 +125,22 @@ describe("stage C admin workspace", () => {
     );
     renderPage(<UsersPage />);
 
-    expect(await screen.findByText("Browser User")).toBeInTheDocument();
+    expect(await screen.findByText("browser-user")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /新建用户/ }));
+    expect(screen.queryByLabelText("邮箱")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("区号")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("手机号"), "98765432");
     await user.type(screen.getByLabelText("用户名"), "managed-user");
-    await user.type(screen.getByLabelText("显示名称"), "Managed User");
-    await user.type(screen.getByLabelText("邮箱"), "managed@example.com");
     await user.type(screen.getByLabelText("初始密码"), "initial-password");
     await user.type(screen.getByLabelText("确认初始密码"), "initial-password");
+    await user.type(screen.getByLabelText("显示名称"), "Managed User");
     await user.click(screen.getByRole("checkbox", { name: "允许登录" }));
     await user.click(screen.getByRole("button", { name: /创\s*建/ }));
 
     await waitFor(() => expect(createPayload).toEqual({
+      phone_e164: "+85298765432",
       username: "managed-user",
       display_name: "Managed User",
-      email: "managed@example.com",
       initial_password: "initial-password",
       is_active: false,
     }));
@@ -137,7 +154,7 @@ describe("stage C admin workspace", () => {
       return HttpResponse.json({ code: "OK", message: "操作成功", data: {}, request_id: "test-request" });
     }));
     renderPage(<UsersPage />);
-    expect(await screen.findByText("Browser User")).toBeInTheDocument();
+    expect(await screen.findByText("browser-user")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "停用用户：browser-user" }));
     await waitFor(() => expect(statusPayload).toEqual({ is_active: false }));
@@ -169,7 +186,7 @@ describe("stage C admin workspace", () => {
     );
     renderPage(<UsersPage />);
 
-    expect(await screen.findByText("Browser User")).toBeInTheDocument();
+    expect(await screen.findByText("browser-user")).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: /Select row/ }));
     expect(screen.getByText("已选择 1 项")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /批量删除/ }));
@@ -202,7 +219,7 @@ describe("stage C admin workspace", () => {
       }),
     );
     renderPage(<UsersPage />);
-    await screen.findByText("Browser User");
+    await screen.findByText("browser-user");
     if (mode === "bulk") await user.click(screen.getByRole("checkbox", { name: /Select row/ }));
     await user.click(screen.getByRole("button", { name: mode === "bulk" ? /批量删除/ : /删\s*除/ }));
     const dialog = await screen.findByRole("dialog");
@@ -1006,7 +1023,7 @@ describe("stage C admin workspace", () => {
 
   it("hides mutation controls from read-only administrators", async () => {
     const users = renderPage(<UsersPage />, restricted);
-    expect(await screen.findByText("Browser User")).toBeInTheDocument();
+    expect(await screen.findByText("browser-user")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /新建用户|编辑|停用|会话|重置密码/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     users.unmount();
